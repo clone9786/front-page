@@ -498,7 +498,10 @@ function renderDetail() {
   const s = d.story;
   const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
   const tabs = [["source", `Discussion ${nThreads || ""}`], ["elsewhere", `Elsewhere ${d.elsewhere.length || ""}`],
-                ["takes", `Takes ${d.takes.length || ""}`], ["ai", "AI take"]];
+                ["takes", `Takes ${d.takes.length || ""}`]];
+  // Only show the AI tab when there is a take to read or one can be made; no dead "set it up" tab.
+  if ((d.ai && d.ai.status === "ok") || d.ai_ready) tabs.push(["ai", "AI take"]);
+  else if (DTAB === "ai") DTAB = "source";
   let inner = "";
   if (DTAB === "source") {
     inner = nThreads ? `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
