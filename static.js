@@ -310,7 +310,9 @@ january february march april may june july august september october november dec
       <p><b>Last build:</b> ${DATA ? new Date(DATA.fetched_at * 1000).toLocaleString() : "?"} · ${ok}/${h.length} sources OK · ${DATA?.prebuilt || 0} discussions pre-loaded</p>
       ${bad.length ? `<details><summary>${bad.length} sources failing</summary>${bad.map(x => esc(x.source + ": " + x.error)).join("<br>")}</details>` : ""}
       <p><b>AI take:</b> ${DATA?.ai_on ? "on, for the busiest stories on each board" : "off. Add a repository secret named ANTHROPIC_API_KEY to turn it on (capped at 40 a day, about 5 cents each)."}</p>
+      <p><button class="btn" id="hsTune">Tune: boosted and hidden sources, mutes</button></p>
       <p><button class="btn" id="hsReset">Clear this browser's read marks</button></p>`);
+    document.getElementById("hsTune").onclick = () => window.openPrefs && window.openPrefs();
     document.getElementById("hsReset").onclick = () => { const st = loadState(); st.seen = {}; saveState(st); location.reload(); };
   }
   document.addEventListener("DOMContentLoaded", () => {

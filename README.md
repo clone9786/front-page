@@ -29,7 +29,7 @@ It runs two ways from the same code:
 - **Source types:** `lemmy_topic` (finds the biggest Lemmy/PieFed communities for a word, so dead community names fix themselves), `lemmy`, `rss`, `news` (Google News search), `bsky_search` (Bluesky posts that share links, with their replies as comments), `hn_search`, `hn_front`.
 - **Balanced front page:** every board gets a turn, and inside each board every source gets a turn, so no big feed drowns out the small ones. Popularity only decides order *within* one source. Vote counts are hidden.
 - **Sorts:** Balanced, New, Top today, Top week, Most discussed. The same link from several places is merged into one story.
-- **Your controls:** upvote (more like this), downvote (hide and show less of that source), save, hide, mute words or sources. Stored in `state.json`.
+- **Your controls:** ▲ gives that source about 1.5x as many turns per vote, ▼ hides the story and gives its source fewer turns (a toast confirms each, with Undo). **Tune** lists every boosted or demoted source with reset buttons, plus muted words and sources. Save, hide. Stored in `state.json` on the PC or the browser on the hosted copy.
 - **Discussion view:** real comments from the story's own thread, the same link discussed elsewhere (Hacker News, Lemmy, Bluesky), published takes from your RSS sources that link to it, and an optional **AI take** that is labeled as AI and built only from the real comments.
 - New Lemmy accounts (under 2 weeks old) are flagged in comments.
 
