@@ -574,6 +574,105 @@ def cluster(stories):
     return out
 
 
+# ---- importance --------------------------------------------------------------------------
+# How much a story matters, from free signals only: how many separate outlets cover it, whether it
+# comes from a newsroom or is one person's post, how much real discussion it drew (kept internal,
+# never shown), and a nudge down for listicles, deals and "anyone else...?" posts. The front page
+# still gives every board its turn; this decides which of a board's stories it puts forward.
+TRUSTED = {
+    "apnews.com", "reuters.com", "bbc.co.uk", "bbc.com", "nytimes.com", "wsj.com", "washingtonpost.com",
+    "theguardian.com", "npr.org", "text.npr.org", "bloomberg.com", "ft.com", "economist.com", "axios.com",
+    "politico.com", "propublica.org", "theatlantic.com", "newyorker.com", "latimes.com", "semafor.com",
+    "cbsnews.com", "nbcnews.com", "abcnews.go.com", "cnbc.com", "aljazeera.com", "time.com", "usatoday.com",
+    "arstechnica.com", "theverge.com", "wired.com", "techcrunch.com", "404media.co", "krebsonsecurity.com",
+    "nature.com", "science.org", "quantamagazine.org", "scientificamerican.com", "nasa.gov", "spacenews.com",
+    "espn.com", "nfl.com", "nhl.com", "mlb.com", "nba.com", "theathletic.com", "si.com", "cbssports.com",
+    "post-gazette.com", "triblive.com", "wesa.fm", "publicsource.org", "wtae.com", "wpxi.com",
+    "variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "pitchfork.com",
+    "billboard.com", "rollingstone.com", "marketwatch.com", "lawfaremedia.org", "anthropic.com", "openai.com",
+    "simonwillison.net",
+}
+SOFT_RE = re.compile(r"gift guide|\bdeals?\b|on sale|% off|promo code|bonus code|sponsored|how to watch|where to (?:watch|stream)"
+                     r"|horoscope|\brecipes?\b|\bquiz\b|wordle|connections hint|\branked\b|\btop \d+\b|\b\d+ best\b"
+                     r"|best songs of the week|start 'em|sit 'em", re.I)
+PERSONAL_RE = re.compile(r"^(?:i|i'm|im|i've|my|me|we|our|anyone|does anyone|has anyone|is it just me"
+                         r"|what's your|what is your|help|psa|rant)\b", re.I)
+
+
+def is_self_post(s):
+    """A post with no outside link: a text, photo or meme post on the community itself."""
+    url, kind = s.get("url") or "", s.get("source_kind")
+    if kind == "lemmy":
+        return not url or url == s.get("thread_url") or bool(re.search(r"/post/\d+$", url)) or bool(IMG_EXT.search(url))
+    if kind in ("hn", "bsky"):
+        return url == s.get("thread_url")
+    return False
+
+
+NAME_RE = re.compile(r"\b[A-Z][\w\u2019'-]{3,}")
+NAME_STOP = {"season", "first", "video", "trailer", "official", "report", "watch", "review", "news", "week",
+             "today", "says", "after", "with", "from", "this", "that", "what", "when", "where", "will", "your",
+             "their", "about", "over", "into", "here", "more", "best", "year", "game", "games", "live", "update",
+             "updates", "december", "january", "november", "monday", "tuesday", "wednesday", "thursday", "friday",
+             "saturday", "sunday", "breaking", "exclusive", "opinion", "analysis", "photos", "how", "why", "the"}
+
+
+def buzz(stories, window_h=36, max_stories=25):
+    """How many separate sources are naming the same person, place or thing right now. Clustering only
+    joins near-identical headlines; this catches the follow-ups ("Trump congratulates Eisenkot",
+    "Eisenkot's rise sends oil prices up") so a story the press is chasing counts as big.
+    A name counts only if it never shows up as an ordinary lowercase word in any headline (so "Reveals"
+    in a Title Case headline doesn't), and only if it's rising: more stories in the last day and a half
+    than in the days before, so everyday topics like "Pittsburgh" don't count."""
+    now = time.time()
+    lower = set()
+    for s in stories:
+        for w in re.findall(r"(?:^|[\s(\u201c\"\u2018-])([a-z][\w\u2019'-]{3,})", s.get("title") or ""):
+            lower.add(re.sub(r"[\u2019']s$", "", w))
+    names, recent, older = [], {}, {}
+    for s in stories:
+        ns = set()
+        for w in NAME_RE.findall(s.get("title") or ""):
+            w = re.sub(r"[\u2019']s$", "", w.lower())
+            if w not in NAME_STOP and w not in STOP and w not in lower:
+                ns.add(w)
+        fresh = now - s.get("ts", 0) < window_h * 3600
+        names.append(ns if fresh else set())
+        for w in ns:
+            if fresh:
+                r = recent.setdefault(w, [0, set()])
+                r[0] += 1
+                r[1].update({s.get("source")} | {x.get("source") for x in s.get("related", [])})
+            else:
+                older[w] = older.get(w, 0) + 1
+    rising = {w for w, (n, _) in recent.items() if 2 <= n <= max_stories and n > 0.6 * older.get(w, 0)}
+    return [max([len(recent[w][1]) for w in ns if w in rising] or [1]) for ns in names]
+
+
+def importance(s, trusted=TRUSTED, buzz_sources=1):
+    kind = s.get("source_kind")
+    outlets = {s.get("source")} | {a.get("source") for a in s.get("also", [])} | {r.get("source") for r in s.get("related", [])}
+    base = {"rss": 1.0, "hn": 1.0, "lemmy": 0.7, "bsky": 0.5}.get(kind, 0.8)
+    if is_self_post(s):
+        base = 0.3
+    dom = (s.get("domain") or "").lower()
+    if dom in trusted or any(dom.endswith("." + t) for t in trusted):
+        base += 0.5
+    coverage = (1.1 * math.log2(max(1, len(outlets))) + 0.3 * max(0, len(s.get("boards", [])) - 1)
+                + 0.4 * math.log2(min(max(1, buzz_sources), 8)))
+    talk = 0.0 if kind == "rss" else (0.45 * math.log2(1 + min(s.get("norm") or 0, 10))
+                                       + 0.2 * math.log2(1 + (s.get("comments") or 0) / 20))
+    title = s.get("title") or ""
+    penalty = 0.0
+    if SOFT_RE.search(title):
+        penalty += 0.6
+    if PERSONAL_RE.search(title) or (base <= 0.3 and title.rstrip().endswith("?")):
+        penalty += 0.5
+    if len(title.split()) < 4:
+        penalty += 0.4
+    return round(max(0.05, base + coverage + talk - penalty), 2)
+
+
 def _squash(t):
     return re.sub(r"[^a-z0-9]", "", (t or "").lower())
 
@@ -692,6 +791,9 @@ def _refresh():
                 it["domain"] = it.get("pub_domain") or domain(it["url"] or "")
                 merged[key] = it
     stories = cluster(list(merged.values()))
+    trusted = TRUSTED | set(cfg.get("trusted_domains", []))
+    for st, bz in zip(stories, buzz(stories)):
+        st["imp"] = importance(st, trusted, bz)
     subs = sub_coverage(cfg, fixed)
     with LOCK:
         CACHE["stories"] = stories

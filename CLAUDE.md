@@ -23,7 +23,8 @@ Front Page gathers top stories from non-Reddit sources into "boards", each stand
 - **No fake users or personas, ever.** The comments shown are real people from the source thread, Hacker News, Lemmy or Bluesky. A labeled AI summary was allowed.
 - **The AI take is off for good: b won't pay for an API key.** GitHub Models, the free option, was retired on July 30, 2026. The AI tab is hidden unless a take exists. Don't suggest paid keys.
 - **A balanced front page.** b hated Reddit's dozen big subs taking over, and wants every board covered evenly.
-  - Ranking is a weighted round-robin, by board and then by source.
+  - Ranking is a weighted round-robin, by board and then by source (Latest).
+  - Today ranks by **importance** within that fairness (PR 16, b asked: "not some rando's ramblings over actual important shit"). `frontpage.importance()` scores each story at build time (`imp` in stories.json) from free signals: how many outlets cover it (cluster + `buzz()`, which counts sources naming the same rising proper noun), a newsroom vs one person's post (`is_self_post`, `TRUSTED` domains, extendable with `trusted_domains` in config.json), real discussion (internal, never shown), and penalties for listicles/deals/"anyone else...?" titles. Today's lead and top four are the most important stories (one per board, ≤2 per section); every board still gets its front, and sections are ordered by their biggest story. Age counts less on Today (gravity 0.45) than in Latest (1.2).
   - On the front page, a section with more than 4 boards counts as 4 boards (`GROUP_CAP`).
 - **No vote counts shown.** b's ▲▼ votes only reweight sources: ×1.5 or ÷1.5, clamped to 0.15–4. Undo and reset live in Tune.
 - **Mobile matters.** b reads on their phone a lot. The layout has a 900px breakpoint and a bottom nav.
@@ -216,6 +217,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 14. Ledger matching needs exactly the two teams of one game; matchup card underline fix.
 15. Private section (b asked for NSFW images and GIFs, Dec 11). Off by default; turned on in Tune. Lemmy/PieFed communities b adds (by address or from a server's community list) are fetched by the browser straight from their server and saved only in `localStorage.fpPrivate` (not in `fpState`, so Sync doesn't carry it). Never on Today, never remembered as the start view, previews blurred until opened, screen veiled when the app is hidden.
     - **Rule:** GitHub's acceptable use policy bans pornographic content, and the site is on b's GitHub account. So no adult source, community name or cached media may ever go in `config.json`, the build, `stories.json` or the repo. `tests/test_private.py` guards this. b approves every source by adding it themselves.
+16. Today ranked by importance (see b's rules above): no more dad jokes or one-person rambles as the lead.
 
 ## Backlog (in rough order)
 
