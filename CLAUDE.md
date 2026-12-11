@@ -212,6 +212,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 10. CLAUDE.md handoff.
 11. Betting & Odds board (replaces r/gambling); failing sources fixed; desktop header no longer runs off screen at laptop widths.
 12. Diamond Ledger forecasts: an "Upcoming games" strip on Betting & Odds and league boards, "Next up" on team boards, a "Model: Jaguars 63%" note on matched stories, and a "The matchup" card on the story page. Always labeled as the Ledger model's forecast, never as a person, and not betting advice.
+13. About 20 more old subreddits mapped to real sources.
 
 ## Backlog (in rough order)
 
@@ -233,7 +234,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
      - Link stories about a matchup to its Ledger page.
      - Add a "Ledger" card on Today.
    - Front Page's build can fetch that JSON. Don't change the ledger repos unless a tiny change is clearly needed, and then only as a draft PR for b.
-4. **Leftover subs.** About 52 subs are covered only by their board, not by a direct source. Tune lists them. Find real replacements where any exist.
+4. ~~**Leftover subs.**~~ PR 13 added about 20 real replacements (news searches, fact checks, HN) and honest `covers` on existing feeds. What's left is mostly joke and meme subs (baneposting, iamverysmart, CrazyFuckingVideos…) with no real non-Reddit equivalent; leave them board-only unless a real community appears.
+   Original note: About 52 subs are covered only by their board, not by a direct source. Tune lists them. Find real replacements where any exist.
 5. **Faster builds and better photos.** Image extraction exists; check that photos show up live.
 6. **Bring the PC copy in MyCodex up to date** with the repo, or tell b the hosted site replaces it.
 7. **Phase 2** when b asks.

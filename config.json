@@ -142,7 +142,10 @@
         {
           "type": "rss",
           "name": "RogerEbert.com",
-          "url": "https://www.rogerebert.com/feed"
+          "url": "https://www.rogerebert.com/feed",
+          "covers": [
+            "moviecritic"
+          ]
         },
         {
           "type": "rss",
@@ -210,6 +213,22 @@
           "optional": true,
           "covers": [
             "80smovies"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Found footage",
+          "query": "\"found footage\" horror",
+          "covers": [
+            "foundfootage"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Cinematography",
+          "query": "cinematographer OR cinematography",
+          "covers": [
+            "CineShots"
           ]
         }
       ]
@@ -350,6 +369,14 @@
             "LiveFromNewYork"
           ],
           "name": "SNL news"
+        },
+        {
+          "type": "news",
+          "name": "Bill Hader and Barry",
+          "query": "\"Bill Hader\"",
+          "covers": [
+            "Barry"
+          ]
         }
       ]
     },
@@ -464,7 +491,10 @@
         {
           "type": "rss",
           "name": "Circa Old Houses",
-          "url": "https://circaoldhouses.com/feed/"
+          "url": "https://circaoldhouses.com/feed/",
+          "covers": [
+            "houseporn"
+          ]
         },
         {
           "type": "news",
@@ -507,6 +537,14 @@
           "url": "https://oldhousedreams.com/feed/",
           "covers": [
             "centuryhomes"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Homebuilding news",
+          "query": "homebuilders OR \"new home construction\"",
+          "covers": [
+            "homebuilding"
           ]
         }
       ]
@@ -583,7 +621,11 @@
         {
           "type": "rss",
           "name": "Family Handyman",
-          "url": "https://www.familyhandyman.com/feed/"
+          "url": "https://www.familyhandyman.com/feed/",
+          "covers": [
+            "DIYHome",
+            "HowToDIY"
+          ]
         },
         {
           "type": "news",
@@ -627,6 +669,22 @@
           "optional": true,
           "covers": [
             "ender3"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Creality and Ender printers",
+          "query": "Creality OR \"Ender 3\" printer",
+          "covers": [
+            "ender3"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Homeowner news",
+          "query": "\"homeowners insurance\" OR \"property taxes\" OR \"mortgage rates\"",
+          "covers": [
+            "homeowners"
           ]
         }
       ]
@@ -726,6 +784,14 @@
           "optional": true,
           "covers": [
             "fakealbumcovers"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "80s design",
+          "query": "\"80s design\" OR \"Memphis design\" OR \"Memphis Group\"",
+          "covers": [
+            "80sdesign"
           ]
         }
       ]
@@ -1556,6 +1622,21 @@
           "covers": [
             "Chromebook"
           ]
+        },
+        {
+          "type": "news",
+          "name": "Chromebook news",
+          "query": "Chromebook OR ChromeOS",
+          "covers": [
+            "Chromebook"
+          ]
+        },
+        {
+          "type": "hn_search",
+          "query": "computer science",
+          "covers": [
+            "computerscience"
+          ]
         }
       ]
     },
@@ -1651,6 +1732,14 @@
           "optional": true,
           "covers": [
             "CryptoMarkets"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Finance careers",
+          "query": "\"Wall Street\" hiring OR \"finance jobs\" OR \"investment banking\" analysts",
+          "covers": [
+            "FinancialCareers"
           ]
         }
       ]
@@ -1766,6 +1855,14 @@
           "optional": true,
           "covers": [
             "BookDiscussion"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "100 years ago",
+          "query": "\"100 years ago\" OR \"a century ago\" 1926",
+          "covers": [
+            "100yearsago"
           ]
         }
       ]
@@ -1898,6 +1995,22 @@
           "covers": [
             "PhilosophyofScience"
           ]
+        },
+        {
+          "type": "news",
+          "name": "Existentialism",
+          "query": "existentialism OR Kierkegaard OR Camus OR Sartre OR Nietzsche",
+          "covers": [
+            "Existentialism"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Philosophy of science",
+          "query": "\"philosophy of science\"",
+          "covers": [
+            "PhilosophyofScience"
+          ]
         }
       ]
     },
@@ -1942,7 +2055,10 @@
         {
           "type": "rss",
           "name": "Field & Stream",
-          "url": "https://www.fieldandstream.com/feed/"
+          "url": "https://www.fieldandstream.com/feed/",
+          "covers": [
+            "Fishing_Gear"
+          ]
         },
         {
           "type": "news",
@@ -2102,6 +2218,14 @@
           "covers": [
             "edmproduction"
           ]
+        },
+        {
+          "type": "news",
+          "name": "Cushvlog",
+          "query": "Cushvlog OR \"Matt Christman\"",
+          "covers": [
+            "cushvlog"
+          ]
         }
       ]
     },
@@ -2163,7 +2287,10 @@
         {
           "type": "rss",
           "name": "Eurogamer",
-          "url": "https://www.eurogamer.net/feed"
+          "url": "https://www.eurogamer.net/feed",
+          "covers": [
+            "VideoGames"
+          ]
         },
         {
           "type": "rss",
@@ -2213,6 +2340,14 @@
           "optional": true,
           "covers": [
             "LeaksAndRumors"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Creepy games",
+          "query": "\"analog horror\" OR \"horror game\" creepy",
+          "covers": [
+            "creepygaming"
           ]
         }
       ]
@@ -2286,7 +2421,10 @@
         },
         {
           "type": "news",
-          "query": "FromSoftware OR \"Elden Ring\" OR Bloodborne"
+          "query": "FromSoftware OR \"Elden Ring\" OR Bloodborne",
+          "covers": [
+            "demonssouls"
+          ]
         },
         {
           "type": "news",
@@ -2294,7 +2432,10 @@
         },
         {
           "type": "news",
-          "query": "\"Final Fantasy\""
+          "query": "\"Final Fantasy\"",
+          "covers": [
+            "FFVIIRemake"
+          ]
         },
         {
           "type": "news",
@@ -2344,6 +2485,14 @@
           "query": "fallguys",
           "communities": 1,
           "optional": true,
+          "covers": [
+            "FallGuysGame"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Fall Guys",
+          "query": "\"Fall Guys\"",
           "covers": [
             "FallGuysGame"
           ]
@@ -2413,6 +2562,14 @@
           "optional": true,
           "covers": [
             "gainit"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Beginner training",
+          "query": "beginner workout OR \"strength training\" beginners",
+          "covers": [
+            "BeginnerWorkouts"
           ]
         }
       ]
@@ -2553,7 +2710,10 @@
         {
           "type": "rss",
           "name": "BBC World",
-          "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+          "covers": [
+            "anime_titties"
+          ]
         },
         {
           "type": "news",
@@ -2655,6 +2815,22 @@
           "optional": true,
           "covers": [
             "isitbullshit"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Fact checks",
+          "query": "site:snopes.com OR site:politifact.com OR site:factcheck.org",
+          "covers": [
+            "isitbullshit"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Ad backlash",
+          "query": "\"ad campaign\" backlash OR \"brand backlash\"",
+          "covers": [
+            "HailCorporate"
           ]
         }
       ]
