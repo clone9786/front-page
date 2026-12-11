@@ -1,0 +1,1186 @@
+"""Front Page: a personal, Reddit-style reader that runs on this PC.
+
+Standard library only. Run:  python frontpage.py
+Then open http://localhost:8765 (the launcher does this for you).
+
+Pulls stories from Lemmy, Hacker News and RSS into boards, and builds a
+discussion view from real comments (plus an optional, labeled AI take).
+Votes, saves, hides and mutes are stored locally in state.json.
+"""
+import html
+import hashlib
+import json
+import secrets
+import socket
+import math
+import os
+import re
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONFIG_PATH = os.path.join(HERE, "config.json")
+STATE_PATH = os.path.join(HERE, "state.json")
+KEY_PATH = os.path.join(HERE, "phone_key.txt")
+AI_KEY_PATH = os.path.join(HERE, "ai_key.txt")
+STATE_LOCK = threading.Lock()
+REFRESHING = {"on": False}
+CACHE_PATH = os.environ.get("FP_CACHE") or os.path.join(HERE, "cache.json")
+VERSION = "0.6"
+UA = "FrontPage/0.6 (personal feed reader)"
+
+LOCK = threading.Lock()
+CACHE = {"stories": [], "health": [], "fetched_at": 0, "rss_items": []}
+AI_CACHE = {}
+
+
+# ---------------------------------------------------------------- utilities
+
+def load_json(path, default):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def save_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+HOST_LIMITS = {}
+HOST_LOCK = threading.Lock()
+
+
+def _host_sem(url):
+    host = urllib.parse.urlsplit(url).netloc
+    with HOST_LOCK:
+        if host not in HOST_LIMITS:
+            HOST_LIMITS[host] = threading.Semaphore(4)  # be polite: max 4 requests at once per site
+        return HOST_LIMITS[host]
+
+
+def http_get(url, timeout=20, accept="application/json"):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
+    for attempt in range(3):
+        with _host_sem(url):
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return r.read()
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 502, 503) and attempt < 2:
+                    pass
+                else:
+                    raise
+        time.sleep(2 + 3 * attempt)
+
+
+def get_json(url, timeout=20):
+    return json.loads(http_get(url, timeout).decode("utf-8", "replace"))
+
+
+class _Text(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("p", "br", "li", "div"):
+            self.out.append("\n\n" if tag == "p" else "\n")
+        if tag == "a":
+            href = dict(attrs).get("href")
+            if href:
+                self._href = href
+
+    def handle_endtag(self, tag):
+        if tag == "a" and getattr(self, "_href", None):
+            self.out.append(" (" + self._href + ")")
+            self._href = None
+
+    def handle_data(self, data):
+        self.out.append(data)
+
+
+def html_to_text(s):
+    if not s:
+        return ""
+    p = _Text()
+    try:
+        p.feed(s)
+    except Exception:
+        return re.sub(r"<[^>]+>", " ", s)
+    text = "".join(p.out)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def norm_url(u):
+    if not u:
+        return ""
+    try:
+        p = urllib.parse.urlsplit(u.strip())
+    except ValueError:
+        return u
+    host = p.netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    if host.startswith("m."):
+        host = host[2:]
+    q = urllib.parse.parse_qsl(p.query)
+    q = [(k, v) for k, v in q if not k.lower().startswith(("utm_", "fbclid", "gclid", "ref"))]
+    path = p.path.rstrip("/")
+    return host + path + ("?" + urllib.parse.urlencode(q) if q else "")
+
+
+def domain(u):
+    try:
+        h = urllib.parse.urlsplit(u).netloc.lower()
+        return h[4:] if h.startswith("www.") else h
+    except ValueError:
+        return ""
+
+
+def iso_to_ts(s):
+    if not s:
+        return time.time()
+    try:
+        s = s.replace("Z", "+00:00")
+        d = datetime.fromisoformat(s)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.timestamp()
+    except ValueError:
+        pass
+    try:
+        return parsedate_to_datetime(s).timestamp()
+    except (TypeError, ValueError):
+        return time.time()
+
+
+# ------------------------------------------------------------------ sources
+
+def fetch_hn_front(src, cfg):
+    data = get_json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60")
+    return [hn_hit(h) for h in data.get("hits", [])]
+
+
+def fetch_hn_search(src, cfg):
+    since = int(time.time() - cfg.get("max_age_days", 4) * 86400)
+    q = urllib.parse.quote(src["query"].replace(" OR ", " "))
+    url = ("https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=40"
+           f"&query={q}&optionalWords={q}&numericFilters=created_at_i>{since},points>5")
+    data = get_json(url)
+    return [hn_hit(h) for h in data.get("hits", [])]
+
+
+def hn_hit(h):
+    oid = h.get("objectID")
+    link = h.get("url") or f"https://news.ycombinator.com/item?id={oid}"
+    return {
+        "id": f"hn:{oid}",
+        "title": h.get("title") or h.get("story_title") or "(untitled)",
+        "url": link,
+        "source": "Hacker News",
+        "source_kind": "hn",
+        "author": h.get("author"),
+        "score": h.get("points") or 0,
+        "comments": h.get("num_comments") or 0,
+        "ts": h.get("created_at_i") or time.time(),
+        "thread_url": f"https://news.ycombinator.com/item?id={oid}",
+        "body": html_to_text(h.get("story_text") or ""),
+    }
+
+
+RESOLVED = {}  # topic query -> list of community names (cached for the session + cache.json)
+
+
+def resolve_lemmy_topic(inst, query, how_many):
+    ck = f"{inst}|{query}|{how_many}"
+    hit = RESOLVED.get(ck)
+    if hit and time.time() - hit["at"] < 86400:
+        return hit["names"]
+    url = (f"https://{inst}/api/v3/search?q={urllib.parse.quote(query)}&type_=Communities"
+           "&listing_type=All&sort=TopAll&limit=20")
+    data = get_json(url)
+    rows = []
+    want = re.sub(r"[^a-z0-9]", "", query.lower())
+    for cv in data.get("communities", []):
+        c = cv.get("community", {})
+        if c.get("nsfw") or c.get("removed") or c.get("deleted"):
+            continue
+        hay = re.sub(r"[^a-z0-9]", "", ((c.get("name") or "") + " " + (c.get("title") or "")).lower())
+        if want not in hay:
+            continue
+        host = urllib.parse.urlsplit(c.get("actor_id", "")).netloc or inst
+        subs = (cv.get("counts") or {}).get("subscribers") or 0
+        posts = (cv.get("counts") or {}).get("posts") or 0
+        if posts < 5:
+            continue
+        rows.append((subs, f"{c.get('name')}@{host}"))
+    rows.sort(reverse=True)
+    names = [n for _, n in rows[:how_many]]
+    RESOLVED[ck] = {"at": time.time(), "names": names}
+    return names
+
+
+def fetch_lemmy_topic(src, cfg):
+    inst = src.get("instance", "lemmy.world")
+    names = resolve_lemmy_topic(inst, src["query"], src.get("communities", 2))
+    if not names:
+        raise LookupError(f"no Lemmy community found for '{src['query']}'")
+    out = []
+    for n in names:
+        out += fetch_lemmy({"instance": inst, "community": n, "limit": src.get("limit", 25)}, cfg)
+    return out
+
+
+def fetch_news(src, cfg):
+    q = urllib.parse.quote(src["query"] + " when:3d")
+    url = f"https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
+    return fetch_rss({"url": url, "name": src.get("name") or "News: " + src["query"],
+                      "keywords": src.get("keywords", []), "limit": src.get("limit", 20)}, cfg)
+
+
+def bsky_post_to_story(p):
+    rec = p.get("record", {})
+    handle = p.get("author", {}).get("handle", "?")
+    rkey = p.get("uri", "").rsplit("/", 1)[-1]
+    ext = ((p.get("embed") or {}).get("external") or {})
+    text = rec.get("text", "")
+    title = ext.get("title") or (text.split("\n")[0][:140] if text else "(post)")
+    return {
+        "id": "bsky:" + p.get("uri", ""),
+        "title": title,
+        "url": ext.get("uri") or f"https://bsky.app/profile/{handle}/post/{rkey}",
+        "source": "Bluesky",
+        "source_kind": "bsky",
+        "author": handle,
+        "score": (p.get("likeCount") or 0) + 2 * (p.get("repostCount") or 0),
+        "comments": p.get("replyCount") or 0,
+        "ts": iso_to_ts(rec.get("createdAt") or p.get("indexedAt")),
+        "thread_url": f"https://bsky.app/profile/{handle}/post/{rkey}",
+        "body": text,
+    }
+
+
+BSKY = {"jwt": None, "at": 0}
+
+
+class SkipSource(Exception):
+    pass
+
+
+def bsky_token():
+    login = dict(load_json(CONFIG_PATH, {}).get("bluesky_login") or {})
+    # the hosted build passes these in as repository secrets instead of config.json
+    login["handle"] = os.environ.get("FP_BSKY_HANDLE") or login.get("handle")
+    login["app_password"] = os.environ.get("FP_BSKY_APP_PASSWORD") or login.get("app_password")
+    if not login.get("handle") or not login.get("app_password"):
+        return None
+    if BSKY["jwt"] and time.time() - BSKY["at"] < 3600:
+        return BSKY["jwt"]
+    body = json.dumps({"identifier": login["handle"], "password": login["app_password"]}).encode()
+    req = urllib.request.Request("https://bsky.social/xrpc/com.atproto.server.createSession", data=body,
+                                 headers={"content-type": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        BSKY["jwt"] = json.loads(r.read())["accessJwt"]
+        BSKY["at"] = time.time()
+    return BSKY["jwt"]
+
+
+def bsky_search(params):
+    """Bluesky search needs a login since 2025; skip quietly without one."""
+    tok = bsky_token()
+    if not tok:
+        raise SkipSource("off: add a Bluesky handle + app password in config.json to turn on")
+    req = urllib.request.Request("https://bsky.social/xrpc/app.bsky.feed.searchPosts?" + params,
+                                 headers={"Authorization": "Bearer " + tok, "User-Agent": UA,
+                                          "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read())
+
+
+def fetch_bsky_search(src, cfg):
+    q = urllib.parse.quote(src["query"])
+    since = datetime.fromtimestamp(time.time() - 3 * 86400, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    d = bsky_search(f"q={q}&sort=top&limit=40&since={since}")
+    out = []
+    for p in d.get("posts", []):
+        st = bsky_post_to_story(p)
+        if src.get("links_only", True) and not ((p.get("embed") or {}).get("external")):
+            continue
+        if st["score"] < src.get("min_likes", 10):
+            continue
+        out.append(st)
+    return out
+
+
+def fetch_lemmy(src, cfg):
+    inst = src["instance"]
+    comm = src["community"]
+    name = comm if "@" in comm else f"{comm}@{inst}"
+    url = (f"https://{inst}/api/v3/post/list?type_=All&sort=Hot&limit={src.get('limit', 40)}"
+           f"&community_name={urllib.parse.quote(name)}")
+    data = get_json(url)
+    out = []
+    for pv in data.get("posts", []):
+        p = pv.get("post", {})
+        c = pv.get("counts", {})
+        cr = pv.get("creator", {})
+        out.append({
+            "id": f"lemmy:{inst}:{p.get('id')}",
+            "title": p.get("name") or "(untitled)",
+            "url": p.get("url") or p.get("ap_id"),
+            "source": "!" + comm.split("@")[0],
+            "source_kind": "lemmy",
+            "author": cr.get("name"),
+            "author_since": iso_to_ts(cr.get("published")),
+            "score": c.get("score") or 0,
+            "comments": c.get("comments") or 0,
+            "ts": iso_to_ts(p.get("published")),
+            "thread_url": f"https://{inst}/post/{p.get('id')}",
+            "body": (p.get("body") or "")[:4000],
+            "nsfw": bool(p.get("nsfw")),
+        })
+    return out
+
+
+XML_NS = {"a": "http://www.w3.org/2005/Atom",
+          "content": "http://purl.org/rss/1.0/modules/content/",
+          "dc": "http://purl.org/dc/elements/1.1/"}
+
+
+def _xml_text(el, *names):
+    for n in names:
+        found = el.find(n, XML_NS)
+        if found is not None:
+            if found.text and found.text.strip():
+                return found.text.strip()
+            href = found.get("href")
+            if href:
+                return href
+    return ""
+
+
+def fetch_rss(src, cfg):
+    raw = http_get(src["url"], accept="application/rss+xml, application/atom+xml, application/xml, text/xml")
+    root = ET.fromstring(raw)
+    ns = XML_NS
+    items = root.findall(".//item") or root.findall(".//a:entry", ns)
+    keywords = [k.lower() for k in src.get("keywords", [])]
+    out = []
+    for i, it in enumerate(items[:src.get("limit", 50)]):
+        title = _xml_text(it, "title", "a:title")
+        if not title:
+            continue
+        publisher = it.find("source")
+        pub_name = publisher.text.strip() if publisher is not None and publisher.text else None
+        if pub_name and title.endswith(" - " + pub_name):
+            title = title[: -len(" - " + pub_name)]
+        link = _xml_text(it, "link", "a:link")
+        alt = it.find("a:link[@rel='alternate']", ns)
+        if alt is not None and alt.get("href"):
+            link = alt.get("href")
+        desc_raw = (_xml_text(it, "content:encoded", "description", "a:content", "a:summary"))
+        date = _xml_text(it, "pubDate", "dc:date", "a:published", "a:updated")
+        author = _xml_text(it, "dc:creator", "author", "a:author/a:name")
+        body = re.sub(r"\s*\(https?://[^)\s]+\)", "", html_to_text(desc_raw))[:1500]
+        if "news.google.com" in src["url"]:
+            body = ""  # Google News descriptions only repeat the headline and a tracking link
+        if keywords and not any(k in (title + " " + body).lower() for k in keywords):
+            continue
+        out.append({
+            "id": "rss:" + norm_url(link or (src["url"] + "#" + str(i))),
+            "title": html.unescape(title),
+            "url": link,
+            "source": pub_name or src.get("name") or domain(src["url"]),
+            "feed": src.get("name"),
+            "pub_domain": domain(publisher.get("url")) if pub_name and publisher.get("url") else None,
+            "source_kind": "rss",
+            "author": author,
+            "score": 0,
+            "comments": 0,
+            "ts": iso_to_ts(date),
+            "thread_url": link,
+            "body": body,
+            "_links": re.findall(r'href="(https?://[^"]+)"', desc_raw or ""),
+        })
+    return out
+
+
+FETCHERS = {"hn_front": fetch_hn_front, "hn_search": fetch_hn_search,
+            "lemmy": fetch_lemmy, "lemmy_topic": fetch_lemmy_topic, "rss": fetch_rss,
+            "news": fetch_news, "bsky_search": fetch_bsky_search}
+
+
+def source_label(src):
+    t = src["type"]
+    if t == "lemmy":
+        return f"Lemmy !{src['community']}@{src['instance']}"
+    if t == "rss":
+        return f"RSS {src.get('name') or src['url']}"
+    if t == "hn_search":
+        return f"HN search '{src['query']}'"
+    if t == "lemmy_topic":
+        names = RESOLVED.get(f"{src.get('instance', 'lemmy.world')}|{src['query']}|{src.get('communities', 2)}", {}).get("names")
+        return f"Lemmy topic '{src['query']}'" + (f" -> {', '.join(names)}" if names else "")
+    if t == "news":
+        return f"News search '{src['query']}'"
+    if t == "bsky_search":
+        return f"Bluesky search '{src['query']}'"
+    return "HN front page"
+
+
+# ------------------------------------------------------------------ refresh
+
+STOP = set("""the a an and or of to in on for with from by at as is are was were be been it its this that these
+those after over into about than then out up new says said will can could would should may not no but how why what
+who when where which more most just your you our their his her they them we us he she has have had do does did
+amid after before during against under first last next year years week day today says report reports
+january february march april may june july august september october november december what's here's""".split())
+
+
+def title_tokens(t):
+    return {w for w in re.findall(r"[a-z0-9']+", (t or "").lower().replace("\u2019", "'"))
+            if len(w) > 2 and w not in STOP and not w.isdigit()}
+
+
+def cluster(stories):
+    """Fold stories about the same event (similar titles, close in time) into one entry."""
+    toks = [title_tokens(s["title"]) for s in stories]
+    index = {}
+    for i, ts in enumerate(toks):
+        for w in ts:
+            index.setdefault(w, []).append(i)
+    parent = list(range(len(stories)))
+    size = [1] * len(stories)
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for i, ts in enumerate(toks):
+        if len(ts) < 3:
+            continue
+        counts = {}
+        for w in ts:
+            lst = index[w]
+            if len(lst) > 40:  # very common word (e.g. "football"), not informative
+                continue
+            for j in lst:
+                if j > i:
+                    counts[j] = counts.get(j, 0) + 1
+        for j, shared in counts.items():
+            if shared < 3 or abs(stories[i]["ts"] - stories[j]["ts"]) > 36 * 3600:
+                continue
+            jac = shared / len({w for w in ts | toks[j] if len(index[w]) <= 40})
+            if (shared >= 4 and jac >= 0.35) or jac >= 0.5:
+                a, b = find(i), find(j)
+                if a != b and size[a] + size[b] <= 6:  # cap: stops topic chains (e.g. every fantasy column)
+                    parent[b] = a
+                    size[a] += size[b]
+    groups = {}
+    for i in range(len(stories)):
+        groups.setdefault(find(i), []).append(stories[i])
+    out = []
+    for g in groups.values():
+        g.sort(key=lambda s: (s["comments"] > 0, s["norm"]), reverse=True)
+        lead = g[0]
+        for other in g[1:]:
+            lead["related"].append({"title": other["title"], "source": other["source"], "url": other["url"],
+                                    "thread_url": other["thread_url"], "id": other["id"],
+                                    "comments": other["comments"]})
+            lead["related"] += other.get("related", [])
+            lead["also"] += other["also"]
+            lead["comments"] += other["comments"]
+            for b in other["boards"]:
+                if b not in lead["boards"]:
+                    lead["boards"].append(b)
+            lead["norm"] = max(lead["norm"], other["norm"])
+        out.append(lead)
+    return out
+
+
+def refresh():
+    REFRESHING["on"] = True
+    try:
+        _refresh()
+    finally:
+        REFRESHING["on"] = False
+
+
+def _refresh():
+    cfg = load_json(CONFIG_PATH, {})
+    jobs = []
+    for b in cfg.get("boards", []):
+        for s in b.get("sources", []):
+            jobs.append((b["name"], s))
+
+    def run(job):
+        board, src = job
+        t0 = time.time()
+        try:
+            items = FETCHERS[src["type"]](src, cfg)
+            return board, src, items, None, time.time() - t0
+        except SkipSource as e:
+            return board, src, [], "SKIP " + str(e), time.time() - t0
+        except Exception as e:  # keep going when one source is down
+            return board, src, [], f"{type(e).__name__}: {e}", time.time() - t0
+
+    with ThreadPoolExecutor(max_workers=16) as ex:
+        results = list(ex.map(run, jobs))
+
+    # If a source is down (or the PC is offline), keep showing what it had last time instead of losing it.
+    with LOCK:
+        last = dict(CACHE.get("last_items") or {})
+    new_last = {}
+    fixed = []
+    for board, src, items, err, dt in results:
+        sk = board + "|" + json.dumps(src, sort_keys=True)
+        if err is None:
+            new_last[sk] = [dict(i, body=(i.get("body") or "")[:600]) for i in items]
+            fixed.append((board, src, items, None, dt, False))
+        else:
+            old = last.get(sk, [])
+            if old and not err.startswith("SKIP "):
+                new_last[sk] = old
+                fixed.append((board, src, [dict(i) for i in old], err, dt, True))
+            else:
+                fixed.append((board, src, [], err, dt, False))
+
+    cutoff = time.time() - cfg.get("max_age_days", 4) * 86400
+    merged = {}
+    health = []
+    rss_items = []
+    for board, src, items, err, dt, stale in fixed:
+        skipped = bool(err and err.startswith("SKIP "))
+        health.append({"source": source_label(src), "board": board, "skipped": skipped,
+                       "ok": err is None, "count": len(items),
+                       "error": err[5:] if skipped else (err + " (showing last good copy)" if stale else err),
+                       "seconds": round(dt, 1)})
+        # per-source normalisation so a 30-point Lemmy post can compete with a 400-point HN post
+        scores = sorted(i["score"] for i in items if i["score"] > 0)
+        median = scores[len(scores) // 2] if scores else 1
+        for it in items:
+            if it["source_kind"] == "rss":
+                rss_items.append({"title": it["title"], "url": it["url"], "source": it["source"],
+                                  "author": it["author"], "ts": it["ts"], "body": it["body"][:600],
+                                  "links": [norm_url(l) for l in it.get("_links", [])]})
+            if it["ts"] < cutoff:
+                continue
+            it.pop("_links", None)
+            it["norm"] = (it["score"] / median) if it["score"] > 0 else 0.6
+            key = norm_url(it["url"]) or it["id"]
+            if key in merged:
+                m = merged[key]
+                if board not in m["boards"]:
+                    m["boards"].append(board)
+                if it["id"] == m["id"] or any(a["id"] == it["id"] for a in m["also"]):
+                    continue
+                m["also"].append({"source": it["source"], "thread_url": it["thread_url"],
+                                  "score": it["score"], "comments": it["comments"], "id": it["id"]})
+                m["norm"] = max(m["norm"], it["norm"]) + 0.25 * min(m["norm"], it["norm"])
+                m["comments"] += it["comments"]
+                m["score"] = max(m["score"], it["score"])
+            else:
+                it["boards"] = [board]
+                it["also"] = []
+                it["related"] = []
+                it["key"] = key
+                it["domain"] = it.get("pub_domain") or domain(it["url"] or "")
+                merged[key] = it
+    stories = cluster(list(merged.values()))
+    with LOCK:
+        CACHE["stories"] = stories
+        CACHE["health"] = health
+        CACHE["rss_items"] = rss_items
+        CACHE["fetched_at"] = time.time()
+        CACHE["resolved"] = RESOLVED
+        CACHE["last_items"] = new_last
+        CACHE["version"] = VERSION
+        save_json(CACHE_PATH, CACHE)
+
+
+def refresher_loop():
+    while True:
+        cfg = load_json(CONFIG_PATH, {})
+        time.sleep(max(5, cfg.get("refresh_minutes", 45)) * 60)
+        try:
+            refresh()
+        except Exception:
+            traceback.print_exc()
+
+
+# --------------------------------------------------------------- discussion
+
+def hn_tree(item_id):
+    data = get_json(f"https://hn.algolia.com/api/v1/items/{item_id}")
+
+    def conv(node, depth):
+        out = []
+        for ch in node.get("children", []) or []:
+            if not ch.get("text"):
+                continue
+            out.append({"author": ch.get("author") or "[deleted]",
+                        "text": html_to_text(ch.get("text")),
+                        "ts": ch.get("created_at_i"),
+                        "score": None,
+                        "replies": conv(ch, depth + 1) if depth < 6 else []})
+        return out
+    return conv(data, 0)
+
+
+def lemmy_tree(instance, post_id):
+    url = (f"https://{instance}/api/v3/comment/list?post_id={post_id}&sort=Top"
+           f"&limit=150&max_depth=8&type_=All")
+    data = get_json(url)
+    nodes = {}
+    roots = []
+    rows = data.get("comments", [])
+    for cv in rows:
+        c = cv.get("comment", {})
+        if c.get("deleted") or c.get("removed"):
+            continue
+        nodes[c["id"]] = {"author": cv.get("creator", {}).get("name") or "?",
+                          "author_since": iso_to_ts(cv.get("creator", {}).get("published")),
+                          "text": c.get("content") or "",
+                          "ts": iso_to_ts(c.get("published")),
+                          "score": cv.get("counts", {}).get("score"),
+                          "replies": [], "_path": c.get("path", "0")}
+    for cid, n in nodes.items():
+        parts = n["_path"].split(".")
+        parent = int(parts[-2]) if len(parts) > 2 else None
+        if parent and parent in nodes:
+            nodes[parent]["replies"].append(n)
+        else:
+            roots.append(n)
+    for n in nodes.values():
+        n.pop("_path", None)
+        n["replies"].sort(key=lambda x: -(x["score"] or 0))
+    roots.sort(key=lambda x: -(x["score"] or 0))
+    return roots
+
+
+def bsky_tree(uri):
+    d = get_json("https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread"
+                 f"?uri={urllib.parse.quote(uri, safe='')}&depth=6")
+
+    def conv(node):
+        out = []
+        for r in node.get("replies", []) or []:
+            p = r.get("post")
+            if not p:
+                continue
+            out.append({"author": p.get("author", {}).get("handle", "?"),
+                        "text": p.get("record", {}).get("text", ""),
+                        "ts": iso_to_ts(p.get("record", {}).get("createdAt")),
+                        "score": p.get("likeCount"),
+                        "replies": conv(r)})
+        out.sort(key=lambda x: -(x["score"] or 0))
+        return out
+    return conv(d.get("thread", {}))
+
+
+def thread_for(source_id):
+    kind, _, rest = source_id.partition(":")
+    if kind == "bsky":
+        return bsky_tree(rest)
+    if kind == "hn":
+        return hn_tree(rest)
+    if kind == "lemmy":
+        inst, _, pid = rest.partition(":")
+        return lemmy_tree(inst, pid)
+    return []
+
+
+def elsewhere(url, exclude_ids):
+    """Find the same link being discussed on other platforms."""
+    found = []
+    errors = []
+    if not url:
+        return found, errors
+    q = urllib.parse.quote(url)
+
+    def hn():
+        d = get_json("https://hn.algolia.com/api/v1/search?tags=story&restrictSearchableAttributes=url"
+                     f"&query={q}&hitsPerPage=5")
+        for h in d.get("hits", []):
+            if f"hn:{h['objectID']}" in exclude_ids or norm_url(h.get("url")) != norm_url(url):
+                continue
+            found.append({"platform": "Hacker News", "title": h.get("title"),
+                          "thread_url": f"https://news.ycombinator.com/item?id={h['objectID']}",
+                          "id": f"hn:{h['objectID']}",
+                          "score": h.get("points"), "comments": h.get("num_comments")})
+
+    def lemmy():
+        d = get_json(f"https://lemmy.world/api/v3/search?q={q}&type_=Url&listing_type=All&limit=5")
+        for pv in d.get("posts", []):
+            p = pv["post"]
+            pid = f"lemmy:lemmy.world:{p['id']}"
+            if pid in exclude_ids:
+                continue
+            found.append({"platform": "Lemmy !" + pv.get("community", {}).get("name", "?"),
+                          "title": p.get("name"),
+                          "thread_url": f"https://lemmy.world/post/{p['id']}", "id": pid,
+                          "score": pv.get("counts", {}).get("score"),
+                          "comments": pv.get("counts", {}).get("comments")})
+
+    def bsky():
+        d = bsky_search(f"q={q}&url={q}&sort=top&limit=25")
+        for p in d.get("posts", []):
+            rec = p.get("record", {})
+            handle = p.get("author", {}).get("handle", "?")
+            rkey = p.get("uri", "").rsplit("/", 1)[-1]
+            found.append({"platform": "Bluesky", "author": handle,
+                          "text": rec.get("text", ""),
+                          "thread_url": f"https://bsky.app/profile/{handle}/post/{rkey}",
+                          "score": p.get("likeCount"), "comments": p.get("replyCount")})
+
+    for name, fn in (("Hacker News", hn), ("Lemmy", lemmy), ("Bluesky", bsky)):
+        try:
+            fn()
+        except SkipSource:
+            pass
+        except Exception as e:
+            errors.append(f"{name}: {type(e).__name__}: {e}")
+    return found, errors
+
+
+def similar(a, b):
+    ta, tb = title_tokens(a), title_tokens(b)
+    if not ta or not tb:
+        return 0
+    return len(ta & tb) / len(ta | tb)
+
+
+def by_headline(story, exclude_ids):
+    """News stories usually have no thread of their own. Look for HN and Lemmy posts about the same story."""
+    found, errors = [], []
+    toks = sorted(title_tokens(story["title"]), key=len, reverse=True)[:6]
+    if len(toks) < 3:
+        return found, errors
+    q = urllib.parse.quote(" ".join(toks))
+    since = int(story["ts"] - 3 * 86400)
+
+    def hn():
+        d = get_json(f"https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=10&query={q}"
+                     f"&optionalWords={q}&numericFilters=created_at_i>{since},num_comments>2")
+        for h in d.get("hits", []):
+            hid = f"hn:{h['objectID']}"
+            if hid in exclude_ids or similar(h.get("title"), story["title"]) < 0.34:
+                continue
+            found.append({"platform": "Hacker News", "title": h.get("title"), "id": hid,
+                          "thread_url": f"https://news.ycombinator.com/item?id={h['objectID']}",
+                          "comments": h.get("num_comments"), "match": "headline"})
+
+    def lemmy():
+        d = get_json(f"https://lemmy.world/api/v3/search?q={q}&type_=Posts&listing_type=All&sort=TopWeek&limit=10")
+        for pv in d.get("posts", []):
+            p = pv["post"]
+            pid = f"lemmy:lemmy.world:{p['id']}"
+            n = (pv.get("counts") or {}).get("comments") or 0
+            if pid in exclude_ids or n < 2 or similar(p.get("name"), story["title"]) < 0.34:
+                continue
+            found.append({"platform": "Lemmy !" + pv.get("community", {}).get("name", "?"), "title": p.get("name"),
+                          "id": pid, "thread_url": f"https://lemmy.world/post/{p['id']}", "comments": n,
+                          "match": "headline"})
+
+    for name, fn in (("Hacker News headline search", hn), ("Lemmy headline search", lemmy)):
+        try:
+            fn()
+        except Exception as e:
+            errors.append(f"{name}: {type(e).__name__}: {e}")
+    return found, errors
+
+
+def published_takes(url, story_key):
+    n = norm_url(url)
+    out = []
+    with LOCK:
+        items = list(CACHE.get("rss_items", []))
+    for it in items:
+        if norm_url(it["url"]) == n:
+            continue
+        if n and n in it.get("links", []):
+            out.append(it)
+    return out[:10]
+
+
+def flatten(tree, limit=60):
+    out = []
+
+    def walk(nodes, depth):
+        for n in nodes:
+            if len(out) >= limit:
+                return
+            out.append(("  " * depth) + f"{n['author']}: {n['text'][:700]}")
+            walk(n.get("replies", []), depth + 1)
+    walk(tree, 0)
+    return out
+
+
+def ai_key():
+    cfg = load_json(CONFIG_PATH, {}).get("ai_take", {})
+    k = os.environ.get(cfg.get("api_key_env", "ANTHROPIC_API_KEY"))
+    if k:
+        return k
+    try:
+        with open(AI_KEY_PATH, "r", encoding="utf-8") as f:
+            return f.read().strip() or None
+    except FileNotFoundError:
+        return None
+
+
+def call_claude(prompt, max_tokens=8000, effort="low"):
+    """One Messages API call over plain HTTP (the app has no third-party packages)."""
+    cfg = load_json(CONFIG_PATH, {}).get("ai_take", {})
+    key = ai_key()
+    if not key:
+        raise RuntimeError("no API key set")
+    payload = {
+        "model": cfg.get("model", "claude-opus-5-5"),
+        "max_tokens": max_tokens,
+        "output_config": {"effort": cfg.get("effort", effort)},
+        "fallbacks": "default",  # if a safety check declines, let the API retry on a fallback model
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",
+               "anthropic-beta": "server-side-fallback-2026-07-01", "User-Agent": UA}
+    for attempt in range(2):
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages",
+                                     data=json.dumps(payload).encode(), headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                d = json.loads(r.read())
+            break
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:300]
+            if e.code == 401:
+                raise RuntimeError("the API key was rejected (401). Check it in Settings.")
+            if e.code == 400 and "fallback" in detail.lower() and attempt == 0:
+                payload.pop("fallbacks", None)  # account without the fallback beta: plain request
+                headers.pop("anthropic-beta", None)
+                continue
+            if e.code == 400 and "credit" in detail.lower():
+                raise RuntimeError("the Anthropic account has no credit left. Add some in the Console.")
+            raise RuntimeError(f"HTTP {e.code}: {detail}")
+    if d.get("stop_reason") == "refusal":
+        raise RuntimeError("Claude declined to analyze this one.")
+    text = "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text")
+    return text.strip(), d.get("model"), d.get("usage", {})
+
+
+def ai_take(story, threads):
+    cfg = load_json(CONFIG_PATH, {}).get("ai_take", {})
+    if not (cfg.get("enabled") or os.environ.get("FP_AI_ON") == "1"):
+        return {"status": "off", "text": "The AI take is off. Turn it on in Settings (on the PC)."}
+    if not ai_key():
+        return {"status": "error", "text": "The AI take is on, but there's no API key yet. Add one in Settings (on the PC)."}
+    if story["key"] in AI_CACHE:
+        return AI_CACHE[story["key"]]
+    lines = []
+    for t in threads:
+        lines.append(f"--- comments from {t['source']} ---")
+        lines += flatten(t["comments"], 50)
+    real = sum(1 for l in lines if not l.startswith("---"))
+    prompt = (
+        "You write a short analysis box for a personal news reader. Readers know it is AI-written; never imitate "
+        "a commenter or invent quotes, names or facts. Using only the story and the real comments below, write "
+        "four short labeled parts:\n"
+        "Summary: two sentences.\nContext: what a reader might be missing (say plainly if you are unsure).\n"
+        "The discussion: where commenters agree and where they split, attributing views to 'commenters', not names.\n"
+        "Other side: the strongest counter-argument to the prevailing view.\n"
+        f"There are {real} real comments. If there are fewer than 5, say the discussion is thin and keep it brief. "
+        "Plain text, under 220 words.\n\n"
+        f"STORY: {story['title']}\nSOURCE: {story.get('source')}\nLINK: {story.get('url')}\n"
+        f"TEXT: {(story.get('body') or '')[:3000]}\n\nCOMMENTS:\n" + "\n".join(lines)[:60000])
+    try:
+        text, model, usage = call_claude(prompt)
+        res = {"status": "ok", "text": text, "model": model, "comments_used": real}
+        AI_CACHE[story["key"]] = res
+        return res
+    except Exception as e:
+        return {"status": "error", "text": f"AI take failed: {e}"}
+
+
+def discussion(key, want_ai=False):
+    with LOCK:
+        story = next((s for s in CACHE["stories"] if s["key"] == key), None)
+    if not story:
+        return {"error": "That story has dropped out of the feed. Try Refresh."}
+    ids = [{"id": story["id"], "source": story["source"], "thread_url": story["thread_url"]}]
+    ids += [{"id": a["id"], "source": a["source"], "thread_url": a["thread_url"]} for a in story["also"]]
+    ids += [{"id": r["id"], "source": r["source"], "thread_url": r["thread_url"]}
+            for r in story.get("related", []) if r.get("comments")]
+    seen_ids = set()
+    ids = [t for t in ids if not (t["id"] in seen_ids or seen_ids.add(t["id"]))]
+    known = {t["id"] for t in ids}
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        f_else = ex.submit(elsewhere, story.get("url"), known)
+        f_head = ex.submit(by_headline, story, known)
+        other, err2 = f_else.result()
+        head, err3 = f_head.result()
+    errors = err2 + err3
+    other_ids = {o.get("id") for o in other}
+    other += [h for h in head if h["id"] not in other_ids]
+    # threads: the story's own, merged copies, then up to 3 matching discussions found elsewhere
+    want = [t for t in ids if not t["id"].startswith("rss:")][:8]
+    want += [{"id": o["id"], "source": o["platform"], "thread_url": o["thread_url"]}
+             for o in sorted([o for o in other if o.get("id")], key=lambda o: -(o.get("comments") or 0))[:3]]
+
+    def get(t):
+        try:
+            return {"source": t["source"], "thread_url": t["thread_url"], "comments": thread_for(t["id"])}, None
+        except Exception as e:
+            return None, f"{t['source']}: {type(e).__name__}: {e}"
+    threads = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for th, err in ex.map(get, want):
+            if th:
+                threads.append(th)
+            if err:
+                errors.append(err)
+    full = dict(story)
+    full["body"] = story.get("body", "")
+    result = {"story": full, "threads": threads, "elsewhere": other,
+              "takes": published_takes(story.get("url"), key), "errors": errors,
+              "ai_ready": bool(load_json(CONFIG_PATH, {}).get("ai_take", {}).get("enabled") and ai_key())}
+    if want_ai:
+        result["ai"] = ai_take(story, threads)
+    elif key in AI_CACHE:
+        result["ai"] = AI_CACHE[key]
+    return result
+
+
+# ------------------------------------------------------------------- server
+
+def phone_enabled():
+    return bool(load_json(CONFIG_PATH, {}).get("phone_access", True))
+
+
+def phone_key():
+    try:
+        with open(KEY_PATH, "r", encoding="utf-8") as f:
+            k = f.read().strip()
+            if k:
+                return k
+    except FileNotFoundError:
+        pass
+    k = secrets.token_urlsafe(12)
+    with open(KEY_PATH, "w", encoding="utf-8") as f:
+        f.write(k)
+    return k
+
+
+def lan_ips():
+    ips = []
+    try:
+        sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sk.connect(("192.168.1.1", 80))  # no packet is sent; this just picks the Wi-Fi/Ethernet address
+        ips.append(sk.getsockname()[0])
+        sk.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip not in ips and not ip.startswith("127.") and not ip.startswith("169.254."):
+                ips.append(ip)
+    except OSError:
+        pass
+    # Tailscale addresses (100.64.0.0/10) work from anywhere once Tailscale is on the phone
+    return sorted(ips, key=lambda ip: (ip.startswith("100."), ip))
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, code, body, ctype="application/json"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _local(self):
+        return self.client_address[0] in ("127.0.0.1", "::1")
+
+    def _authed(self, qs):
+        if self._local():
+            return True
+        key = phone_key()
+        cookie = self.headers.get("Cookie") or ""
+        return qs.get("unlock") == key or f"fp_key={key}" in cookie
+
+    def do_GET(self):
+        u = urllib.parse.urlsplit(self.path)
+        qs = dict(urllib.parse.parse_qsl(u.query))
+        if not self._authed(qs):
+            return self._send(403, "<h2>Front Page</h2><p>Open the phone link shown on your PC (the Phone button) "
+                                   "to unlock this device.</p>", "text/html")
+        if qs.get("unlock") and not self._local():
+            self.send_response(302)
+            self.send_header("Set-Cookie", f"fp_key={phone_key()}; Max-Age=31536000; Path=/; SameSite=Lax")
+            self.send_header("Location", "/")
+            self.end_headers()
+            return
+        try:
+            if u.path == "/manifest.webmanifest":
+                return self._send(200, {"name": "Front Page", "short_name": "Front Page", "start_url": "/",
+                                        "display": "standalone", "background_color": "#111317",
+                                        "theme_color": "#111317",
+                                        "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]},
+                                  "application/manifest+json")
+            if u.path == "/icon.png":
+                with open(os.path.join(HERE, "icon.png"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if u.path == "/api/info":
+                port = int(load_json(CONFIG_PATH, {}).get("port", 8765))
+                links = [f"http://{ip}:{port}/?unlock={phone_key()}" for ip in lan_ips()] if self._local() else []
+                ai = load_json(CONFIG_PATH, {}).get("ai_take", {})
+                k = ai_key() if self._local() else None
+                return self._send(200, {"version": VERSION, "phone_links": links, "local": self._local(),
+                                        "ai_enabled": bool(ai.get("enabled")), "ai_has_key": bool(ai_key()),
+                                        "ai_key_hint": ("..." + k[-4:]) if k else "",
+                                        "ai_model": ai.get("model", "claude-opus-5-5"),
+                                        "phone_enabled": phone_enabled(), "refreshing": REFRESHING["on"]})
+            if u.path in ("/", "/index.html"):
+                with open(os.path.join(HERE, "frontpage.html"), "rb") as f:
+                    return self._send(200, f.read(), "text/html")
+            if u.path == "/api/stories":
+                cfg = load_json(CONFIG_PATH, {})
+                with LOCK:
+                    lite = [dict(s, body=(s.get("body") or "")[:400]) for s in CACHE["stories"]]
+                    data = {"version": VERSION, "stories": lite, "health": CACHE["health"],
+                            "refreshing": REFRESHING["on"],
+                            "fetched_at": CACHE["fetched_at"],
+                            "boards": [b["name"] for b in cfg.get("boards", [])]}
+                return self._send(200, data)
+            if u.path == "/api/state":
+                return self._send(200, load_json(STATE_PATH, {}))
+            if u.path == "/api/discussion":
+                return self._send(200, discussion(qs.get("key", ""), qs.get("ai") == "1"))
+            return self._send(404, {"error": "not found"})
+        except Exception as e:
+            traceback.print_exc()
+            return self._send(500, {"error": str(e)})
+
+    def do_POST(self):
+        u = urllib.parse.urlsplit(self.path)
+        n = int(self.headers.get("Content-Length") or 0)
+        payload = json.loads(self.rfile.read(n) or b"{}")
+        if not self._authed({}):
+            return self._send(403, {"error": "locked"})
+        try:
+            if u.path == "/api/state":
+                # small patches so the phone and the PC don't overwrite each other's changes
+                with STATE_LOCK:
+                    st = load_json(STATE_PATH, {})
+                    for op in payload.get("ops", []):
+                        sec = st.setdefault(op["section"], {} if op.get("key") is not None else [])
+                        if op.get("key") is None:
+                            st[op["section"]] = op["value"]
+                        elif op.get("value") is None:
+                            sec.pop(op["key"], None)
+                        else:
+                            sec[op["key"]] = op["value"]
+                    save_json(STATE_PATH, st)
+                return self._send(200, {"ok": True})
+            if u.path in ("/api/settings", "/api/ai_test"):
+                if not self._local():
+                    return self._send(403, {"error": "Change settings on the PC."})
+                if u.path == "/api/ai_test":
+                    try:
+                        text, model, _ = call_claude("Reply with exactly: Front Page is connected.", 200, "low")
+                        return self._send(200, {"ok": True, "text": text, "model": model})
+                    except Exception as e:
+                        return self._send(200, {"ok": False, "text": str(e)})
+                if "api_key" in payload:
+                    with open(AI_KEY_PATH, "w", encoding="utf-8") as f:
+                        f.write((payload["api_key"] or "").strip())
+                if "ai_enabled" in payload:
+                    cfg = load_json(CONFIG_PATH, {})
+                    cfg.setdefault("ai_take", {})["enabled"] = bool(payload["ai_enabled"])
+                    if cfg["ai_take"].get("model") in (None, "", "claude-sonnet-5-5"):  # old placeholder
+                        cfg["ai_take"]["model"] = "claude-opus-5-5"
+                    save_json(CONFIG_PATH, cfg)
+                return self._send(200, {"ok": True})
+            if u.path == "/api/refresh":
+                if not REFRESHING["on"]:
+                    threading.Thread(target=refresh, daemon=True).start()
+                return self._send(200, {"ok": True})
+            return self._send(404, {"error": "not found"})
+        except Exception as e:
+            traceback.print_exc()
+            return self._send(500, {"error": str(e)})
+
+
+def main():
+    cfg = load_json(CONFIG_PATH, {})
+    port = int(cfg.get("port", 8765))
+    cached = load_json(CACHE_PATH, None)
+    if cached:
+        CACHE.update(cached)
+        if cached.get("version") == VERSION:  # older versions matched communities less strictly
+            RESOLVED.update(cached.get("resolved") or {})
+    if "--fetch-only" in sys.argv:
+        refresh()
+        for h in CACHE["health"]:
+            print(("OK  " if h["ok"] else "ERR ") + f"{h['count']:>3}  {h['source']}" +
+                  (f"  -> {h['error']}" if h["error"] else ""))
+        print(f"{len(CACHE['stories'])} stories")
+        return
+    stale = time.time() - CACHE.get("fetched_at", 0) > cfg.get("refresh_minutes", 45) * 60
+    if stale or os.path.getmtime(CONFIG_PATH) > CACHE.get("fetched_at", 0):
+        print("Fetching fresh stories in the background (about a minute)...")
+        threading.Thread(target=refresh, daemon=True).start()
+    threading.Thread(target=refresher_loop, daemon=True).start()
+    bind = "0.0.0.0" if phone_enabled() else "127.0.0.1"
+    try:
+        server = ThreadingHTTPServer((bind, port), Handler)
+    except OSError:
+        print(f"Port {port} is already in use, probably by an older Front Page window.")
+        print("Close every Front Page window (or restart the PC) and run Open Front Page.cmd again.")
+        input("Press Enter to close...")
+        return
+    url = f"http://localhost:{port}"
+    print(f"Front Page {VERSION} is running at {url}  (close this window to stop it)")
+    if phone_enabled():
+        for ip in lan_ips():
+            print(f"  Phone link: http://{ip}:{port}/?unlock={phone_key()}")
+    if "--no-browser" not in sys.argv:
+        webbrowser.open(url)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

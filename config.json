@@ -1,0 +1,1536 @@
+{
+  "_help": "Boards work like subreddits. Source types: lemmy_topic (finds the biggest Lemmy/PieFed communities whose name matches the word), lemmy (exact instance + community), rss (any feed url; optional keywords), news (Google News search), bsky_search (Bluesky posts with links; needs bluesky_login), hn_search, hn_front. Each board's 'reddit' list just notes which old subreddits it replaces. Edit, save, and the app picks it up next start (or press Refresh).",
+  "port": 8765,
+  "refresh_minutes": 45,
+  "max_age_days": 4,
+  "bluesky_login": {
+    "handle": "",
+    "app_password": "",
+    "_help": "Optional. Bluesky search needs a login. Use an app password (Bluesky settings > App passwords), never your main password."
+  },
+  "ai_take": {
+    "enabled": false,
+    "model": "claude-opus-5-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "_help": "Set enabled to true and put your key in the ANTHROPIC_API_KEY environment variable to turn on the labeled AI take."
+  },
+  "hosted": {
+    "_help": "Only used by the GitHub Pages build (build.py). AI takes run only if the ANTHROPIC_API_KEY repository secret exists; roughly 5 cents each.",
+    "prebuilt_per_board": 3,
+    "ai_takes_per_run": 8,
+    "ai_takes_per_day": 40,
+    "ai_min_comments": 8
+  },
+  "boards": [
+    {
+      "name": "Film & TV",
+      "reddit": [
+        "movies",
+        "Film",
+        "TrueFilm",
+        "moviecritic",
+        "MovieSuggestions",
+        "Letterboxd",
+        "netflix",
+        "entertainment",
+        "cinematography",
+        "CineShots",
+        "80smovies",
+        "foundfootage",
+        "horror",
+        "fullmoviesonyoutube",
+        "iwatchedanoldmovie"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "movies",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "television",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "letterboxd",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "horror",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cinematography",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Deadline",
+          "url": "https://deadline.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "IndieWire",
+          "url": "https://www.indiewire.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Variety",
+          "url": "https://variety.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Hollywood Reporter",
+          "url": "https://www.hollywoodreporter.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "/Film",
+          "url": "https://www.slashfilm.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "RogerEbert.com",
+          "url": "https://www.rogerebert.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "What's on Netflix",
+          "url": "https://www.whats-on-netflix.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Bloody Disgusting",
+          "url": "https://bloody-disgusting.com/feed/"
+        },
+        {
+          "type": "bsky_search",
+          "query": "letterboxd"
+        }
+      ]
+    },
+    {
+      "name": "Fandoms",
+      "reddit": [
+        "IndianaJones",
+        "JurassicPark",
+        "KingOfTheHill",
+        "30ROCK",
+        "Barry",
+        "lebowski",
+        "dune",
+        "Fotv",
+        "Defunctland",
+        "FanTheories",
+        "BikiniBottomTwitter",
+        "Jeopardy",
+        "curb",
+        "KingdomHearts"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "king of the hill",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "dune",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fallout",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "jurassic park",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "star wars",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "query": "\"Indiana Jones\""
+        },
+        {
+          "type": "news",
+          "query": "\"Jurassic World\" OR \"Jurassic Park\""
+        },
+        {
+          "type": "news",
+          "query": "\"King of the Hill\""
+        },
+        {
+          "type": "news",
+          "query": "\"Fallout\" TV series"
+        },
+        {
+          "type": "news",
+          "query": "\"Dune\" Villeneuve"
+        },
+        {
+          "type": "news",
+          "query": "Defunctland OR \"Curb Your Enthusiasm\" OR \"30 Rock\""
+        },
+        {
+          "type": "news",
+          "query": "Jeopardy"
+        }
+      ]
+    },
+    {
+      "name": "Screenwriting",
+      "reddit": [
+        "Screenwriting"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "screenwriting",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "John August",
+          "url": "https://johnaugust.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "No Film School",
+          "url": "https://nofilmschool.com/rss.xml"
+        },
+        {
+          "type": "rss",
+          "name": "Go Into The Story",
+          "url": "https://gointothestory.blcklst.com/feed"
+        },
+        {
+          "type": "news",
+          "query": "screenwriter OR screenplay OR \"spec script\""
+        },
+        {
+          "type": "news",
+          "query": "\"Black List\" screenplay OR \"Nicholl Fellowship\""
+        },
+        {
+          "type": "bsky_search",
+          "query": "screenwriting"
+        },
+        {
+          "type": "hn_search",
+          "query": "screenplay OR screenwriter OR Hollywood"
+        }
+      ]
+    },
+    {
+      "name": "Homes & Architecture",
+      "reddit": [
+        "architecture",
+        "Architecture...",
+        "centuryhomes",
+        "ExteriorDesign",
+        "homebuilding",
+        "zillowgonewild",
+        "Housepom",
+        "evilbuildings",
+        "AbandonedPorn",
+        "LiminalSpace"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "architecture",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "urbanism",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "abandoned",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "liminal",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Dezeen",
+          "url": "https://www.dezeen.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "ArchDaily",
+          "url": "https://feeds.feedburner.com/Archdaily"
+        },
+        {
+          "type": "rss",
+          "name": "McMansion Hell",
+          "url": "https://mcmansionhell.com/rss"
+        },
+        {
+          "type": "rss",
+          "name": "Old House Dreams",
+          "url": "https://www.oldhousedreams.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Circa Old Houses",
+          "url": "https://circaoldhouses.com/feed/"
+        },
+        {
+          "type": "news",
+          "query": "\"historic home\" OR \"century home\" restoration"
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh real estate OR housing market"
+        }
+      ]
+    },
+    {
+      "name": "DIY, Home & Garden",
+      "reddit": [
+        "DIY",
+        "DIWHY",
+        "DIYHome",
+        "HomeImprovement",
+        "HomeMaintenance",
+        "homeowners",
+        "homestead",
+        "woodworking",
+        "landscaping",
+        "flower",
+        "gardening",
+        "composting",
+        "farming",
+        "3Dprinting",
+        "ender3",
+        "HowToDIY"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "diy",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "homeimprovement",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "woodworking",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "gardening",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "homestead",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "composting",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "3d printing",
+          "communities": 2
+        },
+        {
+          "type": "rss",
+          "name": "Hackaday",
+          "url": "https://hackaday.com/blog/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Popular Woodworking",
+          "url": "https://www.popularwoodworking.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Family Handyman",
+          "url": "https://www.familyhandyman.com/feed/"
+        },
+        {
+          "type": "news",
+          "query": "landscaping OR lawn care tips"
+        },
+        {
+          "type": "news",
+          "query": "homesteading"
+        }
+      ]
+    },
+    {
+      "name": "Design",
+      "reddit": [
+        "Design",
+        "DesignPorn",
+        "CrappyDesign",
+        "80sdesign",
+        "cassettefuturism",
+        "dataisbeautiful",
+        "Infographics",
+        "streetart",
+        "analog",
+        "fakealbumcovers"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "design",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "crappy design",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "dataisbeautiful",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "street art",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "analog",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Core77",
+          "url": "https://www.core77.com/rss"
+        },
+        {
+          "type": "rss",
+          "name": "Flowing Data",
+          "url": "https://flowingdata.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "Street Art News",
+          "url": "https://streetartnews.net/feed"
+        },
+        {
+          "type": "rss",
+          "name": "Kottke",
+          "url": "https://feeds.kottke.org/main"
+        }
+      ]
+    },
+    {
+      "name": "Pittsburgh",
+      "reddit": [
+        "pittsburgh",
+        "PAWilds"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "pittsburgh",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "pennsylvania",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh"
+        },
+        {
+          "type": "news",
+          "query": "Allegheny County"
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh restaurant OR bar opening"
+        },
+        {
+          "type": "bsky_search",
+          "query": "pittsburgh"
+        }
+      ]
+    },
+    {
+      "name": "Steelers & Football",
+      "reddit": [
+        "steelers",
+        "nfl",
+        "CFB",
+        "fantasyfootball",
+        "FantasyFootball...",
+        "DynastyFF",
+        "AFCNorthMemes",
+        "footballcards"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "nfl",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "steelers",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cfb",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fantasy football",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Behind the Steel Curtain",
+          "url": "https://www.behindthesteelcurtain.com/rss/index.xml"
+        },
+        {
+          "type": "rss",
+          "name": "Cardiac Hill (Pitt)",
+          "url": "https://www.cardiachill.com/rss/index.xml"
+        },
+        {
+          "type": "rss",
+          "name": "ESPN NFL",
+          "url": "https://www.espn.com/espn/rss/nfl/news"
+        },
+        {
+          "type": "rss",
+          "name": "ESPN College Football",
+          "url": "https://www.espn.com/espn/rss/ncf/news"
+        },
+        {
+          "type": "news",
+          "query": "Steelers"
+        },
+        {
+          "type": "news",
+          "query": "fantasy football waiver OR start sit"
+        },
+        {
+          "type": "news",
+          "query": "dynasty fantasy football"
+        },
+        {
+          "type": "news",
+          "query": "AFC North"
+        },
+        {
+          "type": "bsky_search",
+          "query": "steelers"
+        }
+      ]
+    },
+    {
+      "name": "Pirates, Pens & More",
+      "reddit": [
+        "buccos",
+        "PittsburghPirates",
+        "baseball",
+        "baseballcards",
+        "hockey",
+        "hockeyplayers",
+        "golf",
+        "fantasyball",
+        "longboarding"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "baseball",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "hockey",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "penguins",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "golf",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "sports cards",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Bucs Dugout",
+          "url": "https://www.bucsdugout.com/rss/index.xml"
+        },
+        {
+          "type": "rss",
+          "name": "PensBurgh",
+          "url": "https://www.pensburgh.com/rss/index.xml"
+        },
+        {
+          "type": "rss",
+          "name": "ESPN MLB",
+          "url": "https://www.espn.com/espn/rss/mlb/news"
+        },
+        {
+          "type": "rss",
+          "name": "ESPN NHL",
+          "url": "https://www.espn.com/espn/rss/nhl/news"
+        },
+        {
+          "type": "rss",
+          "name": "ESPN Golf",
+          "url": "https://www.espn.com/espn/rss/golf/news"
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh Pirates"
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh Penguins"
+        },
+        {
+          "type": "news",
+          "query": "baseball cards OR sports cards"
+        }
+      ]
+    },
+    {
+      "name": "Space & Nuclear",
+      "reddit": [
+        "spaceporn",
+        "KerbalSpaceProgram",
+        "nuclear",
+        "askscience",
+        "geology"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "space",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "spaceporn",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "kerbal",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "nuclear",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "astronomy",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "geology",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "SpaceNews",
+          "url": "https://spacenews.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Universe Today",
+          "url": "https://www.universetoday.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "NASA",
+          "url": "https://www.nasa.gov/feed/"
+        },
+        {
+          "type": "news",
+          "query": "nuclear power OR reactor OR SMR"
+        },
+        {
+          "type": "news",
+          "query": "Kerbal Space Program"
+        },
+        {
+          "type": "hn_search",
+          "query": "nuclear OR fusion OR SpaceX OR NASA"
+        },
+        {
+          "type": "bsky_search",
+          "query": "nuclear power"
+        }
+      ]
+    },
+    {
+      "name": "AI & LLMs",
+      "reddit": [
+        "agi",
+        "aiagents",
+        "Anthropic",
+        "ArtificialInteligence",
+        "ChatGPT",
+        "ChatGPTCoding",
+        "codex",
+        "Futurology"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "artificial intelligence",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "localllama",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "chatgpt",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "futurology",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Simon Willison",
+          "url": "https://simonwillison.net/atom/everything/"
+        },
+        {
+          "type": "hn_search",
+          "query": "Claude OR Anthropic OR OpenAI OR LLM OR agents"
+        },
+        {
+          "type": "news",
+          "query": "Anthropic Claude"
+        },
+        {
+          "type": "news",
+          "query": "OpenAI"
+        },
+        {
+          "type": "news",
+          "query": "AI agents"
+        }
+      ]
+    },
+    {
+      "name": "Tech & Hacking",
+      "reddit": [
+        "hacking",
+        "HowToHack",
+        "blackhat",
+        "learnpython",
+        "computerscience",
+        "gadgets",
+        "AppleWatch",
+        "Chromebook"
+      ],
+      "sources": [
+        {
+          "type": "hn_front"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "technology",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cybersecurity",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "python",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "gadgets",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Ars Technica",
+          "url": "https://feeds.arstechnica.com/arstechnica/index"
+        },
+        {
+          "type": "rss",
+          "name": "404 Media",
+          "url": "https://www.404media.co/rss/"
+        },
+        {
+          "type": "rss",
+          "name": "Krebs on Security",
+          "url": "https://krebsonsecurity.com/feed/"
+        }
+      ]
+    },
+    {
+      "name": "Markets & Money",
+      "reddit": [
+        "stocks",
+        "wallstreetbets",
+        "investing",
+        "Economics",
+        "EconomyCharts",
+        "financialindependence",
+        "FinancialCareers",
+        "Frugal",
+        "CryptoMarkets",
+        "gambling",
+        "Anticonsumption"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "stocks",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "wallstreetbets",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "investing",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "economics",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "frugal",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "financial independence",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "anticonsumption",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "CNBC Top News",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"
+        },
+        {
+          "type": "rss",
+          "name": "MarketWatch",
+          "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+        },
+        {
+          "type": "rss",
+          "name": "Calculated Risk",
+          "url": "https://www.calculatedriskblog.com/feeds/posts/default"
+        },
+        {
+          "type": "rss",
+          "name": "Marginal Revolution",
+          "url": "https://marginalrevolution.com/feed"
+        },
+        {
+          "type": "news",
+          "query": "Reddit stock RDDT"
+        },
+        {
+          "type": "news",
+          "query": "crypto market bitcoin"
+        },
+        {
+          "type": "hn_search",
+          "query": "Reddit stock OR RDDT OR earnings"
+        }
+      ]
+    },
+    {
+      "name": "Books & History",
+      "reddit": [
+        "BookDiscussion",
+        "books",
+        "classicliterature",
+        "FreeEBOOKS",
+        "100yearsago",
+        "AskHistorians",
+        "HistoryMemes",
+        "HistoryPorn",
+        "FakeHistory",
+        "ArtefactPorn"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "books",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "classic literature",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "history",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "historymemes",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Literary Hub",
+          "url": "https://lithub.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Book Riot",
+          "url": "https://bookriot.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Public Domain Review",
+          "url": "https://publicdomainreview.org/rss.xml"
+        },
+        {
+          "type": "rss",
+          "name": "Smithsonian History",
+          "url": "https://www.smithsonianmag.com/rss/history/"
+        },
+        {
+          "type": "rss",
+          "name": "Atlas Obscura",
+          "url": "https://www.atlasobscura.com/feeds/latest"
+        },
+        {
+          "type": "rss",
+          "name": "Project Gutenberg new books",
+          "url": "https://www.gutenberg.org/cache/epub/feeds/today.rss"
+        }
+      ]
+    },
+    {
+      "name": "Outdoors & Fishing",
+      "reddit": [
+        "NationalPark",
+        "nationalparks",
+        "PAWilds",
+        "Fishing",
+        "Fishing_Gear",
+        "FishingForBeginners",
+        "Aquariums",
+        "HeavySeas"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "nationalparks",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "hiking",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fishing",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "aquariums",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "National Parks Traveler",
+          "url": "https://www.nationalparkstraveler.org/rss.xml"
+        },
+        {
+          "type": "rss",
+          "name": "Field & Stream",
+          "url": "https://www.fieldandstream.com/feed/"
+        },
+        {
+          "type": "news",
+          "query": "national park"
+        },
+        {
+          "type": "news",
+          "query": "Pennsylvania state parks OR PA wilds OR Allegheny National Forest"
+        },
+        {
+          "type": "news",
+          "query": "Pennsylvania fishing OR trout stocking"
+        }
+      ]
+    },
+    {
+      "name": "Firearms",
+      "reddit": [
+        "Firearms",
+        "GunMemes",
+        "liberalgunowners",
+        "bestestgunn..."
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "guns",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "liberal gun owners",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "The Firearm Blog",
+          "url": "https://www.thefirearmblog.com/blog/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "The Truth About Guns",
+          "url": "https://www.thetruthaboutguns.com/feed/"
+        },
+        {
+          "type": "news",
+          "query": "firearms OR new pistol OR new rifle"
+        }
+      ]
+    },
+    {
+      "name": "Music",
+      "reddit": [
+        "hiphopheads",
+        "HipHopImages",
+        "FrankOcean",
+        "listentothis",
+        "deephouse",
+        "edmproduction",
+        "Bandnames",
+        "cushvlog"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "hip hop",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "music",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "listentothis",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "electronic music",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Pitchfork News",
+          "url": "https://pitchfork.com/rss/news/"
+        },
+        {
+          "type": "rss",
+          "name": "Stereogum",
+          "url": "https://www.stereogum.com/feed/"
+        },
+        {
+          "type": "news",
+          "query": "Frank Ocean"
+        },
+        {
+          "type": "news",
+          "query": "hip hop new album"
+        },
+        {
+          "type": "news",
+          "query": "deep house OR house music"
+        }
+      ]
+    },
+    {
+      "name": "Gaming",
+      "reddit": [
+        "VideoGames",
+        "Games",
+        "gamecollecting",
+        "gameideas",
+        "creepygaming",
+        "IRLEasterEggs",
+        "JRPG",
+        "Doom",
+        "DnDGreentext"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "gaming",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "retrogaming",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "game collecting",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "jrpg",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "tabletop",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Time Extension",
+          "url": "https://www.timeextension.com/feeds/latest"
+        },
+        {
+          "type": "rss",
+          "name": "Nintendo Life",
+          "url": "https://www.nintendolife.com/feeds/latest"
+        },
+        {
+          "type": "rss",
+          "name": "Rock Paper Shotgun",
+          "url": "https://www.rockpapershotgun.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "Eurogamer",
+          "url": "https://www.eurogamer.net/feed"
+        },
+        {
+          "type": "rss",
+          "name": "PC Gamer",
+          "url": "https://www.pcgamer.com/rss/"
+        }
+      ]
+    },
+    {
+      "name": "Game Franchises",
+      "reddit": [
+        "fromsoftware",
+        "Eldenring",
+        "darksouls",
+        "demonssouls",
+        "bloodborne",
+        "DeathStranding",
+        "FinalFantasy",
+        "FFVIIRemake",
+        "classicfallout",
+        "HaloOnline",
+        "Helldivers",
+        "2007scape",
+        "hoi4",
+        "CitiesSkylines",
+        "FallGuysGame",
+        "KingdomHearts"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "fromsoftware",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "elden ring",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "final fantasy",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fallout",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "helldivers",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "2007scape",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "hoi4",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cities skylines",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "query": "FromSoftware OR \"Elden Ring\" OR Bloodborne"
+        },
+        {
+          "type": "news",
+          "query": "\"Death Stranding\" OR Kojima"
+        },
+        {
+          "type": "news",
+          "query": "\"Final Fantasy\""
+        },
+        {
+          "type": "news",
+          "query": "Fallout game"
+        },
+        {
+          "type": "news",
+          "query": "Halo OR Helldivers 2"
+        },
+        {
+          "type": "news",
+          "query": "\"Old School RuneScape\""
+        },
+        {
+          "type": "news",
+          "query": "\"Hearts of Iron\" OR \"Cities: Skylines\""
+        }
+      ]
+    },
+    {
+      "name": "Fitness & Food",
+      "reddit": [
+        "Fitness",
+        "fitnesscirclejerk",
+        "bodyweightfitness",
+        "BeginnerWorkouts",
+        "gainit",
+        "FunBodybuilding",
+        "food"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "fitness",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "bodyweight fitness",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "food",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cooking",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Stronger by Science",
+          "url": "https://www.strongerbyscience.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Serious Eats",
+          "url": "https://www.seriouseats.com/rss"
+        },
+        {
+          "type": "news",
+          "query": "strength training study"
+        }
+      ]
+    },
+    {
+      "name": "Cars",
+      "reddit": [
+        "cars",
+        "carporn",
+        "IdiotsInCars"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "cars",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "idiots in cars",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "The Drive",
+          "url": "https://www.thedrive.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "Autoblog",
+          "url": "https://www.autoblog.com/rss.xml"
+        },
+        {
+          "type": "news",
+          "query": "used car prices OR new car review"
+        }
+      ]
+    },
+    {
+      "name": "Curious & World",
+      "reddit": [
+        "interestingasfuck",
+        "coolguides",
+        "explainlikeimfive",
+        "educationalgifs",
+        "IWantToLearn",
+        "LifeProTips",
+        "Iknowthings",
+        "legaladvice",
+        "IAmA",
+        "AskReddit",
+        "anime_titties",
+        "GlobalTalk",
+        "Italy",
+        "ItalyTravel",
+        "italianlearning",
+        "conspiracy",
+        "EsotericOccult",
+        "consciousness",
+        "ABoringDystopia",
+        "HailCorporate",
+        "Consoom"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "todayilearned",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "science",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "coolguides",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "world news",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "italy",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "lifeprotips",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "conspiracy",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "aboringdystopia",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "Quanta",
+          "url": "https://www.quantamagazine.org/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "BBC World",
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+        },
+        {
+          "type": "news",
+          "query": "Italy travel"
+        }
+      ]
+    },
+    {
+      "name": "Laughs",
+      "reddit": [
+        "okbuddycinephile",
+        "shittymoviedetails",
+        "dadjokes",
+        "baneposting",
+        "dankchristianmemes",
+        "JoJoMemes",
+        "holdmybeer",
+        "iamverysmart",
+        "AccidentalRenaissance",
+        "ActLikeYouBelong",
+        "CrazyFuckingVideos",
+        "cursedimages",
+        "dril",
+        "fakedisorder",
+        "GunMemes",
+        "HistoryMemes"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "memes",
+          "communities": 2
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "dadjokes",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "onehundredninetysix",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "comics",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "shitposting",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "accidental renaissance",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "The Onion",
+          "url": "https://theonion.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "xkcd",
+          "url": "https://xkcd.com/atom.xml"
+        }
+      ]
+    },
+    {
+      "name": "Weird Internet",
+      "reddit": [
+        "Glitch_in_the_Matrix",
+        "InternetIsBeautiful",
+        "LostFutures",
+        "LiminalSpace"
+      ],
+      "sources": [
+        {
+          "type": "hn_search",
+          "query": "dead internet OR age verification OR bots"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fediverse",
+          "communities": 1
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "internetisbeautiful",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "query": "age verification law"
+        },
+        {
+          "type": "bsky_search",
+          "query": "dead internet"
+        }
+      ]
+    }
+  ]
+}

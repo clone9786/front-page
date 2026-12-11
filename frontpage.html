@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Front Page">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>Front Page</title>
+<style>
+  :root { --bg:#111317; --panel:#1a1d23; --line:#2a2e36; --text:#e6e6e6; --dim:#9aa0aa; --faint:#6b717b; --accent:#ff6b35; --up:#ff6b35; --down:#6b8cff; --link:#8ab4ff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color:var(--link); text-decoration:none; } a:hover { text-decoration:underline; }
+  button { font:inherit; }
+  header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 14px 6px; padding-top:max(8px, env(safe-area-inset-top)); }
+  .row1 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 6px 0 0; color:var(--accent); white-space:nowrap; }
+  header h1 small { font-size:11px; color:var(--faint); font-weight:400; }
+  #q { flex:1; min-width:140px; max-width:360px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:16px; padding:6px 12px; font-size:14px; }
+  .ctrls { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-left:auto; }
+  select, .btn { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 9px; font-size:13px; cursor:pointer; }
+  #status { color:var(--faint); font-size:12px; white-space:nowrap; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding:8px 0 2px; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:none; background:none; border:1px solid var(--line); color:var(--dim); border-radius:14px; padding:4px 11px; cursor:pointer; font-size:13px; white-space:nowrap; }
+  .tab.on { color:var(--text); border-color:var(--accent); background:#2a1d17; }
+  .tab .n { color:var(--faint); font-size:11px; margin-left:4px; }
+  main { display:grid; grid-template-columns:minmax(0, 1fr); max-width:1400px; margin:0 auto; }
+  main.split { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); }
+  #list { padding:6px 10px 40px; }
+  .story { display:flex; gap:8px; padding:9px 6px; border-bottom:1px solid var(--line); border-radius:6px; }
+  .story:hover { background:#16191e; } .story.sel { background:#1f2229; }
+  .story.read .title { color:var(--faint); font-weight:500; }
+  .vote { display:flex; flex-direction:column; align-items:center; width:26px; flex:none; }
+  .vote button { background:none; border:none; color:var(--faint); cursor:pointer; font-size:15px; line-height:1; padding:3px; }
+  .vote .u.on { color:var(--up); } .vote .d.on { color:var(--down); }
+  .body { min-width:0; flex:1; }
+  .title { font-weight:600; cursor:pointer; overflow-wrap:anywhere; } .title .dom { color:var(--faint); font-weight:400; font-size:12px; margin-left:6px; }
+  .meta { color:var(--dim); font-size:12px; margin-top:3px; display:flex; gap:9px; flex-wrap:wrap; align-items:center; }
+  .meta button { background:none; border:none; color:var(--dim); cursor:pointer; padding:0; font-size:12px; }
+  .meta button:hover { color:var(--text); }
+  .badge { border:1px solid var(--line); border-radius:4px; padding:0 5px; }
+  .k-hn { color:#ff9a5a; } .k-lemmy { color:#7ee0a3; } .k-rss { color:#c9a2ff; } .k-bsky { color:#5fb4ff; }
+  .thumbline { color:var(--dim); font-size:13px; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .digest-h { margin:22px 6px 4px; font-size:13px; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; display:flex; justify-content:space-between; }
+  .digest-h button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:12px; }
+  #detail { border-left:1px solid var(--line); padding:0 18px 80px; height:calc(100vh - 92px); overflow:auto; position:sticky; top:92px; display:none; }
+  main.split #detail { display:block; }
+  .dtop { display:flex; gap:8px; align-items:center; padding:12px 0 8px; }
+  .dtop .sp { flex:1; }
+  #detail h2 { margin:0 0 4px; font-size:19px; overflow-wrap:anywhere; }
+  .dtabs { display:flex; gap:6px; margin:12px 0; overflow-x:auto; scrollbar-width:none; }
+  .storybody { white-space:pre-wrap; color:#cfd3da; background:var(--panel); padding:10px; border-radius:6px; margin-top:8px; max-height:260px; overflow:auto; overflow-wrap:anywhere; }
+  .related { margin-top:8px; font-size:13px; color:var(--dim); }
+  .related li { margin:3px 0; }
+  .thread-h { margin:18px 0 6px; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
+  .c { border-left:2px solid var(--line); padding:4px 0 4px 10px; margin:6px 0; }
+  .c.top { border-left-color:#3a3f49; }
+  .c .who { font-size:12px; color:var(--dim); } .c .who b { color:#c8ccd4; font-weight:600; }
+  .c .txt { white-space:pre-wrap; overflow-wrap:anywhere; margin:2px 0 4px; }
+  .c .txt.clamp { max-height:11.5em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); }
+  .c .more { background:none; border:none; color:var(--link); cursor:pointer; font-size:12px; padding:0; }
+  .c .tog { background:none; border:none; color:var(--dim); cursor:pointer; font-size:12px; padding:0 4px 0 0; }
+  .c.collapsed > .txt, .c.collapsed > .kids, .c.collapsed > .more { display:none; }
+  .new-acct { color:#e0b84f; font-size:11px; border:1px solid #6a5520; border-radius:3px; padding:0 4px; margin-left:4px; }
+  .ai { background:#18202b; border:1px solid #2f4a6e; border-radius:8px; padding:12px; white-space:pre-wrap; }
+  .ai .label { font-size:12px; color:#8fb3e6; text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+  .empty { color:var(--dim); padding:14px 6px; }
+  .err { color:#e07b7b; font-size:12px; }
+  .card { background:var(--panel); border-radius:6px; padding:9px 11px; margin:8px 0; }
+  .card .txt { white-space:pre-wrap; margin-top:4px; overflow-wrap:anywhere; }
+  #health { font-size:12px; color:var(--dim); padding:10px 12px 40px; } #health table { border-collapse:collapse; } #health td { padding:2px 10px 2px 0; vertical-align:top; }
+  #nextThread { position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:20; display:none; border-radius:20px; padding:9px 14px; background:var(--accent); color:#111; border:none; font-weight:600; box-shadow:0 3px 12px #0008; cursor:pointer; }
+  .modal { position:fixed; inset:0; background:#000a; z-index:30; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; max-width:560px; width:100%; max-height:90vh; overflow:auto; }
+  .modal code { background:var(--bg); padding:6px 8px; border-radius:5px; display:block; margin:6px 0; overflow-wrap:anywhere; user-select:all; }
+  .banner { padding:9px 16px; font-size:13px; }
+  .kbd { color:var(--faint); font-size:11px; }
+  @media (max-width: 900px) {
+    header { padding:6px 10px 4px; padding-top:max(6px, env(safe-area-inset-top)); }
+    header h1 small, .kbd, #status, #markRead, #mutes, #settings { display:none; }
+    #q { order:3; max-width:none; flex-basis:100%; }
+    main.split { grid-template-columns:1fr; }
+    #detail { position:fixed; inset:0; z-index:15; height:auto; border:none; background:var(--bg); padding:0 14px 90px; padding-top:env(safe-area-inset-top); }
+    .dtop { position:sticky; top:0; background:var(--bg); z-index:2; border-bottom:1px solid var(--line); margin-bottom:10px; }
+    #list { padding:4px 6px 40px; }
+    .story { padding:10px 4px; }
+    .title { font-size:16px; }
+    .meta { gap:12px; }
+    .meta .optional, .meta [data-act=save], .meta [data-act=hide] { display:none; }
+    .c { padding-left:8px; }
+    .c .c .c .c { padding-left:4px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="row1">
+    <h1>Front Page <small id="ver"></small></h1>
+    <input id="q" type="search" placeholder="Search every board..." autocomplete="off">
+    <div class="ctrls">
+      <select id="view" title="What to show">
+        <option value="feed">Feed</option><option value="unread">Unread</option><option value="digest">Digest</option>
+        <option value="saved">Saved</option><option value="hidden">Hidden</option>
+      </select>
+      <select id="sort" title="Order">
+        <option value="hot">Balanced</option><option value="new">New</option>
+        <option value="top">Top today</option><option value="topw">Top week</option><option value="discussed">Most discussed</option>
+      </select>
+      <button class="btn" id="markRead" title="Mark everything in this list as read">Mark read</button>
+      <button class="btn" id="phone">Phone</button>
+      <button class="btn" id="mutes">Mutes</button>
+      <button class="btn" id="settings">Settings</button>
+      <button class="btn" id="refresh">Refresh</button>
+      <span id="status"></span>
+    </div>
+  </div>
+  <div class="tabs" id="boards"></div>
+</header>
+<main id="main">
+  <section><div id="list"></div><div id="health"></div></section>
+  <aside id="detail"></aside>
+</main>
+<button id="nextThread">Next thread &#8595;</button>
+<script>
+const VERSION = "0.6";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+const ago = ts => { const m = (Date.now()/1000 - ts)/60; if (m < 60) return Math.max(1, Math.round(m)) + "m"; if (m < 1440) return Math.round(m/60) + "h"; return Math.round(m/1440) + "d"; };
+const isMobile = () => matchMedia("(max-width: 900px)").matches;
+
+let DATA = {stories:[], boards:[], health:[]};
+let STATE = {votes:{}, saved:{}, hidden:{}, seen:{}, weights:{}, mutedWords:[], mutedSources:[], mutedAuthors:[]};
+let board = localStorage.fpBoard || "Front page", selected = null, CURRENT = [];
+$("#ver").textContent = "v" + VERSION;
+$("#view").value = localStorage.fpView || "feed";
+$("#sort").value = localStorage.fpSort || "hot";
+
+async function api(path, opts) { if (window.FP_SHIM) return window.FP_SHIM(path, opts); const r = await fetch(path, opts); return r.json(); }
+function patch(ops) { return api("/api/state", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ops})}); }
+function setKey(section, key, value) {
+  if (value == null) delete STATE[section][key]; else STATE[section][key] = value;
+  return patch([{section, key, value: value ?? null}]);
+}
+function setList(section, value) { STATE[section] = value; return patch([{section, key:null, value}]); }
+
+/* ---------------- ranking ---------------- */
+function weight(s) {
+  const w = STATE.weights; let x = 1;
+  x *= (w["src:" + s.source] ?? 1); x *= (w["dom:" + s.domain] ?? 1);
+  s.boards.forEach(b => x *= (w["board:" + b] ?? 1));
+  return x;
+}
+function isMuted(s) {
+  const t = (s.title + " " + (s.body || "")).toLowerCase();
+  if (STATE.mutedWords.some(w => w && t.includes(w.toLowerCase()))) return true;
+  if (STATE.mutedSources.includes(s.source) || STATE.mutedSources.includes(s.domain) || STATE.mutedSources.includes(s.feed)) return true;
+  return !!(s.author && STATE.mutedAuthors.includes(s.author));
+}
+// Balanced ranking: every source gets its turn, then every board gets its turn.
+// Popularity only orders stories within one source, so small feeds aren't drowned out.
+function roundRobin(groups) {
+  const out = [], qs = groups.filter(g => g.length).map(g => g.slice());
+  while (qs.length) { for (const q of qs) out.push(q.shift()); for (let i = qs.length - 1; i >= 0; i--) if (!qs[i].length) qs.splice(i, 1); }
+  return out;
+}
+const ORDER = {}; const boardOrder = b => ORDER[b] ?? (ORDER[b] = Math.random());
+function groupBy(list, keyFn) { const m = new Map(); list.forEach(s => { const k = keyFn(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s); }); return [...m.values()]; }
+function rank(list, sort, frontPage) {
+  const now = Date.now()/1000;
+  const fresh = s => (s.norm * weight(s) + (STATE.votes[s.key] === 1 ? 1 : 0) + 0.15 * (s.related?.length || 0)) / Math.pow((now - s.ts)/3600 + 2, 1.2);
+  if (sort === "new") return list.sort((a, b) => b.ts - a.ts);
+  if (sort === "discussed") return list.sort((a, b) => b.comments - a.comments);
+  const maxAge = sort === "top" ? 86400 : sort === "topw" ? 7 * 86400 : Infinity;
+  list = list.filter(s => now - s.ts < maxAge);
+  const score = sort === "hot" ? fresh : (s => s.norm * weight(s));
+  const bySource = items => {
+    const groups = groupBy(items, s => s.feed || s.source).map(g => g.sort((a, b) => score(b) - score(a)));
+    groups.sort((a, b) => score(b[0]) - score(a[0]));
+    return roundRobin(groups);
+  };
+  if (!frontPage) return bySource(list);
+  const boards = groupBy(list, s => s.boards[0]).map(bySource);
+  boards.sort((a, b) => boardOrder(a[0].boards[0]) - boardOrder(b[0].boards[0]));
+  return roundRobin(boards);
+}
+function matchesSearch(s, q) {
+  const t = (s.title + " " + (s.body || "") + " " + s.source + " " + s.domain + " " + s.boards.join(" ") + " " + (s.related || []).map(r => r.title).join(" ")).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => t.includes(w));
+}
+function inBoard(s) { return board === "Front page" || s.boards.includes(board); }
+function visible() {
+  const view = $("#view").value, q = $("#q").value.trim();
+  let list = DATA.stories;
+  if (q) return rank(list.filter(s => matchesSearch(s, q) && !STATE.hidden[s.key]), "new", false);
+  list = list.filter(inBoard);
+  if (view === "saved") return list.filter(s => STATE.saved[s.key]).sort((a, b) => STATE.saved[b.key] - STATE.saved[a.key]);
+  if (view === "hidden") return list.filter(s => STATE.hidden[s.key]);
+  list = list.filter(s => !STATE.hidden[s.key] && !isMuted(s) && STATE.votes[s.key] !== -1);
+  if (view === "unread") list = list.filter(s => !STATE.seen[s.key]);
+  return rank(list, $("#sort").value, board === "Front page");
+}
+
+/* ---------------- rendering ---------------- */
+function renderBoards() {
+  const unread = {};
+  DATA.stories.forEach(s => { if (!STATE.seen[s.key] && !STATE.hidden[s.key]) s.boards.forEach(b => unread[b] = (unread[b] || 0) + 1); });
+  $("#boards").innerHTML = ["Front page", ...DATA.boards].map(b =>
+    `<button class="tab ${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`).join("");
+  const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
+}
+function storyHTML(s) {
+  const v = STATE.votes[s.key] || 0, read = !!STATE.seen[s.key];
+  const others = [...new Set([...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)])].filter(x => x !== s.source);
+  const also = others.length ? `<span class="optional">also: ${others.slice(0, 4).map(esc).join(", ")}${others.length > 4 ? " +" + (others.length - 4) : ""}</span>` : "";
+  return `<div class="story ${selected === s.key ? "sel" : ""} ${read ? "read" : ""}" data-k="${esc(s.key)}">
+    <div class="vote"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More like this">&#9650;</button>
+      <button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Less like this (hides it)">&#9660;</button></div>
+    <div class="body">
+      <div class="title" data-act="open">${esc(s.title)}<span class="dom">${esc(s.domain)}</span></div>
+      ${!read && s.body && s.source_kind !== "rss" ? `<div class="thumbline">${esc(s.body.slice(0, 220))}</div>` : ""}
+      <div class="meta">
+        ${board === "Front page" || $("#q").value ? `<span class="badge">${esc(s.boards[0])}</span>` : ""}
+        <span class="badge k-${s.source_kind}">${esc(s.source)}</span>
+        <span>${ago(s.ts)}</span>
+        <button data-act="open">${s.comments} comments${s.related?.length ? ` &middot; ${s.related.length + 1} sources` : ""}</button>
+        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-act="link">link</a>` : ""}
+        <button data-act="save">${STATE.saved[s.key] ? "unsave" : "save"}</button>
+        <button data-act="hide">${STATE.hidden[s.key] ? "unhide" : "hide"}</button>
+        ${also}
+      </div>
+    </div></div>`;
+}
+function renderList() {
+  let html;
+  if ($("#view").value === "digest" && !$("#q").value.trim()) {
+    // Digest: the best few unread stories from the last day, for every board
+    const now = Date.now()/1000, bs = board === "Front page" ? DATA.boards : [board];
+    CURRENT = [];
+    html = `<div class="empty">Today's digest: the top unread stories from the last 24 hours on ${board === "Front page" ? "every board" : esc(board)}.</div>` +
+      bs.map(b => {
+        const pool = DATA.stories.filter(s => s.boards.includes(b) && now - s.ts < 86400 && !STATE.seen[s.key] && !STATE.hidden[s.key] && !isMuted(s));
+        const top = rank(pool, "hot", false).slice(0, board === "Front page" ? 3 : 12);
+        CURRENT.push(...top);
+        return top.length ? `<div class="digest-h"><span>${esc(b)}</span><button data-b="${esc(b)}" data-see="1">see all &rsaquo;</button></div>` + top.map(storyHTML).join("") : "";
+      }).join("");
+  } else {
+    CURRENT = visible().slice(0, 200);
+    html = CURRENT.length ? CURRENT.map(storyHTML).join("") :
+      `<div class="empty">${$("#q").value ? "No stories match that search." : $("#view").value === "unread" ? "You're all caught up here." : "Nothing here yet. Try Refresh, or check the source list below."}</div>`;
+  }
+  $("#list").innerHTML = html;
+  const unreadAll = DATA.stories.filter(s => !STATE.seen[s.key]).length;
+  $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
+    DATA.fetched_at ? `updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
+  const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
+  $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
+    DATA.health.map(h => `<tr><td>${h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || "")}</td></tr>`).join("") +
+    `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
+}
+function renderAll() { renderBoards(); renderList(); }
+
+/* ---------------- discussion ---------------- */
+let DTAB = "source", DISC = null, CSORT = localStorage.fpCsort || "best";
+function sortTree(nodes) {
+  const f = CSORT === "new" ? (a, b) => (b.ts || 0) - (a.ts || 0) : CSORT === "old" ? (a, b) => (a.ts || 0) - (b.ts || 0) : null;
+  const copy = nodes.slice(); if (f) copy.sort(f);
+  return copy.map(n => ({...n, replies: sortTree(n.replies || [])}));
+}
+function countTree(nodes) { return nodes.reduce((n, c) => n + 1 + countTree(c.replies || []), 0); }
+function commentHTML(c, depth) {
+  if (STATE.mutedAuthors.includes(c.author)) return "";
+  const fresh = c.author_since && (Date.now()/1000 - c.author_since) < 14 * 86400;
+  const long = (c.text || "").length > 900;
+  return `<div class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""}">
+    <div class="who"><button class="tog">[&#8211;]</button><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
+      ${c.ts ? " · " + ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} replies` : ""}</div>
+    <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
+    <div class="kids">${(c.replies || []).map(r => commentHTML(r, depth + 1)).join("")}</div></div>`;
+}
+async function openStory(key) {
+  selected = key;
+  const s = DATA.stories.find(x => x.key === key);
+  if (!STATE.seen[key]) setKey("seen", key, Date.now());
+  $("#main").classList.add("split");
+  if (isMobile() && history.state?.story !== key) history.pushState({story:key}, "");
+  renderList();
+  DTAB = "source";
+  $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><h2>${esc(s.title)}</h2><div class="empty">Loading the discussion...</div>`;
+  $("#detail").scrollTop = 0;
+  DISC = await api("/api/discussion?key=" + encodeURIComponent(key));
+  if (selected === key) renderDetail();
+}
+function closeStory(fromPop) {
+  $("#main").classList.remove("split"); selected = null; $("#nextThread").style.display = "none"; renderList();
+  if (!fromPop && isMobile() && history.state?.story) history.back();
+}
+function renderDetail() {
+  const d = DISC;
+  if (d.error) { $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><div class="empty">${esc(d.error)}</div>`; return; }
+  const s = d.story;
+  const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
+  const tabs = [["source", `Comments (${nThreads})`], ["elsewhere", `Elsewhere (${d.elsewhere.length})`],
+                ["takes", `Published takes (${d.takes.length})`], ["ai", "AI take"]];
+  let inner = "";
+  if (DTAB === "source") {
+    inner = nThreads ? `<div class="meta">Sort: ${["best", "new", "old"].map(k => `<button data-cs="${k}" style="${CSORT === k ? "color:var(--text);font-weight:600" : ""}">${k}</button>`).join("")}</div>` +
+      d.threads.filter(t => t.comments.length).map(t =>
+      `<div class="thread-h">From <a href="${esc(t.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a> · ${countTree(t.comments)} comments</div>` +
+      sortTree(t.comments).map(c => commentHTML(c, 0)).join("")).join("")
+      : `<div class="empty">No real discussion of this story yet. Check back later, or look at Elsewhere.</div>`;
+  } else if (DTAB === "elsewhere") {
+    inner = d.elsewhere.length ? d.elsewhere.map(o => `<div class="card"><b>${esc(o.platform)}</b>${o.author ? " · @" + esc(o.author) : ""}
+      ${o.comments != null ? " · " + o.comments + " replies" : ""}${o.match === "headline" ? " · same story, different link" : ""} · <a href="${esc(o.thread_url)}" target="_blank" rel="noopener noreferrer">open</a>
+      ${o.text ? `<div class="txt">${linkify(o.text)}</div>` : o.title ? `<div class="txt">${esc(o.title)}</div>` : ""}</div>`).join("")
+      : `<div class="empty">Nobody else is talking about this link yet.</div>`;
+  } else if (DTAB === "takes") {
+    inner = d.takes.length ? d.takes.map(t => `<div class="card"><b>${esc(t.source)}</b>${t.author ? " · " + esc(t.author) : ""} · ${ago(t.ts)} ago
+      <div><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.title)}</a></div><div class="txt">${esc(t.body)}</div></div>`).join("")
+      : `<div class="empty">None of your news sources have linked to this story yet.</div>`;
+  } else {
+    if (d.ai && d.ai.status === "ok") {
+      inner = `<div class="ai"><div class="label">AI analysis, not a person · ${esc(d.ai.model || "")} · from ${d.ai.comments_used} real comments</div>${esc(d.ai.text)}</div>`;
+    } else if (d.ai_ready) {
+      inner = `<button class="btn" id="getAI">Generate AI take</button>
+        <div class="empty">Claude reads the real comments in the Comments tab (${nThreads} right now) and writes a short, labeled summary: what happened, missing context, where people agree and split, and the other side. About 5 cents each.</div>
+        ${d.ai ? `<div class="err">${esc(d.ai.text)}</div>` : ""}`;
+    } else if (d.ai_note) {
+      inner = `<div class="empty">${esc(d.ai_note)}</div>`;
+    } else {
+      inner = `<div class="empty">The AI take isn't set up yet. ${INFO.local ? `<button class="btn" id="openSettings">Set it up</button>` : "Set it up from Settings on the PC."}</div>
+        ${d.ai ? `<div class="err">${esc(d.ai.text)}</div>` : ""}`;
+    }
+  }
+  const rel = (s.related || []);
+  $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button><span class="sp"></span>
+      <button class="btn" data-dact="save">${STATE.saved[s.key] ? "Saved" : "Save"}</button>
+      <button class="btn" data-dact="hide">Hide</button>
+      ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open link</a>` : ""}</div>
+    <h2>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title)}</h2>
+    <div class="meta"><span class="badge">${esc(s.boards.join(" · "))}</span><span class="badge k-${s.source_kind}">${esc(s.source)}</span><span>${ago(s.ts)} ago${s.author ? " by " + esc(s.author) : ""}</span></div>
+    ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
+    ${rel.length ? `<details class="related"><summary>Also covered by ${rel.length} other source${rel.length > 1 ? "s" : ""}</summary><ul>${rel.map(r => `<li><b>${esc(r.source)}</b>: <a href="${esc(r.url || r.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></li>`).join("")}</ul></details>` : ""}
+    <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
+    ${inner}
+    ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}`;
+  $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none";
+}
+function jumpNextThread() {
+  const det = $("#detail"), tops = [...det.querySelectorAll(".c.top, .thread-h")];
+  const offset = det.getBoundingClientRect().top + 64;
+  const next = tops.find(el => el.getBoundingClientRect().top > offset + 5);
+  if (next) det.scrollTo({top: det.scrollTop + next.getBoundingClientRect().top - offset, behavior:"smooth"});
+}
+
+/* ---------------- actions ---------------- */
+function nudge(s, amount) {
+  const ops = [];
+  ["src:" + s.source, "dom:" + s.domain].forEach(k => { const v = Math.min(3, Math.max(0.2, (STATE.weights[k] ?? 1) + amount)); STATE.weights[k] = v; ops.push({section:"weights", key:k, value:v}); });
+  return patch(ops);
+}
+async function storyAction(a, s) {
+  if (a === "open") return openStory(s.key);
+  if (a === "link") { if (!STATE.seen[s.key]) setKey("seen", s.key, Date.now()); setTimeout(renderList, 50); return; }
+  if (a === "up") { const was = STATE.votes[s.key]; setKey("votes", s.key, was === 1 ? null : 1); nudge(s, was === 1 ? -0.1 : 0.1); }
+  if (a === "down") { setKey("votes", s.key, -1); nudge(s, -0.1); }
+  if (a === "save") setKey("saved", s.key, STATE.saved[s.key] ? null : Date.now());
+  if (a === "hide") setKey("hidden", s.key, STATE.hidden[s.key] ? null : Date.now());
+  renderList();
+}
+document.addEventListener("click", async e => {
+  const t = e.target;
+  const b = t.closest("[data-b]");
+  if (b) {
+    board = b.dataset.b; localStorage.fpBoard = board;
+    if (b.dataset.see) { $("#view").value = "feed"; localStorage.fpView = "feed"; }
+    $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
+  }
+  const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
+  const cs = t.closest("[data-cs]"); if (cs) { CSORT = cs.dataset.cs; localStorage.fpCsort = CSORT; renderDetail(); return; }
+  if (t.id === "closeD") return closeStory();
+  if (t.id === "nextThread") return jumpNextThread();
+  const da = t.closest("[data-dact]");
+  if (da) { const s = DISC.story; await storyAction(da.dataset.dact, s); if (da.dataset.dact === "hide") closeStory(); else renderDetail(); return; }
+  if (t.id === "openSettings") return openSettings();
+  if (t.id === "getAI") { t.textContent = "Working..."; const r = await api("/api/discussion?key=" + encodeURIComponent(selected) + "&ai=1"); DISC.ai = r.ai; renderDetail(); return; }
+  if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "[+]" : "[&#8211;]"; return; }
+  if (t.classList.contains("more")) { t.previousElementSibling.classList.remove("clamp"); t.remove(); return; }
+  if (t.classList.contains("modal")) { t.remove(); return; }
+  const act = t.closest("[data-act]"); if (!act) return;
+  const row = act.closest(".story"); if (!row) return;
+  const s = DATA.stories.find(x => x.key === row.dataset.k);
+  if (act.dataset.act !== "link") e.preventDefault();
+  storyAction(act.dataset.act, s);
+});
+window.addEventListener("popstate", () => { if (selected) closeStory(true); });
+$("#sort").onchange = () => { localStorage.fpSort = $("#sort").value; renderList(); };
+$("#view").onchange = () => { localStorage.fpView = $("#view").value; renderList(); };
+let qTimer; $("#q").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderList, 150); };
+$("#markRead").onclick = async () => {
+  const now = Date.now(), ops = CURRENT.filter(s => !STATE.seen[s.key]).map(s => { STATE.seen[s.key] = now; return {section:"seen", key:s.key, value:now}; });
+  if (ops.length) await patch(ops);
+  renderAll();
+};
+$("#refresh").onclick = async () => { await api("/api/refresh", {method:"POST"}); DATA.refreshing = true; renderList(); setTimeout(pollRefresh, 3000); };
+$("#mutes").onclick = async () => {
+  const words = prompt("Muted words (comma separated):", STATE.mutedWords.join(", "));
+  if (words !== null) await setList("mutedWords", words.split(",").map(x => x.trim()).filter(Boolean));
+  const src = prompt("Muted sources and sites (comma separated). Clear to unmute:", STATE.mutedSources.join(", "));
+  if (src !== null) await setList("mutedSources", src.split(",").map(x => x.trim()).filter(Boolean));
+  renderList();
+};
+let INFO = {};
+async function openSettings() {
+  INFO = await api("/api/info");
+  if (!INFO.local) { alert("Open Settings on the PC."); return; }
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Settings</h3>
+    <h4>AI take</h4>
+    <p>An optional, clearly labeled summary of the real comments on a story, written by Claude (${esc(INFO.ai_model)}). It never posts or pretends to be a person.</p>
+    <ol style="padding-left:18px">
+      <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>, sign in, add a few dollars of credit, and create an API key.</li>
+      <li>Paste it below and press Save. It stays in ai_key.txt on this PC only.</li>
+      <li>Press Test. Each AI take costs roughly 5 cents.</li>
+    </ol>
+    <p><input id="aiKey" type="password" placeholder="${INFO.ai_has_key ? "Saved key " + esc(INFO.ai_key_hint) + " (paste to replace)" : "sk-ant-..."}" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
+    <p><label><input type="checkbox" id="aiOn" ${INFO.ai_enabled ? "checked" : ""}> Turn on the AI take</label></p>
+    <p><button class="btn" id="aiSave">Save</button> <button class="btn" id="aiTest">Test</button> <span id="aiMsg" class="kbd"></span></p>
+    <button class="btn" onclick="this.closest('.modal').remove()">Close</button></div></div>`);
+  $("#aiSave").onclick = async () => {
+    const body = {ai_enabled: $("#aiOn").checked}; const k = $("#aiKey").value.trim(); if (k) body.api_key = k;
+    await api("/api/settings", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+    $("#aiMsg").textContent = "Saved."; $("#aiKey").value = ""; INFO = await api("/api/info");
+  };
+  $("#aiTest").onclick = async () => {
+    $("#aiMsg").textContent = "Testing...";
+    const r = await api("/api/ai_test", {method:"POST", headers:{"content-type":"application/json"}, body:"{}"});
+    $("#aiMsg").textContent = r.ok ? "Works: " + r.text : "Problem: " + r.text;
+  };
+}
+$("#settings").onclick = openSettings;
+$("#phone").onclick = async () => {
+  const info = await api("/api/info");
+  const links = info.phone_links || [];
+  const home = links.filter(l => !l.includes("//100.")), ts = links.filter(l => l.includes("//100."));
+  const box = links.length ? `<p><b>On the same Wi-Fi:</b> open this link on your phone (text or email it to yourself). It unlocks that phone once; after that, the bookmark or home-screen icon just works.</p>
+      ${home.map(l => `<code>${esc(l)}</code>`).join("")}
+      ${ts.length ? `<p><b>Anywhere (Tailscale):</b></p>${ts.map(l => `<code>${esc(l)}</code>`).join("")}` : ""}
+      <p><b>Make it an app:</b> iPhone: Share, then Add to Home Screen. Android: menu, then Add to Home screen.</p>
+      <p><b>First time only:</b> if Windows asks whether to let Python use networks, pick Private networks and Allow.</p>
+      ${ts.length ? "" : `<p><b>Away from home:</b> install Tailscale (free) on this PC and your phone, sign in to the same account on both, then restart Front Page. A second link that works anywhere will show up here.</p>`}
+      <p class="kbd">The PC has to be on with Front Page running. Only devices that opened a link with the key can get in.</p>`
+    : info.phone_enabled === false ? `<p>Phone access is off. Set "phone_access": true in config.json and restart.</p>`
+    : `<p>Open this on the PC itself to see the phone link.</p>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Use Front Page on your phone</h3>${box}<button class="btn" onclick="this.closest('.modal').remove()">Close</button></div></div>`);
+};
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, textarea, select")) { if (e.key === "Escape") { e.target.value = ""; e.target.blur(); renderList(); } return; }
+  const idx = CURRENT.findIndex(s => s.key === selected);
+  if (e.key === "/") { e.preventDefault(); $("#q").focus(); }
+  else if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) m.remove(); else if (selected) closeStory(); }
+  else if (e.key === "j" || e.key === "k") {
+    const n = CURRENT[Math.max(0, Math.min(CURRENT.length - 1, idx + (e.key === "j" ? 1 : -1)))]; if (!n) return;
+    openStory(n.key).then(() => { const el = document.querySelector(`.story[data-k="${CSS.escape(n.key)}"]`); if (el) el.scrollIntoView({block:"nearest"}); });
+  }
+  else if ((e.key === "s" || e.key === "h") && selected) { const s = DATA.stories.find(x => x.key === selected); storyAction(e.key === "s" ? "save" : "hide", s).then(() => DISC && renderDetail()); }
+  else if ((e.key === "o" || e.key === "Enter") && !selected && CURRENT[0]) openStory(CURRENT[0].key);
+});
+
+async function pollRefresh() {
+  const info = await api("/api/info");
+  if (info.refreshing) { setTimeout(pollRefresh, 4000); return; }
+  await load();
+}
+async function load() {
+  api("/api/info").then(i => INFO = i);
+  DATA = await api("/api/stories");
+  if (DATA.version !== VERSION && !document.querySelector(".banner")) {
+    document.body.insertAdjacentHTML("afterbegin", `<div class="banner" style="background:#5a1d1d">An older copy of Front Page is still running. Close every Front Page window, then double-click Open Front Page.cmd again.</div>`);
+  }
+  STATE = Object.assign(STATE, await api("/api/state"));
+  if (board !== "Front page" && !DATA.boards.includes(board)) board = "Front page";
+  renderAll();
+  if (DATA.refreshing) setTimeout(pollRefresh, 4000);
+}
+load();
+// pick up the background refresh every ~45 minutes without a reload
+setInterval(() => { if (!document.hidden && !selected) api("/api/info").then(i => { if (!i.refreshing && Date.now()/1000 - DATA.fetched_at > 50 * 60) load(); }); }, 5 * 60 * 1000);
+</script>
+</body>
+</html>
