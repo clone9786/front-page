@@ -845,6 +845,11 @@
           "type": "news",
           "query": "Riverhounds USL Championship",
           "name": "Riverhounds (USL)"
+        },
+        {
+          "type": "news",
+          "name": "Riverhounds (club and league news)",
+          "query": "Riverhounds site:riverhounds.com OR site:uslchampionship.com"
         }
       ]
     },
@@ -853,9 +858,9 @@
       "reddit": [],
       "sources": [
         {
-          "type": "rss",
+          "type": "news",
           "name": "Cardiac Hill (Pitt)",
-          "url": "https://www.cardiachill.com/rss/index.xml"
+          "query": "site:cardiachill.com"
         },
         {
           "type": "news",
@@ -973,6 +978,85 @@
             "footballcards"
           ],
           "name": "Football cards news"
+        }
+      ]
+    },
+    {
+      "name": "Betting & Odds",
+      "reddit": [
+        "gambling"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "gambling",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "gambling"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "sportsbook",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "gambling"
+          ]
+        },
+        {
+          "type": "rss",
+          "name": "Legal Sports Report",
+          "url": "https://www.legalsportsreport.com/feed/"
+        },
+        {
+          "type": "news",
+          "name": "Action Network",
+          "query": "site:actionnetwork.com",
+          "covers": [
+            "gambling"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "Covers",
+          "query": "site:covers.com",
+          "covers": [
+            "gambling"
+          ]
+        },
+        {
+          "type": "news",
+          "name": "VSiN",
+          "query": "site:vsin.com"
+        },
+        {
+          "type": "news",
+          "name": "Lines and odds",
+          "query": "odds OR spread OR \"betting line\" NFL OR NBA OR NHL OR \"college football\""
+        },
+        {
+          "type": "news",
+          "name": "Pennsylvania betting news",
+          "query": "Pennsylvania sports betting OR \"PA sportsbook\" OR \"PA online casino\""
+        },
+        {
+          "type": "news",
+          "name": "Prediction markets",
+          "query": "Kalshi OR Polymarket \"prediction market\" sports"
+        },
+        {
+          "type": "news",
+          "name": "Betting news",
+          "query": "\"sports betting\" OR sportsbook OR casino",
+          "covers": [
+            "gambling"
+          ]
+        },
+        {
+          "type": "hn_search",
+          "query": "sports betting OR prediction market"
         }
       ]
     },
@@ -1440,7 +1524,6 @@
         "FinancialCareers",
         "Frugal",
         "CryptoMarkets",
-        "gambling",
         "Anticonsumption"
       ],
       "sources": [
@@ -1522,14 +1605,6 @@
           "covers": [
             "CryptoMarkets"
           ]
-        },
-        {
-          "type": "news",
-          "query": "sports betting OR casino",
-          "covers": [
-            "gambling"
-          ],
-          "name": "Gambling news"
         }
       ]
     },
@@ -1731,6 +1806,11 @@
         },
         {
           "type": "rss",
+          "name": "Blog of the APA",
+          "url": "https://blog.apaonline.org/feed/"
+        },
+        {
+          "type": "rss",
           "name": "The Point",
           "url": "https://thepointmag.com/feed/"
         },
@@ -1748,16 +1828,6 @@
           "type": "rss",
           "name": "Philosophy Bites",
           "url": "https://philosophybites.libsyn.com/rss"
-        },
-        {
-          "type": "rss",
-          "name": "New Work in Philosophy",
-          "url": "https://newworkinphilosophy.substack.com/feed"
-        },
-        {
-          "type": "rss",
-          "name": "Philosophers' Imprint / PhilPapers (Recent)",
-          "url": "https://philpapers.org/rss/recent.xml"
         },
         {
           "type": "news",
@@ -1818,9 +1888,9 @@
           "communities": 1
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "National Parks Traveler",
-          "url": "https://www.nationalparkstraveler.org/rss.xml"
+          "query": "site:nationalparkstraveler.org"
         },
         {
           "type": "rss",

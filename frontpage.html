@@ -37,12 +37,13 @@
   .bar { display:flex; align-items:center; gap:14px; max-width:1240px; margin:0 auto; padding:10px 20px 6px; }
   .brand { font:700 26px/1 var(--serif); letter-spacing:-.02em; color:var(--text); cursor:pointer; white-space:nowrap; }
   .brand b { color:var(--accent); }
-  .dateline { color:var(--faint); font-size:13px; white-space:nowrap; }
-  .seg { display:flex; gap:2px; background:var(--sunk); border-radius:999px; padding:3px; margin-left:8px; }
+  .dateline { color:var(--faint); font-size:13px; white-space:nowrap; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .seg { flex:none; display:flex; gap:2px; background:var(--sunk); border-radius:999px; padding:3px; margin-left:8px; }
   .seg button { border:none; background:none; padding:5px 13px; border-radius:999px; font-size:14px; color:var(--dim); cursor:pointer; }
   .seg button.on { background:var(--panel); color:var(--text); box-shadow:var(--shadow); font-weight:600; }
-  .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
-  #q { width:200px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
+  .tools { margin-left:auto; flex:none; min-width:0; justify-content:flex-end; display:flex; gap:8px; align-items:center; }
+  .tools .btn { flex:none; }
+  #q { width:170px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
   .sections { display:flex; align-items:center; gap:10px; max-width:1240px; margin:0 auto; padding:0 20px; }
   #allSections { flex:none; border:none; background:none; font-weight:600; font-size:14px; cursor:pointer; padding:8px 0; color:var(--text); }
   .tabs { display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(90deg,#000 92%,transparent); }
@@ -167,6 +168,8 @@
   #searchBtn { display:none; }
   @media (min-width: 901px) { .m-only { display:none; } }
 
+  @media (max-width: 1100px) { .dateline { display:none; } #q { width:120px; } .tools { gap:6px; } }
+  @media (max-width: 1000px) { #markRead { display:none; } }
   @media (max-width: 900px) {
     body { font-size:16px; }
     .bar { padding:8px 16px 4px; gap:10px; }
@@ -211,7 +214,7 @@
     </nav>
     <div class="tools">
       <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-      <input id="q" type="search" placeholder="Search every board" autocomplete="off">
+      <input id="q" type="search" placeholder="Search" aria-label="Search every board" autocomplete="off">
       <select id="sort" title="Order" class="hide-m">
         <option value="hot">Balanced</option><option value="new">Newest</option>
         <option value="top">Top today</option><option value="topw">Top week</option><option value="discussed">Most discussed</option>
@@ -334,7 +337,7 @@ function visible() {
 const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]],
   ["Pittsburgh", ["Pittsburgh", "Outdoors & Fishing"]],
   ["Pittsburgh teams", ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"]],
-  ["Leagues", ["NFL", "Fantasy Football", "College Football", "College Basketball", "NBA", "NHL", "MLB", "Soccer", "Golf & More"]],
+  ["Leagues", ["NFL", "Fantasy Football", "Betting & Odds", "College Football", "College Basketball", "NBA", "NHL", "MLB", "Soccer", "Golf & More"]],
   ["Science & tech", ["Space & Nuclear", "AI & LLMs", "Tech & Hacking"]], ["Money & ideas", ["Markets & Money", "Books & History", "Philosophy", "Curious & World"]],
   ["Play", ["Gaming", "Game Franchises", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, bs]) => bs.map(b => [b, g])));
@@ -461,8 +464,8 @@ function renderList() {
   }
   $("#list").innerHTML = html;
   const unreadAll = DATA.stories.filter(s => !STATE.seen[s.key]).length;
-  const day = new Date().toLocaleDateString(undefined, {weekday: "long", month: "short", day: "numeric"});
-  $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
+  const day = new Date().toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"});
+  $("#status").title = $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
     DATA.fetched_at ? `${day} · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
   const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
   $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
