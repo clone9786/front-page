@@ -36,7 +36,123 @@ Front Page gathers top stories from non-Reddit sources into "boards", each stand
 - **The site and board list are public** (b knows). Personal state stays in the browser's localStorage. Keep secrets out of the site: a test fails on any `sk-ant-…` pattern.
 - **About b:** a Pittsburgh screenwriter who also codes. Their teams are the Steelers, Penguins, Pirates, Riverhounds, Pitt and Penn State. b has other interests too; see the boards.
 
+## Working rules
+
+- **Fine without asking:** branch, PR, merge your own Front Page PRs once CI is green, change sources and boards, redesign. Then tell b in one short line, or in a milestone update with screenshots.
+- **Ask b first for:**
+  - anything that costs money;
+  - creating accounts or signing up for services;
+  - posting anywhere public outside this site, or making something more public than it already is;
+  - changes to other repos, including the Diamond Ledger repos (draft PRs only, and b merges);
+  - removing a board b asked for.
+- b is not technical. Explain results in plain words, lead with what changed for them, and make decisions yourself where you can. Use a decision card only for choices that change b's goals.
+- Never scrape Reddit or route around its blocks, and never use content behind a login. Respect each source's terms and rate limits, and send an honest User-Agent (`FrontPage/x.y`).
+- Never invent people, comments or quotes. Mark anything generated as generated.
+
+## Product principles
+
+1. **An edition, not an infinite feed.** Today is a finite, curated front page that you can finish. "You're caught up" is a feature.
+2. **Breadth over virality.** Every board gets airtime. Nothing ranks just because it's big. Variety is the product.
+3. **Real people, shown honestly.** Every comment links back to where it came from. No fake engagement, no counts as social proof.
+4. **The reader is in control.** Votes, mutes, hides and boosts are personal, can be undone, and are explained (toast plus Tune). No dark patterns, no ads, no tracking, no analytics.
+5. **Fast and calm.** Reading comes first. Few chrome elements, generous whitespace, serif headlines, and no badges screaming for attention.
+6. **Durable and free to run.** Static hosting, a stdlib Python build, no servers and no paid APIs. If a source dies, the board survives on its other sources.
+
+## Design system (as built; extend it, don't fork it)
+
+**Color tokens** (CSS variables on `:root`; dark values in `prefers-color-scheme: dark`):
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | #f7f4ee | #121212 | page background |
+| `--panel` | #fffdf9 | #1b1b1b | cards, sheets, modals |
+| `--sunk` | #efebe3 | #242424 | segmented controls, image placeholders |
+| `--line` | #e2dcd0 | #2c2c2c | hairlines |
+| `--text` / `--dim` / `--faint` | #1c1a17 / #5f5a52 / #8f887c | #ece9e4 / #aaa49b / #7d776f | text levels |
+| `--accent` | #c2410c | #fb923c | kickers, active tab, upvote |
+| `--down` | #4b63c9 | #8ea2ff | downvote |
+| `--link` | #1d4ed8 | #93b4ff | links |
+
+Rules for color:
+
+- Use tokens only. A new color needs a light and a dark value.
+- Body text must reach at least 4.5:1 contrast with its background in both themes.
+
+**Type:**
+
+- Headlines use `--serif` (Iowan Old Style, Charter, Georgia). Interface text uses `--sans` (system-ui).
+- Base size is 16px with a 1.5 line height.
+- Scale: 11 (counts) · 12 (section labels, uppercase, .12em tracking) · 13 (meta) · 14 (controls) · 16 (body) · 17–19 (list and card headlines) · 27 (top story) · 34 (lead).
+- Headlines get line-height 1.2–1.3. Keep to these sizes rather than adding new ones.
+
+**Space and shape:**
+
+- Spacing steps: 4 · 6 · 8 · 10 · 14 · 18 · 22 · 26 px.
+- Corner radius: `--r` 12px for cards; 999px for pills, buttons and segmented controls; 16px for sheets.
+- Shadow: `--shadow` in light mode only, used sparingly.
+
+**Layout:**
+
+- Desktop grid: the lead story, a 4-up `.topgrid`, then 3-column `.fronts`.
+- Breakpoint at 900px. On phones, everything goes to one column, `nav.bottom` appears (Today, Latest, Sections, Saved, More), and the `#sheet` bottom sheets appear.
+- Honor `env(safe-area-inset-*)`.
+
+**Components (reuse these):**
+
+- `.lead`, `.card`, `.mini` and `.row` (story types)
+- `.front` and `.front-h` (a board's block on Today), `.group-h` (section label)
+- `.kicker` (board label above a headline)
+- `.meta` (source · age · comments)
+- `.btn` (pill button), `.seg` (segmented control), `.tab`/`.dtabs` (tabs)
+- `.reader` and `#detail` (story page), `.c` (comment, with a colored-initial avatar from `hue()`)
+- `.card2` (Elsewhere/Takes item), `.modal`, `#sheet`, `toast()`
+- Images go through `img()`, which uses no-referrer and removes itself if it fails to load.
+
+**Interaction:**
+
+- Every action gets visible feedback (a toast with Undo).
+- Keyboard: j and k move, o opens, s saves, h hides, / searches, Esc closes.
+- Touch targets are at least 40px on phones.
+- No hover-only features.
+
+## Quality bar (every PR)
+
+- **Tests:** `python3 -m unittest discover -s tests` and `node --check static.js` pass. Add a test for any new fetcher or ranking logic. The test that keeps secrets out of the site must stay.
+- **Look at it:** render a local build with Playwright at desktop 1300×900 and iPhone 13. Use the real cache if you have one, otherwise fake data.
+  - Check: no horizontal overflow on the phone, no `pageerror`, no overlapping text, and dark mode checked too.
+  - Screenshots for b at milestones use deviceScaleFactor 2.
+- **Accessibility:** semantic elements (buttons are `<button>`, headings in order), visible focus, `alt`/aria labels on icon buttons, works with `prefers-reduced-motion`, contrast as above.
+- **Performance budgets:**
+  - `index.html` plus `static.js` under 150 KB.
+  - `stories.json` under about 3 MB. Trim bodies and drop stories older than `max_age_days`.
+  - First render under 1 second on a mid-range phone after the data arrives.
+  - Load no third-party scripts or fonts.
+  - The build should finish in under 10 minutes; the timeout is 20.
+- **Sources:**
+  - Watch the health list after any source change, and fix or drop sources that keep failing.
+  - Keep `optional:true` for best-guess Lemmy topics.
+  - Tag subreddit replacements with `covers:[sub]` so coverage stays honest.
+
 ## Architecture
+
+```
+ every ~30 min (cron + self-chaining "next" job)
+ ┌──────────────────────── GitHub Actions: publish.yml ────────────────────────┐
+ │ restore cache.json ─► build.py ─► frontpage.py fetchers (threaded, per-host │
+ │  (actions/cache)        │          limits, retries) ─► RSS / Google News /   │
+ │                         │          Lemmy (home servers) / HN / Bluesky        │
+ │                         ├─► rank + cluster + images + sub coverage            │
+ │                         ├─► data/stories.json, data/d/<hash>.json (threads)   │
+ │                         └─► index.html (+ static.js shim) ─► Pages artifact   │
+ └──────────────────────────────────────────────────────────────────────────────┘
+                     │ static files on github.io
+                     ▼
+ browser: frontpage.html ── window.FP_SHIM (static.js) ── localStorage state
+          (ranking, Today, Tune)   └─ live HN/Lemmy/Bluesky threads fetched client-side
+                                   └─ Sync link (#sync=…) merges state across devices
+
+ PC: frontpage.py serves the same frontpage.html + real /api/* on :8765 (state.json on disk)
+```
 
 | File | What it does |
 |---|---|
@@ -114,3 +230,25 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 5. **Faster builds and better photos.** Image extraction exists; check that photos show up live.
 6. **Bring the PC copy in MyCodex up to date** with the repo, or tell b the hosted site replaces it.
 7. **Phase 2** when b asks.
+
+## Next-level ideas (past the backlog; pick by value to b)
+
+- **Story pages that understand the story.**
+  - Group coverage of one event across sources ("6 sources") with a timeline.
+  - Show "what's new since you last looked" for developing stories.
+- **A morning edition.** An optional daily digest page (or a PWA notification, with no accounts) built from the boards b reads most. b has to say yes to notifications.
+- **Better discussion.**
+  - Rank comment threads by substance (length, replies, links), not by score.
+  - Collapse jokes into one line.
+  - Show where the same link is being discussed across platforms side by side.
+- **Personal signal without a feed algorithm.**
+  - "More like this" and "less like this" at the topic level, not only the source level.
+  - Show why each story is on the page ("because you boosted X").
+  - Keep it transparent and easy to reset.
+- **Offline and speed.**
+  - A service worker that caches the last edition for subway or no-signal reading.
+  - Split `stories.json` by board so phones load less.
+- **Search over the archive.** Keep a rolling 30-day index (a compact JSON per day) for full-text search across past editions.
+- **Saved → reading list.** Save comments too, add read-later with notes, and export.
+- **Screenwriter-specific.** A writers' desk board with contests and fellowship deadlines from public feeds, and loglines and trades (Deadline, Variety, The Black List blog) when legal feeds exist.
+- **Phase 2 bridge.** Let b post a comment through a PieFed/Lemmy account b controls, but only after b creates the account themselves and asks for this.
