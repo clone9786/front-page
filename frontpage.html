@@ -161,6 +161,40 @@
   .lgcard .fine { color:var(--faint); font-size:13px; margin-top:6px; }
   #health { font-size:13px; color:var(--faint); padding:0 0 40px; } #health table { border-collapse:collapse; } #health td { padding:2px 10px 2px 0; vertical-align:top; }
   #nextThread { position:fixed; right:18px; bottom:calc(80px + env(safe-area-inset-bottom)); z-index:20; display:none; border-radius:999px; padding:10px 16px; background:var(--text); color:var(--bg); border:none; font-weight:600; box-shadow:0 3px 12px #0004; cursor:pointer; }
+  /* Private section: sources added on this device, fetched by this browser, never on Today */
+  .pv-h { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin:18px 0 14px; }
+  .pv-h .note { color:var(--faint); font-size:13px; margin:6px 0 0; }
+  .pv-h .btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .pv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px 10px; }
+  .pv-item { min-width:0; }
+  .pv-tile { position:relative; display:block; width:100%; aspect-ratio:1; border:none; padding:0; border-radius:var(--r); overflow:hidden; background:var(--sunk); cursor:pointer; color:var(--dim); }
+  .pv-tile img { width:100%; height:100%; object-fit:cover; display:block; filter:blur(24px) saturate(.5); transform:scale(1.2); }
+  .pv-shown .pv-tile img { filter:none; transform:none; }
+  .pv-tile .txt { display:flex; align-items:center; justify-content:center; height:100%; padding:14px; font:600 14px/1.3 var(--serif); text-align:center; }
+  .pv-tile .badge { position:absolute; top:8px; left:8px; background:var(--panel); color:var(--dim); font-size:11px; font-weight:600; padding:2px 7px; border-radius:999px; }
+  .pv-cap { font-size:13px; color:var(--dim); margin-top:6px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .pv-cap .src { color:var(--faint); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pv-manage { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 18px; margin:0 0 22px; }
+  .pv-manage h4 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); }
+  .pv-manage h4:first-child { margin-top:0; }
+  .pv-manage p { color:var(--dim); font-size:14px; margin:4px 0 10px; }
+  .pv-form { display:flex; gap:8px; flex-wrap:wrap; }
+  .pv-form input { flex:1 1 220px; min-width:0; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-size:16px; }
+  .pv-list { list-style:none; padding:0; margin:0; }
+  .pv-list li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; min-height:40px; }
+  .pv-list li:last-child { border-bottom:none; }
+  .pv-list .t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pv-list .t small { color:var(--faint); margin-left:6px; }
+  .pv-view { position:fixed; inset:0; z-index:70; background:var(--bg); display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+  .pv-view .bar2 { display:flex; gap:8px; align-items:center; }
+  .pv-view .bar2 .sp { flex:1; }
+  .pv-view .media { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; margin:10px 0; }
+  .pv-view .media img, .pv-view .media video { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
+  .pv-view .cap { font:600 17px/1.3 var(--serif); }
+  .pv-view .meta a { color:var(--link); }
+  body.pv-veil #list, body.pv-veil .pv-view .media { filter:blur(40px); }
+  #pvVeil { display:none; position:fixed; inset:0; z-index:80; border:none; background:transparent; color:var(--text); font:600 16px var(--sans); }
+  body.pv-veil #pvVeil { display:block; }
   .modal { position:fixed; inset:0; background:#0008; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
   .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; max-width:600px; width:100%; max-height:88vh; overflow:auto; }
   .modal code { background:var(--sunk); padding:6px 8px; border-radius:6px; display:block; margin:6px 0; overflow-wrap:anywhere; user-select:all; }
@@ -192,6 +226,9 @@
   @media (max-width: 1100px) { .dateline { display:none; } #q { width:120px; } .tools { gap:6px; } }
   @media (max-width: 1000px) { #markRead { display:none; } }
   @media (max-width: 900px) {
+    .pv-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .pv-h { flex-direction:column; }
+    .pv-h .btns { justify-content:flex-start; }
     .games-row { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -16px; padding:0 16px 2px; }
     .games-row::-webkit-scrollbar { display:none; }
     .games-row .game { flex:0 0 78%; max-width:300px; scroll-snap-align:start; }
@@ -236,7 +273,7 @@
     <span class="brand" data-b="Front page">Front<b>.</b>Page</span>
     <span class="dateline" id="status"></span>
     <nav class="seg" id="seg">
-      <button data-view="today">Today</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button>
+      <button data-view="today">Today</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button>
     </nav>
     <div class="tools">
       <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -255,7 +292,7 @@
   <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
   <select id="view" hidden>
     <option value="today">Today</option><option value="feed">Latest</option><option value="unread">Unread</option>
-    <option value="saved">Saved</option><option value="hidden">Hidden</option>
+    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option>
   </select>
 </header>
 <main id="main">
@@ -272,6 +309,7 @@
 <div id="sheet"></div>
 <button id="nextThread">Next thread &#8595;</button>
 <div id="toast"></div>
+<button id="pvVeil" aria-label="Tap to show">Tap to show</button>
 <script>
 const VERSION = "0.9";
 const $ = s => document.querySelector(s);
@@ -283,7 +321,7 @@ const isMobile = () => matchMedia("(max-width: 900px)").matches;
 let DATA = {stories:[], boards:[], health:[]};
 let STATE = {votes:{}, saved:{}, hidden:{}, seen:{}, weights:{}, mutedWords:[], mutedSources:[], mutedAuthors:[]};
 let board = localStorage.fpBoard || "Front page", selected = null, CURRENT = [];
-$("#view").value = ({digest: "today"})[localStorage.fpView] || localStorage.fpView || "today";
+$("#view").value = ({digest: "today", private: "today"})[localStorage.fpView] || localStorage.fpView || "today";
 if (!$("#view").value) $("#view").value = "today";
 $("#sort").value = localStorage.fpSort || "hot";
 
@@ -395,7 +433,7 @@ function openSheet(kind) {
   const rest = DATA.boards.filter(b => !known.has(b)); if (rest.length) groups.push(["More", rest]);
   const btn = b => `<button class="${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
   const body = kind === "more"
-    ? `<div class="sheet-acts">${[["unread", "Unread"], ["hidden", "Hidden"]].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
+    ? `<div class="sheet-acts">${[["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
         <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
         <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
         <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
@@ -535,6 +573,7 @@ function todayHTML() {
 function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
+  if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
   if (view === "today" && !q) html = todayHTML();
   else {
     CURRENT = visible().slice(0, 200);
@@ -701,7 +740,7 @@ document.addEventListener("click", async e => {
   const t = e.target;
   if (t.id === "sheet") return closeSheet();
   const nv = t.closest("[data-view]");
-  if (nv) { closeSheet(); if (selected) closeStory(); $("#view").value = nv.dataset.view; localStorage.fpView = nv.dataset.view; $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return; }
+  if (nv) { closeSheet(); if (selected) closeStory(); $("#view").value = nv.dataset.view; if (nv.dataset.view !== "private") localStorage.fpView = nv.dataset.view; $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return; }
   const nn = t.closest("[data-nav]"); if (nn) return openSheet(nn.dataset.nav);
   if (t.id === "allSections") return openSheet("sections");
   if (t.id === "searchBtn") { $("header.top").classList.add("searching"); $("#q").focus(); return; }
@@ -712,7 +751,7 @@ document.addEventListener("click", async e => {
     closeSheet(); if (selected) closeStory();
     if (b.closest(".modal")) { e.preventDefault(); b.closest(".modal").remove(); }
     board = b.dataset.b; localStorage.fpBoard = board;
-    if (["saved", "hidden"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
+    if (["saved", "hidden", "private"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
   }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
@@ -765,7 +804,10 @@ function openPrefs() {
     ${subsHTML()}
     <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
     <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
-    <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p></div></div>`);
+    <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p>
+    <h4>Private section</h4><p>A section for communities you add yourself. It lives only in this browser (Sync doesn't copy it), never shows on Today, and keeps pictures blurred until you tap.</p>
+    <p><button class="btn" id="pvToggle">${PV.on ? "Turn off and forget sources" : "Turn on"}</button></p></div></div>`);
+  $("#pvToggle").onclick = () => { document.querySelector(".modal")?.remove(); pvSet(!PV.on); };
   document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
     const k = b.dataset.reset; delete STATE.weights[k]; await patch([{section:"weights", key:k, value:null}]); renderList(); openPrefs(); });
   const ra = $("#resetAll"); if (ra) ra.onclick = async () => { await setList("weights", {}); renderList(); openPrefs(); };
@@ -848,6 +890,153 @@ async function load() {
   renderAll();
   if (DATA.refreshing) setTimeout(pollRefresh, 4000);
 }
+// ---- Private section ----------------------------------------------------------------------
+// Communities b adds on this device. The browser fetches them straight from their own server;
+// nothing is built, cached or published by Front Page, and none of it reaches Today or Sync.
+const PV = (() => { try { const v = JSON.parse(localStorage.fpPrivate || "{}"); return {on: !!v.on, sources: Array.isArray(v.sources) ? v.sources : []}; } catch (e) { return {on: false, sources: []}; } })();
+let PV_POSTS = null, PV_ERRS = [], PV_MANAGE = false, PV_SHOWN = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0;
+function pvSave() { localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources}); }
+function pvSet(on) {
+  PV.on = on; if (!on) { PV.sources = []; PV_POSTS = null; localStorage.removeItem("fpPrivate"); } else pvSave();
+  document.querySelectorAll(".pv-on").forEach(x => x.hidden = !on);
+  if (on) { $("#view").value = "private"; window.scrollTo(0, 0); } else if ($("#view").value === "private") $("#view").value = "today";
+  renderList(); toast(on ? "Private section on, for this browser only" : "Private section off and its sources forgotten");
+}
+// "pics@example.social", "!pics@example.social" or "https://example.social/c/pics" -> {inst, name}
+function pvParse(text) {
+  const t = String(text || "").trim();
+  let m = t.match(/^https?:\/\/([a-z0-9.-]+\.[a-z]{2,})\/c\/([a-z0-9_]+)(?:@([a-z0-9.-]+\.[a-z]{2,}))?\/?$/i);
+  if (m) return {inst: (m[3] || m[1]).toLowerCase(), name: m[2].toLowerCase()};
+  m = t.match(/^!?([a-z0-9_]+)@([a-z0-9.-]+\.[a-z]{2,})$/i);
+  return m ? {inst: m[2].toLowerCase(), name: m[1].toLowerCase()} : null;
+}
+function pvMedia(url) {
+  const u = String(url || ""), ext = (u.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
+  if (ext === "gifv") return {kind: "video", src: u.replace(/\.gifv(\b|$)/i, ".mp4")};
+  if (["mp4", "webm", "mov"].includes(ext)) return {kind: "video", src: u};
+  if (ext === "gif") return {kind: "gif", src: u};
+  if (["jpg", "jpeg", "png", "webp", "avif"].includes(ext)) return {kind: "image", src: u};
+  return {kind: "link", src: u};
+}
+async function pvJSON(url) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try { const r = await fetch(url, {signal: c.signal, referrerPolicy: "no-referrer"}); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function pvLoad() {
+  const gen = ++PV_GEN; PV_ERRS = [];
+  const lists = await Promise.all(PV.sources.map(async src => {
+    try {
+      const d = await pvJSON(`https://${src.inst}/api/v3/post/list?community_name=${encodeURIComponent(src.name)}&sort=Hot&limit=30&show_nsfw=true`);
+      return (d.posts || []).filter(pv => !pv.post.removed && !pv.post.deleted).map(pv => {
+        const p = pv.post, m = pvMedia(p.url);
+        return {id: src.inst + ":" + p.id, title: p.name || "", thumb: p.thumbnail_url || (m.kind === "image" || m.kind === "gif" ? m.src : ""),
+                media: m, link: `https://${src.inst}/post/${p.id}`, src: `${src.name}@${src.inst}`, ts: Date.parse(p.published) / 1000 || 0};
+      });
+    } catch (e) { PV_ERRS.push(`${src.name}@${src.inst}: ${e.name === "AbortError" ? "timed out" : e.message}`); return []; }
+  }));
+  if (gen !== PV_GEN) return;
+  PV_POSTS = roundRobin(lists);  // every source gets a turn, like the rest of Front Page
+  if ($("#view").value === "private") renderPrivate();
+}
+async function pvBrowse(inst) {
+  PV_BROWSE = {inst, list: null}; PV_MANAGE = true;
+  renderPrivate();
+  try {
+    const d = await pvJSON(`https://${inst}/api/v3/community/list?type_=Local&sort=TopMonth&limit=50&show_nsfw=true`);
+    PV_BROWSE = {inst, list: (d.communities || []).map(c => ({name: c.community.name, title: c.community.title || c.community.name}))};
+  } catch (e) { PV_BROWSE = {inst, list: [], err: `Couldn't reach ${inst} (${e.name === "AbortError" ? "timed out" : e.message}).`}; }
+  renderPrivate();
+}
+function pvAdd(src) {
+  if (PV.sources.some(x => x.inst === src.inst && x.name === src.name)) return toast(`${src.name}@${src.inst} is already on your list`);
+  PV.sources.push(src); pvSave(); PV_POSTS = null; PV_MANAGE = true; renderPrivate();
+  toast(`Added ${src.name}@${src.inst}`, () => { PV.sources = PV.sources.filter(x => x !== src); pvSave(); PV_POSTS = null; renderPrivate(); });
+}
+function pvManageHTML() {
+  const mine = new Set(PV.sources.map(x => x.name + "@" + x.inst));
+  return `<div class="pv-manage">
+    <h4>Your sources</h4>
+    ${PV.sources.length ? `<ul class="pv-list">${PV.sources.map((x, i) => `<li><span class="t">${esc(x.name)}<small>${esc(x.inst)}</small></span><button class="btn" data-pv-del="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></li>`).join("")}</ul>`
+      : `<p>None yet. Nothing shows here until you add a source.</p>`}
+    <h4>Add a community</h4>
+    <p>Paste a community's address, like <b>name@server</b>, or a link to it. Lemmy and PieFed communities work.</p>
+    <form class="pv-form" id="pvAddForm"><input id="pvAddIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@server" aria-label="Community address"><button class="btn">Add</button></form>
+    <h4>Browse a server</h4>
+    <p>Type a server's address to see its biggest communities, then add only the ones you want.</p>
+    <form class="pv-form" id="pvBrowseForm"><input id="pvBrowseIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="server address" aria-label="Server address" value="${esc(PV_BROWSE?.inst || "")}"><button class="btn">Show communities</button></form>
+    ${PV_BROWSE ? (PV_BROWSE.list === null ? `<p>Loading…</p>` : PV_BROWSE.err ? `<p class="err">${esc(PV_BROWSE.err)}</p>` :
+      `<ul class="pv-list" style="margin-top:8px">${PV_BROWSE.list.map(c => { const on = mine.has(c.name + "@" + PV_BROWSE.inst);
+        return `<li><span class="t">${esc(c.title)}<small>${esc(c.name)}</small></span>${on ? `<span class="meta" style="margin:0">Added</span>` : `<button class="btn" data-pv-add="${esc(c.name)}">Add</button>`}</li>`; }).join("") || "<li>No communities found.</li>"}</ul>`) : ""}
+    <h4>Turn off</h4><p>Hides this section and forgets your sources in this browser.</p><button class="btn" data-pv="off">Turn off the Private section</button>
+  </div>`;
+}
+function pvTileHTML(p, i) {
+  const badge = {gif: "GIF", video: "Video", link: "Link"}[p.media.kind];
+  return `<div class="pv-item"><button class="pv-tile" data-pv-open="${i}" aria-label="${esc(p.title || "Open")}">${p.thumb
+    ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'txt',textContent:this.closest('button').getAttribute('aria-label')}))">`
+    : `<span class="txt">${esc(p.title)}</span>`}${badge ? `<span class="badge">${badge}</span>` : ""}</button>
+    <div class="pv-cap">${esc(p.title)}<span class="src">${esc(p.src)} · ${ago(p.ts)}</span></div></div>`;
+}
+function renderPrivate() {
+  CURRENT = [];
+  const none = !PV.sources.length, showManage = PV_MANAGE || none;
+  if (!none && PV_POSTS === null) pvLoad();
+  const body = none ? "" : PV_POSTS === null ? `<div class="empty">Loading your sources…</div>` :
+    PV_POSTS.length ? `<div class="pv-grid">${PV_POSTS.map(pvTileHTML).join("")}</div>` : `<div class="empty">Nothing new from your sources.</div>`;
+  $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Only in this browser, never on Today. Pictures stay blurred until you open them.</p></div>
+    <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_SHOWN ? "Blur previews" : "Show previews"}</button><button class="btn" data-pv="reload">Refresh</button>`}
+    <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : "Sources"}</button></div></div>
+    ${showManage ? pvManageHTML() : ""}
+    ${PV_ERRS.length ? `<details class="err" style="margin-bottom:14px"><summary>${PV_ERRS.length} source${PV_ERRS.length > 1 ? "s" : ""} didn't load</summary>${PV_ERRS.map(esc).join("<br>")}</details>` : ""}
+    <div class="${PV_SHOWN ? "pv-shown" : ""}">${body}</div>`;
+  $("#health").innerHTML = "";
+  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === "private"));
+  const af = $("#pvAddForm"); if (af) af.onsubmit = e => { e.preventDefault(); const s = pvParse($("#pvAddIn").value); if (!s) return toast("That doesn't look like name@server or a community link"); pvAdd(s); };
+  const bf = $("#pvBrowseForm"); if (bf) bf.onsubmit = e => { e.preventDefault(); const v = $("#pvBrowseIn").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase(); if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(v)) pvBrowse(v); else toast("Type a server address, like example.social"); };
+}
+function pvViewer(i) {
+  document.querySelector(".pv-view")?.remove(); PV_OPEN = i;
+  const p = PV_POSTS[i]; if (!p) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, m = p.media;
+  const media = m.kind === "video" ? `<video src="${esc(m.src)}" ${still ? "" : "autoplay"} loop muted playsinline controls poster="${esc(p.thumb)}"></video>`
+    : m.kind === "link" ? (p.thumb ? `<img src="${esc(p.thumb)}" alt="" referrerpolicy="no-referrer">` : `<p class="empty">This post links elsewhere.</p>`)
+    : `<img src="${esc(m.src)}" alt="" referrerpolicy="no-referrer">`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="pv-view" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
+    <div class="bar2"><button class="btn" data-pvv="close">&#8592; Back</button><span class="sp"></span>
+      <button class="btn" data-pvv="prev" aria-label="Previous" ${i ? "" : "disabled"}>&#8249;</button><button class="btn" data-pvv="next" aria-label="Next" ${i < PV_POSTS.length - 1 ? "" : "disabled"}>&#8250;</button></div>
+    <div class="media">${media}</div>
+    <div class="cap">${esc(p.title)}</div>
+    <div class="meta"><span class="src">${esc(p.src)}</span><span class="dot">${ago(p.ts)} ago</span><span class="dot"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Comments &#8599;</a></span>${m.kind === "link" ? `<span class="dot"><a href="${esc(m.src)}" target="_blank" rel="noopener noreferrer">Open link &#8599;</a></span>` : ""}</div></div>`);
+}
+function pvClose() { document.querySelector(".pv-view")?.remove(); PV_OPEN = -1; }
+document.addEventListener("click", e => {
+  const t = e.target;
+  const a = t.closest("[data-pv]");
+  if (a) { const k = a.dataset.pv;
+    if (k === "manage") { PV_MANAGE = !PV_MANAGE; renderPrivate(); }
+    else if (k === "blur") { PV_SHOWN = !PV_SHOWN; renderPrivate(); }
+    else if (k === "reload") { PV_POSTS = null; renderPrivate(); }
+    else if (k === "off") pvSet(false);
+    return; }
+  const ad = t.closest("[data-pv-add]"); if (ad) return pvAdd({inst: PV_BROWSE.inst, name: ad.dataset.pvAdd});
+  const dl = t.closest("[data-pv-del]"); if (dl) { const x = PV.sources.splice(+dl.dataset.pvDel, 1)[0]; pvSave(); PV_POSTS = null; renderPrivate();
+    return toast(`Removed ${x.name}@${x.inst}`, () => { PV.sources.push(x); pvSave(); PV_POSTS = null; renderPrivate(); }); }
+  const op = t.closest("[data-pv-open]"); if (op) return pvViewer(+op.dataset.pvOpen);
+  const v = t.closest("[data-pvv]"); if (v) { const k = v.dataset.pvv; if (k === "close") pvClose(); else pvViewer(PV_OPEN + (k === "next" ? 1 : -1)); return; }
+  if (t.id === "pvVeil") document.body.classList.remove("pv-veil");
+});
+document.addEventListener("keydown", e => {
+  if (PV_OPEN < 0) return;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); pvClose(); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") pvViewer(Math.max(0, Math.min(PV_POSTS.length - 1, PV_OPEN + (e.key === "ArrowRight" ? 1 : -1))));
+}, true);
+// Leaving the app (or the app switcher's snapshot) never shows the private section.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && ($("#view").value === "private" || PV_OPEN >= 0)) { document.querySelectorAll(".pv-view video").forEach(v => v.pause()); document.body.classList.add("pv-veil"); }
+});
+document.querySelectorAll(".pv-on").forEach(x => x.hidden = !PV.on);
+
 load();
 // pick up the background refresh every ~45 minutes without a reload
 setInterval(() => { if (!document.hidden && !selected) api("/api/info").then(i => { if (!i.refreshing && Date.now()/1000 - DATA.fetched_at > 50 * 60) load(); }); }, 5 * 60 * 1000);

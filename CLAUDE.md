@@ -213,6 +213,9 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 11. Betting & Odds board (replaces r/gambling); failing sources fixed; desktop header no longer runs off screen at laptop widths.
 12. Diamond Ledger forecasts: an "Upcoming games" strip on Betting & Odds and league boards, "Next up" on team boards, a "Model: Jaguars 63%" note on matched stories, and a "The matchup" card on the story page. Always labeled as the Ledger model's forecast, never as a person, and not betting advice.
 13. About 20 more old subreddits mapped to real sources.
+14. Ledger matching needs exactly the two teams of one game; matchup card underline fix.
+15. Private section (b asked for NSFW images and GIFs, Dec 11). Off by default; turned on in Tune. Lemmy/PieFed communities b adds (by address or from a server's community list) are fetched by the browser straight from their server and saved only in `localStorage.fpPrivate` (not in `fpState`, so Sync doesn't carry it). Never on Today, never remembered as the start view, previews blurred until opened, screen veiled when the app is hidden.
+    - **Rule:** GitHub's acceptable use policy bans pornographic content, and the site is on b's GitHub account. So no adult source, community name or cached media may ever go in `config.json`, the build, `stories.json` or the repo. `tests/test_private.py` guards this. b approves every source by adding it themselves.
 
 ## Backlog (in rough order)
 
