@@ -26,6 +26,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import frontpage as fp
+import ledger
 
 OUT = os.environ.get("FP_OUT") or os.path.join(fp.HERE, "site")
 
@@ -58,9 +59,19 @@ def build():
         if cached.get("version") == fp.VERSION:
             fp.RESOLVED.update(cached.get("resolved") or {})
         fp.AI_CACHE.update(cached.get("ai") or {})
-    fp.refresh()
+    # Diamond Ledger forecasts download while the feeds do.
+    lcfg = cfg.get("ledger") or {}
+    with ThreadPoolExecutor(max_workers=1) as lx:
+        lfut = lx.submit(ledger.fetch, cfg, lambda u: fp.get_json(u, timeout=30, tries=2))
+        fp.refresh()
+        games, ledger_errors = lfut.result()
+    if games:
+        fp.CACHE["ledger"] = {"games": games, "at": time.time()}
+    elif ledger_errors and fp.CACHE.get("ledger"):  # keep the last good copy, minus games already played
+        games = [g for g in fp.CACHE["ledger"]["games"] if g["t"] > time.time() - 4 * 3600]
     stories = fp.CACHE["stories"]
     boards = [b["name"] for b in cfg.get("boards", [])]
+    ledger_hits = ledger.match(stories, games, lcfg.get("boards") or {})
 
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
@@ -131,6 +142,8 @@ def build():
             row["takes"] = takes
         if s["key"] in prebuilt:
             row["pre"] = prebuilt[s["key"]]
+        if s["key"] in ledger_hits:
+            row["lg"] = ledger_hits[s["key"]]
         lite.append(row)
 
     # trim the AI cache to stories still in the feed
@@ -144,6 +157,9 @@ def build():
             "refreshing": False, "fetched_at": fp.CACHE["fetched_at"], "boards": boards,
             "subs": fp.CACHE.get("subs", []),
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
+    if games:
+        data["ledger"] = {"games": games, "boards": lcfg.get("boards") or {}, "teams": lcfg.get("teams") or {},
+                          "base": lcfg["base"].rstrip("/") + "/"}
     with open(os.path.join(OUT, "data", "stories.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -167,6 +183,9 @@ def build():
     weak = [r["sub"] for r in subs if r["status"] != "direct"]
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")
     print("  only covered by their board: " + ", ".join(weak))
+    print(f"Diamond Ledger: {len(games)} upcoming games, {len(ledger_hits)} stories matched to one")
+    for e in ledger_errors:
+        print("  ERR " + e)
     for h in fp.CACHE["health"]:
         if not h["ok"] and not h.get("skipped"):
             print(f"  ERR {h['source']}: {h['error']}")

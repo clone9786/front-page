@@ -160,6 +160,7 @@ Rules for color:
 | `build.py` | The hosted build. Runs every fetcher, writes the static site to `FP_OUT`, pre-builds discussions for the top 3 stories per board into `data/d/<hash>.json`, and writes `data/stories.json` (stories, health, `subs` coverage). Exits 1 if every source fails. |
 | `frontpage.html` | The whole UI, one file, used by both versions. See the notes below the table. |
 | `static.js` | The hosted shim. Fakes `/api/*` in the browser (`window.FP_SHIM`), keeps state in localStorage (`fpState`), and runs Sync links (`#sync=` gzip/base64url, merged by union). Fetches live HN, Lemmy and Bluesky threads from the browser. Also the hosted Settings modal. |
+| `ledger.py` | Reads Diamond Ledger's public forecasts at build time (`<base>/data/nfl.json`, `college-football.json`, `nba.json`, `nhl.json`), keeps the next 4 days of games in a small form, and matches a story to a game only when its headline names both teams, on a board mapped to that sport (`config.json` → `ledger.boards`). Failure never sinks a build; the last good copy is kept in `cache.json`. |
 | `config.json` | The boards. Each has `name`, `reddit` (the old subs it replaces) and `sources`. Also holds the `hosted` build limits. Edit it to add, fix or remove sources. |
 | `.github/workflows/publish.yml` | Runs on cron `7,37 * * * *`, on dispatch, and on push to main. Concurrency groups are set per job. `cache.json` carries between runs through actions/cache (`fp-cache-<run_id>`). Deploys a Pages artifact and never commits data. A `next` job sleeps 25 minutes and re-dispatches, but only if no newer run exists, because the cron is unreliable. |
 | `.github/workflows/tests.yml` | Runs unittest and `node --check static.js` on PRs and on pushes to main. |
@@ -191,9 +192,10 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 - The build log on Actions prints the source health, "subreddits: X/Y have a working direct replacement", and the subs covered only by their board. In a cloud session, read it with `gh api repos/clone9786/front-page/actions/jobs/<id>/logs`.
 - Cloud sessions can't reach github.io, so check the live site through the build log, or render it locally with Playwright from a build.
 - The last full build before handoff (before the Philosophy and sports PRs) had 2,551 stories, 299 of 323 sources OK, and 177 of 229 subs with a direct replacement.
-- Sources that keep failing:
-  - Cardiac Hill: connection reset.
-  - National Parks Traveler: 503.
+- First build after PRs 8 and 9 (Dec 11): 3,015 stories, 340/373 sources OK (the rest are optional Lemmy topics that found nothing), 182/237 subs direct, **116 s** (down from ~414 s thanks to Lemmy home servers).
+- The build log also prints `Diamond Ledger: N upcoming games, M stories matched to one`.
+- Cloud sessions can't download Actions artifacts or reach github.io, so for screenshots build locally with fake fetchers (see `tests/test_build.py`) and, for the Ledger, read `clone9786/diamond-ledger-engine/web/data/*.json` (fresh every run) instead of the network.
+- Sources that kept failing and were swapped (PR 11): Cardiac Hill (connection reset) and National Parks Traveler (503) now use `news` `site:` searches; New Work in Philosophy (Substack 403 to runners) and PhilPapers (404) were dropped.
   - ESPN RSS returns nothing to GitHub runners, so it was swapped for `news` `site:espn.com` searches.
 
 ## History (PRs)
@@ -207,18 +209,23 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 7. Full redesign (Today, sections, phone nav).
 8. Philosophy board; AI tab hidden.
 9. Sports split into Pittsburgh teams and Leagues; Lemmy read from home servers.
+10. CLAUDE.md handoff.
+11. Betting & Odds board (replaces r/gambling); failing sources fixed; desktop header no longer runs off screen at laptop widths.
+12. Diamond Ledger forecasts: an "Upcoming games" strip on Betting & Odds and league boards, "Next up" on team boards, a "Model: Jaguars 63%" note on matched stories, and a "The matchup" card on the story page. Always labeled as the Ledger model's forecast, never as a person, and not betting advice.
 
 ## Backlog (in rough order)
 
-1. **Check the first build after PRs 8 and 9.** Prune or fix any failing feeds among the new Philosophy, team and league sources:
+1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
+   Original notes: Prune or fix any failing feeds among the new Philosophy, team and league sources:
    - Philosophy: Aeon, Psyche, Daily Nous, SEP, 3 Quarks Daily, The Point, PhilPapers, Philosophy Bites, Partially Examined Life, New Work in Philosophy.
    - Teams: Steelers Depot, Pirates Prospects, Black Shoe Diaries.
    - Leagues: ProFootballTalk, Guardian Football.
    - Lemmy topics: pennstate, collegebasketball.
    - Riverhounds has only news searches; look for a better source.
    - Also confirm the build got faster with Lemmy home servers. It took about 414 seconds before.
-2. **A Gambling / Sports betting board** (b asked on 12-11). b followed r/gambling. Possible sources: Action Network, Covers, VSiN, Lemmy, and news searches on lines and odds.
-3. **Tie it to Diamond Ledger**, b's own sports forecast site.
+2. ~~**A Gambling / Sports betting board**~~ Done as Betting & Odds (PR 11). b followed r/gambling. Possible sources: Action Network, Covers, VSiN, Lemmy, and news searches on lines and odds.
+3. ~~**Tie it to Diamond Ledger**~~ Done in PR 12. Next steps: a Ledger card on Today; college basketball (`cbb.json` has a different shape); MLB in season (`desk.json`). The live Ledger is built by the engine's `tools/cloud_refresh.py`; the viewer repo's `preview/` folder is a stale October copy, so never read it.
+   Original notes:
    - Viewer repo: `clone9786/diamond-ledger`, on GitHub Pages, refreshed about every 30 minutes from `clone9786/diamond-ledger-engine`.
    - The viewer publishes static JSON under `preview/data/`, for example `nfl.json`, `nba.json`, `college-football.json`, `joint-nfl.json`/`joint-nhl.json`, `headlines-*.json`, `home-summary.json`, `desk.json` and `mlb-results.json`. Check the exact published Pages paths before using them.
    - Ideas:

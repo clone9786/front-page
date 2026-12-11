@@ -48,6 +48,16 @@ class BuildTest(unittest.TestCase):
         fp.elsewhere = lambda url, ex: ([], [])
         fp.by_headline = lambda s, ex: ([], [])
         fp.ai_key = lambda: None
+        steel = next(s for s in boards["Steelers"]["sources"])
+        game = {"id": "nfl:1", "sp": "nfl", "t": int(time.time()) + 86400, "h": "Pittsburgh Steelers",
+                "a": "Baltimore Ravens", "hp": 0.55, "hs": 21.0, "as": 19.5, "url": "https://example.com/nfl.html"}
+        orig_fetch = build.ledger.fetch
+        build.ledger.fetch = lambda cfg, get: ([game], [])
+        self.addCleanup(setattr, build.ledger, "fetch", orig_fetch)
+        fake = fp.FETCHERS[steel["type"]]
+        fp.FETCHERS[steel["type"]] = lambda src, cfg, f=fake: (
+            [dict(f(src, cfg)[0], id="hn:steelers", title="Steelers host Ravens with the AFC North on the line")]
+            + f(src, cfg)[1:] if src is steel or src == steel else f(src, cfg))
 
         build.build()
 
@@ -61,6 +71,8 @@ class BuildTest(unittest.TestCase):
         self.assertGreater(len(pre), len(boards))
         d = json.load(open(os.path.join(site, "data", "d", pre[0]["pre"] + ".json")))
         self.assertEqual(d["threads"][0]["comments"][0]["text"], "real comment")
+        self.assertEqual(data["ledger"]["games"][0]["id"], "nfl:1")
+        self.assertIn("nfl:1", [s.get("lg") for s in data["stories"]])
         page = open(os.path.join(site, "index.html")).read()
         self.assertIn('<script src="static.js"></script>', page)
         self.assertNotIn('href="/icon.png"', page)
