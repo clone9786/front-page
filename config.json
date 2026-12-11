@@ -727,36 +727,15 @@
       ]
     },
     {
-      "name": "Steelers & Football",
+      "name": "Steelers",
       "reddit": [
         "steelers",
-        "nfl",
-        "CFB",
-        "fantasyfootball",
-        "FantasyFootball...",
-        "DynastyFF",
-        "AFCNorthMemes",
-        "footballcards"
+        "AFCNorthMemes"
       ],
       "sources": [
         {
           "type": "lemmy_topic",
-          "query": "nfl",
-          "communities": 1
-        },
-        {
-          "type": "lemmy_topic",
           "query": "steelers",
-          "communities": 1
-        },
-        {
-          "type": "lemmy_topic",
-          "query": "cfb",
-          "communities": 1
-        },
-        {
-          "type": "lemmy_topic",
-          "query": "fantasy football",
           "communities": 1
         },
         {
@@ -766,20 +745,8 @@
         },
         {
           "type": "rss",
-          "name": "Cardiac Hill (Pitt)",
-          "url": "https://www.cardiachill.com/rss/index.xml"
-        },
-        {
-          "type": "news",
-          "name": "ESPN NFL",
-          "query": "NFL site:espn.com",
-          "_note": "was an RSS feed that blocks GitHub's servers"
-        },
-        {
-          "type": "news",
-          "name": "ESPN College Football",
-          "query": "college football site:espn.com",
-          "_note": "was an RSS feed that blocks GitHub's servers"
+          "name": "Steelers Depot",
+          "url": "https://steelersdepot.com/feed/"
         },
         {
           "type": "news",
@@ -787,11 +754,8 @@
         },
         {
           "type": "news",
-          "query": "fantasy football waiver OR start sit"
-        },
-        {
-          "type": "news",
-          "query": "dynasty fantasy football"
+          "query": "Steelers site:post-gazette.com OR site:triblive.com",
+          "name": "Steelers (Post-Gazette/Trib)"
         },
         {
           "type": "news",
@@ -800,6 +764,189 @@
         {
           "type": "bsky_search",
           "query": "steelers"
+        }
+      ]
+    },
+    {
+      "name": "Penguins",
+      "reddit": [
+        "penguins"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "penguins",
+          "communities": 1
+        },
+        {
+          "type": "rss",
+          "name": "PensBurgh",
+          "url": "https://www.pensburgh.com/rss/index.xml"
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh Penguins"
+        },
+        {
+          "type": "news",
+          "query": "Penguins site:post-gazette.com OR site:triblive.com",
+          "name": "Penguins (Post-Gazette/Trib)"
+        },
+        {
+          "type": "bsky_search",
+          "query": "pittsburgh penguins"
+        }
+      ]
+    },
+    {
+      "name": "Pirates",
+      "reddit": [
+        "buccos",
+        "PittsburghPirates"
+      ],
+      "sources": [
+        {
+          "type": "rss",
+          "name": "Bucs Dugout",
+          "url": "https://www.bucsdugout.com/rss/index.xml"
+        },
+        {
+          "type": "rss",
+          "name": "Pirates Prospects",
+          "url": "https://www.piratesprospects.com/feed"
+        },
+        {
+          "type": "news",
+          "query": "Pittsburgh Pirates"
+        },
+        {
+          "type": "news",
+          "query": "Pirates site:pittsburghpostgazette.com OR site:triblive.com",
+          "covers": [
+            "buccos"
+          ],
+          "name": "Pirates (Post-Gazette/Trib)"
+        },
+        {
+          "type": "bsky_search",
+          "query": "pittsburgh pirates"
+        }
+      ]
+    },
+    {
+      "name": "Riverhounds",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "news",
+          "query": "Pittsburgh Riverhounds"
+        },
+        {
+          "type": "news",
+          "query": "Riverhounds USL Championship",
+          "name": "Riverhounds (USL)"
+        }
+      ]
+    },
+    {
+      "name": "Pitt",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "rss",
+          "name": "Cardiac Hill (Pitt)",
+          "url": "https://www.cardiachill.com/rss/index.xml"
+        },
+        {
+          "type": "news",
+          "query": "Pitt Panthers football"
+        },
+        {
+          "type": "news",
+          "query": "Pitt Panthers basketball"
+        },
+        {
+          "type": "news",
+          "query": "Pitt Panthers site:pittsburghsportsnow.com OR site:post-gazette.com",
+          "name": "Pitt (local press)"
+        }
+      ]
+    },
+    {
+      "name": "Penn State",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "rss",
+          "name": "Black Shoe Diaries",
+          "url": "https://www.blackshoediaries.com/rss/index.xml"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "pennstate",
+          "communities": 1,
+          "optional": true
+        },
+        {
+          "type": "news",
+          "query": "Penn State football"
+        },
+        {
+          "type": "news",
+          "query": "Penn State Nittany Lions basketball OR wrestling OR hockey",
+          "name": "Penn State (other sports)"
+        }
+      ]
+    },
+    {
+      "name": "NFL",
+      "reddit": [
+        "nfl"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "nfl",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "name": "ESPN NFL",
+          "query": "NFL site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
+        },
+        {
+          "type": "rss",
+          "name": "ProFootballTalk",
+          "url": "https://profootballtalk.nbcsports.com/feed/"
+        },
+        {
+          "type": "news",
+          "query": "NFL"
+        }
+      ]
+    },
+    {
+      "name": "Fantasy Football",
+      "reddit": [
+        "fantasyfootball",
+        "FantasyFootball...",
+        "DynastyFF",
+        "footballcards"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "fantasy football",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "query": "fantasy football waiver OR start sit"
+        },
+        {
+          "type": "news",
+          "query": "dynasty fantasy football"
         },
         {
           "type": "lemmy_topic",
@@ -830,54 +977,89 @@
       ]
     },
     {
-      "name": "Pirates, Pens & More",
+      "name": "College Football",
       "reddit": [
-        "buccos",
-        "PittsburghPirates",
-        "baseball",
-        "baseballcards",
-        "hockey",
-        "hockeyplayers",
-        "golf",
-        "fantasyball",
-        "longboarding"
+        "CFB"
       ],
       "sources": [
         {
           "type": "lemmy_topic",
-          "query": "baseball",
-          "communities": 2
+          "query": "cfb",
+          "communities": 1
         },
+        {
+          "type": "news",
+          "name": "ESPN College Football",
+          "query": "college football site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
+        },
+        {
+          "type": "news",
+          "query": "college football"
+        }
+      ]
+    },
+    {
+      "name": "College Basketball",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "collegebasketball",
+          "communities": 1,
+          "optional": true
+        },
+        {
+          "type": "news",
+          "query": "college basketball site:espn.com",
+          "name": "ESPN College Basketball"
+        },
+        {
+          "type": "news",
+          "query": "men's college basketball"
+        }
+      ]
+    },
+    {
+      "name": "NBA",
+      "reddit": [
+        "fantasyball"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "nba",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "query": "NBA site:espn.com",
+          "name": "ESPN NBA"
+        },
+        {
+          "type": "news",
+          "query": "NBA"
+        },
+        {
+          "type": "news",
+          "query": "fantasy basketball",
+          "covers": [
+            "fantasyball"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "NHL",
+      "reddit": [
+        "hockey",
+        "hockeyplayers"
+      ],
+      "sources": [
         {
           "type": "lemmy_topic",
           "query": "hockey",
           "communities": 1
-        },
-        {
-          "type": "lemmy_topic",
-          "query": "penguins",
-          "communities": 1
-        },
-        {
-          "type": "lemmy_topic",
-          "query": "golf",
-          "communities": 1
-        },
-        {
-          "type": "rss",
-          "name": "Bucs Dugout",
-          "url": "https://www.bucsdugout.com/rss/index.xml"
-        },
-        {
-          "type": "rss",
-          "name": "PensBurgh",
-          "url": "https://www.pensburgh.com/rss/index.xml"
-        },
-        {
-          "type": "news",
-          "name": "ESPN MLB",
-          "query": "MLB site:espn.com",
-          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
@@ -887,29 +1069,76 @@
         },
         {
           "type": "news",
-          "name": "ESPN Golf",
-          "query": "golf site:espn.com",
+          "query": "NHL"
+        }
+      ]
+    },
+    {
+      "name": "MLB",
+      "reddit": [
+        "baseball",
+        "baseballcards"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "baseball",
+          "communities": 2
+        },
+        {
+          "type": "news",
+          "name": "ESPN MLB",
+          "query": "MLB site:espn.com",
           "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
-          "query": "Pittsburgh Pirates"
-        },
-        {
-          "type": "news",
-          "query": "Pittsburgh Penguins"
-        },
-        {
-          "type": "news",
           "query": "baseball cards OR sports cards"
+        }
+      ]
+    },
+    {
+      "name": "Soccer",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "soccer",
+          "communities": 2
+        },
+        {
+          "type": "rss",
+          "name": "Guardian Football",
+          "url": "https://www.theguardian.com/football/rss"
         },
         {
           "type": "news",
-          "query": "Pirates site:pittsburghpostgazette.com OR site:triblive.com",
-          "covers": [
-            "buccos"
-          ],
-          "name": "Pirates (Post-Gazette/Trib)"
+          "query": "soccer site:espn.com",
+          "name": "ESPN Soccer"
+        },
+        {
+          "type": "news",
+          "query": "USMNT OR MLS OR \"Premier League\""
+        }
+      ]
+    },
+    {
+      "name": "Golf & More",
+      "reddit": [
+        "golf",
+        "longboarding"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "golf",
+          "communities": 1
+        },
+        {
+          "type": "news",
+          "name": "ESPN Golf",
+          "query": "golf site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "lemmy_topic",

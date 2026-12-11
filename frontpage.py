@@ -76,9 +76,8 @@ def _host_sem(url):
         return HOST_LIMITS[host]
 
 
-def http_get(url, timeout=20, accept="application/json"):
+def http_get(url, timeout=20, accept="application/json", tries=5):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
-    tries = 5
     for attempt in range(tries):
         with _host_sem(url):
             try:
@@ -100,8 +99,8 @@ def http_get(url, timeout=20, accept="application/json"):
         time.sleep(3 * (2 ** attempt))  # 3, 6, 12, 24 s
 
 
-def get_json(url, timeout=20):
-    return json.loads(http_get(url, timeout).decode("utf-8", "replace"))
+def get_json(url, timeout=20, tries=5):
+    return json.loads(http_get(url, timeout, tries=tries).decode("utf-8", "replace"))
 
 
 class _Text(HTMLParser):
@@ -344,13 +343,33 @@ def fetch_bsky_search(src, cfg):
     return out
 
 
-def fetch_lemmy(src, cfg):
-    inst = src["instance"]
-    comm = src["community"]
+BAD_HOMES = {}  # home instance -> when it failed (or didn't speak the Lemmy API); retried after an hour
+
+
+def lemmy_posts(inst, comm, limit):
+    """Read a community's posts from its own home server when it lives elsewhere (spreads the load
+    off lemmy.world, which rate-limits hard, and the home copy has the full comment threads),
+    falling back to the configured instance. Returns (instance_used, data)."""
+    local, _, home = comm.partition("@")
+    if home and home != inst and time.time() - BAD_HOMES.get(home, 0) > 3600:
+        url = (f"https://{home}/api/v3/post/list?type_=All&sort=Hot&limit={limit}"
+               f"&community_name={urllib.parse.quote(local)}")
+        try:
+            data = get_json(url, timeout=12, tries=1)
+            if isinstance(data, dict) and isinstance(data.get("posts"), list):
+                return home, data
+        except Exception:
+            pass
+        BAD_HOMES[home] = time.time()
     name = comm if "@" in comm else f"{comm}@{inst}"
-    url = (f"https://{inst}/api/v3/post/list?type_=All&sort=Hot&limit={src.get('limit', 40)}"
+    url = (f"https://{inst}/api/v3/post/list?type_=All&sort=Hot&limit={limit}"
            f"&community_name={urllib.parse.quote(name)}")
-    data = get_json(url)
+    return inst, get_json(url)
+
+
+def fetch_lemmy(src, cfg):
+    comm = src["community"]
+    inst, data = lemmy_posts(src["instance"], comm, src.get("limit", 40))
     out = []
     for pv in data.get("posts", []):
         p = pv.get("post", {})
