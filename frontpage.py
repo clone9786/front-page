@@ -38,8 +38,8 @@ AI_KEY_PATH = os.path.join(HERE, "ai_key.txt")
 STATE_LOCK = threading.Lock()
 REFRESHING = {"on": False}
 CACHE_PATH = os.environ.get("FP_CACHE") or os.path.join(HERE, "cache.json")
-VERSION = "0.6"
-UA = "FrontPage/0.6 (personal feed reader)"
+VERSION = "0.7"
+UA = "FrontPage/0.7 (personal feed reader)"
 
 LOCK = threading.Lock()
 CACHE = {"stories": [], "health": [], "fetched_at": 0, "rss_items": []}
