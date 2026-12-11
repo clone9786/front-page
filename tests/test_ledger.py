@@ -56,6 +56,7 @@ class LedgerTest(unittest.TestCase):
             story("Panthers beat the Dolphins", "Penguins"),            # right words, wrong board for the NFL game
             story("Ravens-Steelers line moves; Panthers-Dolphins total drops", "Betting & Odds"),  # round-up: skip
             story("Steelers vs. Ravens", "Pittsburgh"),                 # board with no sport
+            story("Parlays: Steelers vs Ravens, Dolphins vs Penguins", "Betting & Odds"),  # a third team named
         ], games, boards)
         self.assertEqual(got, {"Steelers vs. Ravens: five things to watch": "nfl:1",
                                "Penn State and Pitt renew the Keystone Classic": "cfb:5",
