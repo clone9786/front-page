@@ -123,8 +123,11 @@ def match(stories, games, board_sports):
         if not sports:
             continue
         text = " " + (s.get("title") or "").lower() + " "
-        hits = [g for g in games if g["sp"] in sports and names(g, "h", text) and names(g, "a", text)]
-        if len(hits) == 1:  # two games match only when the headline is a round-up; skip those
+        named = {(g["sp"], t) for g in games if g["sp"] in sports for k, t in (("h", g["h"]), ("a", g["a"]))
+                 if names(g, k, text)}
+        # Exactly the two teams of one game: a round-up ("Bulls vs Magic, Cavaliers vs Heat") names more.
+        hits = [g for g in games if g["sp"] in sports and named == {(g["sp"], g["h"]), (g["sp"], g["a"])}]
+        if len(hits) == 1:
             found[s["key"]] = hits[0]["id"]
     return found
 
