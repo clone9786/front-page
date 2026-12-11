@@ -71,23 +71,33 @@ def _host_sem(url):
     host = urllib.parse.urlsplit(url).netloc
     with HOST_LOCK:
         if host not in HOST_LIMITS:
-            HOST_LIMITS[host] = threading.Semaphore(4)  # be polite: max 4 requests at once per site
+            # be polite: max 4 requests at once per site, 2 for lemmy.world (it rate-limits hard)
+            HOST_LIMITS[host] = threading.Semaphore(2 if host == "lemmy.world" else 4)
         return HOST_LIMITS[host]
 
 
 def http_get(url, timeout=20, accept="application/json"):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
-    for attempt in range(3):
+    tries = 5
+    for attempt in range(tries):
         with _host_sem(url):
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
                     return r.read()
             except urllib.error.HTTPError as e:
-                if e.code in (429, 502, 503) and attempt < 2:
-                    pass
-                else:
+                body = ""
+                if e.code == 400:
+                    try:
+                        body = e.read(400).decode("utf-8", "replace")
+                    except Exception:
+                        pass
+                # Lemmy answers a rate limit with HTTP 400 "rate_limit_error", not 429
+                limited = e.code in (429, 502, 503) or "rate_limit" in body
+                if not limited or attempt == tries - 1:
+                    if body:
+                        raise urllib.error.HTTPError(url, e.code, f"{e.reason}: {body[:120]}", e.headers, None)
                     raise
-        time.sleep(2 + 3 * attempt)
+        time.sleep(3 * (2 ** attempt))  # 3, 6, 12, 24 s
 
 
 def get_json(url, timeout=20):
