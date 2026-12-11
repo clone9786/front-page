@@ -372,12 +372,18 @@ function roundRobin(groups, weights) {
   }
   return out;
 }
+// Importance comes with each story from the build (wide coverage, newsroom or personal post, real
+// discussion, listicle penalty). Older data without it falls back to plain popularity.
+const imp = s => s.imp ?? (0.6 + 0.4 * Math.log2(1 + (s.norm || 0)) + 0.15 * (s.related?.length || 0));
+// Today is a daily edition, so age counts for less there than in Latest: a story everyone is covering
+// from this morning still beats a quiet one from ten minutes ago.
+const edition = (s, now) => (imp(s) * weight(s) + (STATE.votes[s.key] === 1 ? 1 : 0)) / Math.pow((now - s.ts)/3600 + 2, 0.45);
 const srcWeight = s => STATE.weights["src:" + s.source] ?? 1;
 const ORDER = {}; const boardOrder = b => ORDER[b] ?? (ORDER[b] = Math.random());
 function groupBy(list, keyFn) { const m = new Map(); list.forEach(s => { const k = keyFn(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s); }); return [...m.values()]; }
 function rank(list, sort, frontPage) {
   const now = Date.now()/1000;
-  const fresh = s => (s.norm * weight(s) + (STATE.votes[s.key] === 1 ? 1 : 0) + 0.15 * (s.related?.length || 0)) / Math.pow((now - s.ts)/3600 + 2, 1.2);
+  const fresh = s => (imp(s) * weight(s) + (STATE.votes[s.key] === 1 ? 1 : 0)) / Math.pow((now - s.ts)/3600 + 2, 1.2);
   if (sort === "new") return list.sort((a, b) => b.ts - a.ts);
   if (sort === "discussed") return list.sort((a, b) => b.comments - a.comments);
   const maxAge = sort === "top" ? 86400 : sort === "topw" ? 7 * 86400 : Infinity;
@@ -544,46 +550,78 @@ function storyHTML(s) {
     ${img(s)}</article>`;
 }
 function todayHTML() {
-  // An edition, not a stream: a lead, a row of top stories, then a short front for every section.
+  // An edition, not a stream: a lead, a row of top stories, then a short front for every board.
+  // Every board still gets its front; importance decides which of its stories lead and how sections are ordered.
   const now = Date.now()/1000, used = new Set();
   const ok = s => !STATE.hidden[s.key] && !isMuted(s) && STATE.votes[s.key] !== -1 && now - s.ts < 36 * 3600;
+  const score = s => edition(s, now);
+  // Most important first, unread before read.
+  const order = list => { const l = list.slice().sort((a, b) => score(b) - score(a)); return l.filter(s => !STATE.seen[s.key]).concat(l.filter(s => STATE.seen[s.key])); };
   const fresh = list => { const u = list.filter(s => !STATE.seen[s.key]); return u.concat(list.filter(s => STATE.seen[s.key])); };
-  const take = (list, n, wantImg) => {
-    const out = [];
-    if (wantImg) for (const s of list) { if (out.length >= n) break; if (s.image && !used.has(s.key)) { out.push(s); used.add(s.key); } }
-    for (const s of list) { if (out.length >= n) break; if (!used.has(s.key)) { out.push(s); used.add(s.key); } }
+  const mark = s => { used.add(s.key); return s; };
+  // The best story, or a nearly-as-good one with a photo.
+  const pick = list => {
+    const c = list.filter(s => !used.has(s.key)); if (!c.length) return null;
+    const ph = c.slice(0, 4).find(s => s.image && score(s) >= 0.7 * score(c[0]));
+    return mark(ph || c[0]);
+  };
+  const take = (list, n, perSource) => {
+    const out = [], src = {};
+    for (const s of list) {
+      if (out.length >= n) break;
+      if (used.has(s.key) || (src[s.source] || 0) >= perSource) continue;
+      out.push(mark(s)); src[s.source] = (src[s.source] || 0) + 1;
+    }
     return out;
   };
   CURRENT = [];
   if (board !== "Front page") {
-    const pool = fresh(rank(DATA.stories.filter(s => s.boards.includes(board) && ok(s)), "hot", false));
-    const lead = take(pool.slice(0, 6), 1, true), top = take(pool.slice(0, 16), 4, true), rest = take(pool, 40, false);
+    const all = DATA.stories.filter(s => s.boards.includes(board) && ok(s)), best = order(all);
+    const lead = [pick(best)].filter(Boolean);
+    lead.forEach(s => used.add(s.key));
+    const top = take(best, 4, 2), rest = take(fresh(rank(all, "hot", false)), 40, 99);
     CURRENT.push(...lead, ...top, ...rest);
     if (!CURRENT.length) return gamesHTML(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
     return gamesHTML(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
-  const pool = fresh(rank(DATA.stories.filter(ok), "hot", true));
-  const lead = take(pool.slice(0, 10), 1, true);
-  const topPool = []; const seenB = new Set(lead.map(s => s.boards[0]));
-  for (const s of pool.slice(0, 60)) if (s.image && !used.has(s.key) && !seenB.has(s.boards[0])) { topPool.push(s); seenB.add(s.boards[0]); }
-  const top = take(topPool.concat(pool.slice(0, 30)), 4, true);
+  const pool = order(DATA.stories.filter(ok));
+  // Lead and top four: the most important stories of the day, one per board and at most two per section,
+  // so one busy section (say, the leagues) can't fill the whole top of the page.
+  const lead = [pick(pool)].filter(Boolean);
+  const top = [], boardsUsed = new Set(lead.map(s => s.boards[0])), perGroup = {};
+  lead.forEach(s => perGroup[groupOf(s.boards[0])] = 1);
+  const cands = [];
+  for (const s of pool) {
+    if (cands.length >= 8) break;
+    const b = s.boards[0], g = groupOf(b);
+    if (used.has(s.key) || boardsUsed.has(b) || (perGroup[g] || 0) >= 2) continue;
+    cands.push(s); boardsUsed.add(b); perGroup[g] = (perGroup[g] || 0) + 1;
+  }
+  // Of the eight best, show four, leaning toward ones with a photo.
+  cands.map((s, i) => [s, score(s) * (s.image ? 1 : 0.8), i]).sort((x, y) => y[1] - x[1] || x[2] - y[2]).slice(0, 4)
+    .sort((x, y) => x[2] - y[2]).forEach(([s]) => top.push(mark(s)));
   CURRENT.push(...lead, ...top);
-  // Fronts come grouped by section (sections in a shuffled order), so the 9 league boards sit together.
-  const order = DATA.boards.slice().sort((a, b) => boardOrder(groupOf(a)) - boardOrder(groupOf(b)) || boardOrder(a) - boardOrder(b));
+  // Every board gets a front. Sections come in order of their most important story today, boards likewise.
+  const fronts = DATA.boards.map(b => {
+    const bp = order(DATA.stories.filter(s => s.boards[0] === b && ok(s)));
+    return {b, bp, best: bp.length ? Math.max(...bp.map(score)) : 0};
+  }).filter(f => f.bp.length);
+  const gBest = {}; fronts.forEach(f => { const g = groupOf(f.b); gBest[g] = Math.max(gBest[g] || 0, f.best); });
+  fronts.sort((x, y) => gBest[groupOf(y.b)] - gBest[groupOf(x.b)] || groupOf(x.b).localeCompare(groupOf(y.b)) || y.best - x.best);
   let lastGroup = null;
-  const fronts = order.map(b => {
-    const bp = fresh(rank(DATA.stories.filter(s => s.boards[0] === b && ok(s)), "hot", false));
-    const feat = take(bp.slice(0, 6), 1, true), more = take(bp, 3, false);
-    if (!feat.length) return "";
-    CURRENT.push(...feat, ...more);
+  const frontsHTML = fronts.map(({b, bp}) => {
+    const feat = pick(bp); if (!feat) return "";
+    const src = {[feat.source]: 1}, more = [];
+    for (const s of bp) { if (more.length >= 3) break; if (used.has(s.key) || (src[s.source] || 0) >= 2) continue; more.push(mark(s)); src[s.source] = (src[s.source] || 0) + 1; }
+    CURRENT.push(feat, ...more);
     const unread = bp.filter(s => !STATE.seen[s.key]).length;
     const g = groupOf(b), head = g !== lastGroup ? `<h2 class="group-h">${esc(g)}</h2>` : ""; lastGroup = g;
     return head + `<section class="front"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
-      ${cardHTML(feat[0], false)}${more.map(miniHTML).join("")}</section>`;
+      ${cardHTML(feat, false)}${more.map(miniHTML).join("")}</section>`;
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${fronts}</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
 }
 function renderList() {
   let html;

@@ -1,0 +1,65 @@
+"""Importance: wide coverage and newsroom reporting outrank one person's post; nothing hits zero."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import frontpage as fp  # noqa: E402
+
+
+def story(**kw):
+    s = {"title": "Council approves new budget for county transit system", "source": "WESA", "source_kind": "rss",
+         "url": "https://example.org/a", "thread_url": "https://example.org/a", "domain": "example.org",
+         "norm": 0.6, "comments": 0, "boards": ["Pittsburgh"], "also": [], "related": []}
+    s.update(kw)
+    return s
+
+
+class ImportanceTest(unittest.TestCase):
+    def test_wide_coverage_beats_single_report(self):
+        wide = story(related=[{"source": f"Outlet {i}"} for i in range(5)])
+        self.assertGreater(fp.importance(wide), fp.importance(story()) + 1.5)
+
+    def test_self_post_ramble_ranks_below_news(self):
+        ramble = story(title="I say this every year", source="!gardening", source_kind="lemmy",
+                       url="https://lemmy.world/post/123", thread_url="https://lemmy.world/post/123",
+                       domain="lemmy.world", norm=3.0, comments=11)
+        self.assertTrue(fp.is_self_post(ramble))
+        self.assertLess(fp.importance(ramble), fp.importance(story()))
+
+    def test_image_meme_is_a_self_post(self):
+        meme = story(source_kind="lemmy", url="https://lemmy.world/pictrs/image/x.jpg", thread_url="https://lemmy.world/post/9")
+        self.assertTrue(fp.is_self_post(meme))
+
+    def test_trusted_newsroom_and_soft_news(self):
+        ap = story(domain="apnews.com")
+        self.assertGreater(fp.importance(ap), fp.importance(story()))
+        guide = story(title="The ultimate holiday gift guide for car lovers")
+        self.assertLess(fp.importance(guide), fp.importance(story()))
+        self.assertGreater(fp.importance(story(domain="news.bbc.co.uk")), fp.importance(story()))
+
+    def test_discussion_counts_for_link_posts(self):
+        quiet = story(source_kind="lemmy", url="https://apnews.com/x", thread_url="https://lemmy.world/post/1", norm=0.5)
+        busy = dict(quiet, norm=8.0, comments=300)
+        self.assertGreater(fp.importance(busy), fp.importance(quiet) + 1)
+
+    def test_buzz_counts_sources_chasing_a_new_name(self):
+        import time
+        now = time.time()
+        mk = lambda t, src, age=1: story(title=t, source=src, ts=now - age * 3600)
+        stories = [mk("Eisenkot wins vote to lead Israel", "A"), mk("Trump congratulates Eisenkot", "B"),
+                   mk("Eisenkot's rise sends oil prices up", "C"), mk("Council Reveals budget for Pittsburgh", "D"),
+                   mk("Pittsburgh weather turns cold", "E"), mk("the city reveals a plan", "F"),
+                   mk("Pittsburgh bridge reopens", "G", age=60), mk("Pittsburgh schools", "H", age=70),
+                   mk("Pittsburgh parks", "I", age=50), mk("Pittsburgh roads", "J", age=80)]
+        b = fp.buzz(stories)
+        self.assertEqual(b[0], 3)            # three outlets naming Eisenkot
+        self.assertEqual(b[3], 1)            # "Reveals" is an ordinary word; Pittsburgh isn't rising
+        self.assertGreater(fp.importance(stories[0], buzz_sources=3), fp.importance(stories[0]))
+
+    def test_floor(self):
+        self.assertGreater(fp.importance(story(title="lol", source_kind="lemmy", url="", norm=0)), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
