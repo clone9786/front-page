@@ -72,7 +72,7 @@ jobs:
   # GitHub delays and skips cron runs on quiet repos, so each run queues the next one.
   next:
     needs: deploy
-    if: always() && github.event_name != 'push'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
