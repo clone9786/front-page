@@ -73,6 +73,7 @@
   .lead { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:center; padding-bottom:24px; border-bottom:1px solid var(--line); }
   .lead.noimg { grid-template-columns:1fr; }
   .lead .ph { aspect-ratio:16/10; }
+  .lead .ph img, .card .ph img { object-fit:contain; }
   .lead .hl { font-size:34px; line-height:1.12; }
   .lead .dek { font-size:17px; -webkit-line-clamp:4; }
   .topgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px; padding:22px 0 26px; border-bottom:1px solid var(--line); }
@@ -111,7 +112,8 @@
   .dtop { display:flex; gap:8px; align-items:center; padding-bottom:12px; }
   .dtop .sp { flex:1; }
   .reader { max-width:700px; }
-  .reader .hero { aspect-ratio:16/9; margin:6px 0 16px; }
+  .reader .hero { margin:6px 0 16px; }
+  .reader .hero img { height:auto; max-height:80vh; object-fit:contain; }
   .reader h2 { font:700 30px/1.15 var(--serif); letter-spacing:-.015em; margin:8px 0 6px; overflow-wrap:anywhere; }
   .reader h2 a { color:inherit; }
   .storybody { white-space:pre-wrap; font:17px/1.6 var(--serif); color:var(--text); margin:14px 0 4px; max-height:340px; overflow:auto; overflow-wrap:anywhere; }
@@ -165,15 +167,6 @@
   .pv-h { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin:18px 0 14px; }
   .pv-h .note { color:var(--faint); font-size:13px; margin:6px 0 0; }
   .pv-h .btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-  .pv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px 10px; }
-  .pv-item { min-width:0; }
-  .pv-tile { position:relative; display:block; width:100%; aspect-ratio:1; border:none; padding:0; border-radius:var(--r); overflow:hidden; background:var(--sunk); cursor:pointer; color:var(--dim); }
-  .pv-tile img { width:100%; height:100%; object-fit:cover; display:block; filter:blur(24px) saturate(.5); transform:scale(1.2); }
-  .pv-shown .pv-tile img { filter:none; transform:none; }
-  .pv-tile .txt { display:flex; align-items:center; justify-content:center; height:100%; padding:14px; font:600 14px/1.3 var(--serif); text-align:center; }
-  .pv-tile .badge { position:absolute; top:8px; left:8px; background:var(--panel); color:var(--dim); font-size:11px; font-weight:600; padding:2px 7px; border-radius:999px; }
-  .pv-cap { font-size:13px; color:var(--dim); margin-top:6px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-  .pv-cap .src { color:var(--faint); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pv-manage { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 18px; margin:0 0 22px; }
   .pv-manage h4 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); }
   .pv-manage h4:first-child { margin-top:0; }
@@ -190,13 +183,22 @@
   .pv-manage textarea { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:var(--r); padding:10px 14px; font-size:16px; font-family:var(--sans); resize:vertical; }
   .pv-manage details summary { cursor:pointer; color:var(--link); font-size:14px; min-height:40px; display:flex; align-items:center; }
   .pv-seg { display:inline-flex; margin:0 0 18px; }
-  .pv-stories { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:0 26px; }
-  .pv-story button { display:block; width:100%; text-align:left; background:none; border:none; border-bottom:1px solid var(--line); padding:14px 0; color:var(--text); cursor:pointer; font:inherit; }
-  .pv-story .hl { font:600 18px/1.25 var(--serif); margin:0; }
-  .pv-story .dek { color:var(--dim); font-size:14px; margin:6px 0 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .pv-view.text .media { display:block; overflow:auto; align-items:stretch; }
   .pv-read { max-width:680px; margin:0 auto; font:18px/1.6 var(--serif); }
   .pv-read p { margin:0 0 1em; }
+  .pv-stream { max-width:680px; margin:0 auto; }
+  .pv-post { padding:14px 0 22px; border-bottom:1px solid var(--line); }
+  .pv-post .meta { margin:0 0 8px; }
+  .pv-post .meta .sp { flex:1; }
+  .pv-post .meta a { color:var(--link); text-decoration:none; }
+  .pv-post .pv-t { margin:0 0 10px; font-size:16px; overflow-wrap:anywhere; }
+  .pv-post .hl { font:600 19px/1.25 var(--serif); margin:0 0 6px; }
+  .pv-post .hl button { all:unset; cursor:pointer; }
+  .pv-post .dek { color:var(--dim); margin:0 0 10px; }
+  .pv-m { display:block; width:100%; max-height:85vh; padding:0; border:none; background:none; border-radius:var(--r); overflow:hidden; cursor:zoom-in; }
+  .pv-m img, .pv-m video { display:block; width:100%; height:100%; max-height:85vh; object-fit:contain; }
+  .pv-m.gone { display:none; }
+  .pv-blur .pv-m img, .pv-blur .pv-m video { filter:blur(28px); }
   .pv-view { position:fixed; inset:0; z-index:70; background:var(--bg); display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
   .pv-view .bar2 { display:flex; gap:8px; align-items:center; }
   .pv-view .bar2 .sp { flex:1; }
@@ -238,8 +240,7 @@
   @media (max-width: 1100px) { .dateline { display:none; } #q { width:120px; } .tools { gap:6px; } }
   @media (max-width: 1000px) { #markRead { display:none; } }
   @media (max-width: 900px) {
-    .pv-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .pv-stories { grid-template-columns:1fr; }
+    .pv-m { border-radius:0; margin:0 -16px; width:calc(100% + 32px); }
     .pv-h { flex-direction:column; }
     .pv-h .btns { justify-content:flex-start; }
     .games-row { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -16px; padding:0 16px 2px; }
@@ -439,7 +440,7 @@ function renderBoards() {
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
-  $("#sort").style.display = v === "today" ? "none" : "";
+  $("#sort").style.display = v === "today" || v === "private" ? "none" : "";
 }
 function openSheet(kind) {
   const unread = unreadCounts(), known = new Set(GROUPS.flatMap(g => g[1]));
@@ -916,7 +917,7 @@ const PV = (() => {
     return {on: !!v.on, sources, relay: typeof v.relay === "string" ? v.relay : ""};
   } catch (e) { return {on: false, sources: [], relay: ""}; }
 })();
-let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_SHOWN = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
+let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
 function pvSave() { localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay}); }
 function pvSet(on) {
   PV.on = on; if (!on) { PV.sources = []; PV.relay = ""; PV_ITEMS = null; localStorage.removeItem("fpPrivate"); } else pvSave();
@@ -981,46 +982,73 @@ const pvText = html => { const d = new DOMParser().parseFromString(String(html |
 const pvTime = s => (Date.parse(s) || 0) / 1000;
 // --- one fetcher per kind; each returns [{title, kind, thumb, src, link, ts, snippet}] ---
 const PV_FETCH = {
-  async lemmy(s) {
-    const d = await pvFetch(`https://${s.inst}/api/v3/post/list?community_name=${encodeURIComponent(s.name)}&sort=Hot&limit=30&show_nsfw=true`, "json");
-    return (d.posts || []).filter(pv => !pv.post.removed && !pv.post.deleted).map(pv => {
+  async lemmy(s, cur) {
+    const page = cur || 1, d = await pvFetch(`https://${s.inst}/api/v3/post/list?community_name=${encodeURIComponent(s.name)}&sort=Hot&limit=30&page=${page}&show_nsfw=true`, "json");
+    return pvPage((d.posts || []).length ? page + 1 : null, (d.posts || []).filter(pv => !pv.post.removed && !pv.post.deleted).map(pv => {
       const p = pv.post, m = pvMedia(p.url), body = (p.body || "").trim();
       const kind = m.kind !== "link" ? m.kind : !p.url && body.length > 400 ? "text" : "link";
       return {title: p.name || "", kind, thumb: p.thumbnail_url || (m.kind === "image" || m.kind === "gif" ? m.src : ""), src: m.src,
               link: `https://${s.inst}/post/${p.id}`, ts: pvTime(p.published), snippet: body.slice(0, 220), body: kind === "text" ? body : ""};
-    });
+    }));
   },
-  async bsky(s) { return pvBskyPosts((await pvFetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(s.actor)}&limit=50&filter=posts_with_media`, "json")).feed); },
-  async "bsky-feed"(s) {
+  async bsky(s, cur) {
+    const d = await pvFetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(s.actor)}&limit=50&filter=posts_with_media${cur ? "&cursor=" + encodeURIComponent(cur) : ""}`, "json");
+    return pvPage(d.cursor || null, pvBskyPosts(d.feed));
+  },
+  async "bsky-feed"(s, cur) {
     let did = s.actor;
     if (!did.startsWith("did:")) did = (await pvFetch(`https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(did)}`, "json")).did;
-    return pvBskyPosts((await pvFetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=${encodeURIComponent(`at://${did}/app.bsky.feed.generator/${s.rkey}`)}&limit=50`, "json")).feed);
+    const d = await pvFetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=${encodeURIComponent(`at://${did}/app.bsky.feed.generator/${s.rkey}`)}&limit=50${cur ? "&cursor=" + encodeURIComponent(cur) : ""}`, "json");
+    return pvPage(d.cursor || null, pvBskyPosts(d.feed));
   },
-  async redgifs(s) {
-    const tok = (await pvFetch("https://api.redgifs.com/v2/auth/temporary", "json")).token;
+  async redgifs(s, cur) {
+    const tok = await pvRedgifsToken(), page = cur || 1;
     const q = s.mode === "users" ? `users/${encodeURIComponent(s.name)}/search?order=new&count=40`
       : s.mode === "niches" ? `niches/${encodeURIComponent(s.name)}/gifs?order=trending&count=40`
       : `gifs/search?search_text=${encodeURIComponent(s.name)}&order=trending&count=40`;
-    const d = await pvFetch("https://api.redgifs.com/v2/" + q, "json", {Authorization: "Bearer " + tok});
-    return (d.gifs || []).map(g => ({title: (g.description || (g.tags || []).slice(0, 4).join(", ") || g.userName || ""), kind: "video",
-      thumb: g.urls?.thumbnail || g.urls?.poster || "", src: g.urls?.sd || g.urls?.hd || "", link: "https://www.redgifs.com/watch/" + g.id, ts: g.createDate || 0, snippet: ""}));
+    const d = await pvFetch("https://api.redgifs.com/v2/" + q + "&page=" + page, "json", {Authorization: "Bearer " + tok});
+    return pvPage(page < (d.pages || 0) ? page + 1 : null, (d.gifs || []).map(pvRedgif));
   },
-  async masto(s) {
-    const acct = await pvFetch(`https://${s.inst}/api/v1/accounts/lookup?acct=${encodeURIComponent(s.user)}`, "json");
-    return pvMastoPosts(await pvFetch(`https://${s.inst}/api/v1/accounts/${acct.id}/statuses?only_media=true&exclude_replies=true&limit=40`, "json"));
+  async masto(s, cur) {
+    s.id = s.id || (await pvFetch(`https://${s.inst}/api/v1/accounts/lookup?acct=${encodeURIComponent(s.user)}`, "json")).id;
+    const list = await pvFetch(`https://${s.inst}/api/v1/accounts/${s.id}/statuses?only_media=true&exclude_replies=true&limit=40${cur ? "&max_id=" + cur : ""}`, "json");
+    return pvPage(list.length ? list[list.length - 1].id : null, pvMastoPosts(list));
   },
-  async "masto-tag"(s) { return pvMastoPosts(await pvFetch(`https://${s.inst}/api/v1/timelines/tag/${encodeURIComponent(s.tag)}?only_media=true&limit=40`, "json")); },
+  async "masto-tag"(s, cur) {
+    const list = await pvFetch(`https://${s.inst}/api/v1/timelines/tag/${encodeURIComponent(s.tag)}?only_media=true&limit=40${cur ? "&max_id=" + cur : ""}`, "json");
+    return pvPage(list.length ? list[list.length - 1].id : null, pvMastoPosts(list));
+  },
   async web(s) {
     const text = await pvFetch(s.url, "text");
-    return /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<(rss|feed|rdf:RDF)\b/i.test(text) ? pvFeedItems(text, s.url) : pvPageItems(text, s.url);
+    return pvPage(null, /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<(rss|feed|rdf:RDF)\b/i.test(text) ? pvFeedItems(text, s.url) : pvPageItems(text, s.url));
   },
 };
+function pvPage(next, items) { return {next, items}; }
+let PV_RG_TOKEN = null;
+async function pvRedgifsToken() { return PV_RG_TOKEN || (PV_RG_TOKEN = (await pvFetch("https://api.redgifs.com/v2/auth/temporary", "json")).token); }
+const pvRedgif = g => ({title: (g.description || (g.tags || []).slice(0, 4).join(", ") || g.userName || ""), kind: "video",
+  thumb: g.urls?.poster || g.urls?.thumbnail || "", src: g.urls?.sd || g.urls?.hd || "", link: "https://www.redgifs.com/watch/" + g.id, ts: g.createDate || 0, snippet: "", w: g.width, h: g.height});
+// Posts that only link to a clip page (common on Lemmy) get the clip itself, so it plays in place.
+async function pvResolve(items) {
+  const rg = items.filter(x => x.kind === "link" && /^https?:\/\/(www\.|v3\.)?redgifs\.com\/(watch|ifr)\/[a-z]+/i.test(x.src)).slice(0, 30);
+  if (rg.length) try {
+    const tok = await pvRedgifsToken(), ids = rg.map(x => x.src.match(/\/(?:watch|ifr)\/([a-z]+)/i)[1].toLowerCase());
+    const d = await pvFetch(`https://api.redgifs.com/v2/gifs?ids=${ids.join(",")}`, "json", {Authorization: "Bearer " + tok});
+    const by = Object.fromEntries((d.gifs || []).map(g => [g.id, g]));
+    rg.forEach((x, i) => { const g = by[ids[i]]; if (g?.urls?.sd) Object.assign(x, {kind: "video", src: g.urls.sd, thumb: x.thumb || g.urls.poster, w: g.width, h: g.height}); });
+  } catch (e) { /* the post still shows, with its link */ }
+  for (const x of items) {  // imgur page links: the direct picture lives at i.imgur.com
+    const m = x.kind === "link" && String(x.src).match(/^https?:\/\/(?:m\.)?imgur\.com\/([a-z0-9]{5,8})$/i);
+    if (m) Object.assign(x, {kind: "image", src: `https://i.imgur.com/${m[1]}.jpg`});
+  }
+  return items;
+}
 function pvBskyPosts(feed) {
   const out = [];
   for (const f of feed || []) {
     const p = f.post; if (!p || f.reason) continue;  // skip reposts: show what the source itself posted
     const e = p.embed?.media || p.embed, rkey = p.uri.split("/").pop(), link = `https://bsky.app/profile/${p.author.handle}/post/${rkey}`, text = p.record?.text || "";
-    if (e?.$type?.startsWith("app.bsky.embed.images")) for (const im of e.images || []) out.push({title: text, kind: "image", thumb: im.thumb, src: im.fullsize, link, ts: pvTime(p.indexedAt), snippet: ""});
+    if (e?.$type?.startsWith("app.bsky.embed.images")) for (const im of e.images || []) out.push({title: text, kind: "image", thumb: im.thumb, src: im.fullsize, link, ts: pvTime(p.indexedAt), snippet: "", w: im.aspectRatio?.width, h: im.aspectRatio?.height});
     else if (e?.$type?.startsWith("app.bsky.embed.video")) out.push({title: text, kind: "video", thumb: e.thumbnail || "", src: e.playlist, link, ts: pvTime(p.indexedAt), snippet: ""});
   }
   return out;
@@ -1072,20 +1100,32 @@ function pvPageItems(html, base) {
   }
   return out;
 }
-async function pvLoad() {
-  const gen = ++PV_GEN, status = {};
-  const lists = await Promise.all(PV.sources.map(async line => {
+let PV_NEXT = {}, PV_LOADING = false;
+async function pvLoad(more) {
+  if (more && (PV_LOADING || !Object.values(PV_NEXT).some(Boolean))) return;
+  const gen = more ? PV_GEN : ++PV_GEN, status = more ? PV_STATUS : {};
+  if (!more) PV_NEXT = {};
+  PV_LOADING = true;
+  const lines = more ? PV.sources.filter(l => PV_NEXT[l]) : PV.sources;
+  const lists = await Promise.all(lines.map(async line => {
     const s = pvDetect(line);
     if (!s) { status[line] = {err: "not a link this can read"}; return []; }
     try {
-      const items = (await PV_FETCH[s.kind](s)).filter(x => x.title || x.thumb || x.src).map(x => ({...x, from: pvName(line)}));
-      status[line] = {n: items.length, kinds: [...new Set(items.map(x => pvGroup(x.kind)))]};
+      const r = await PV_FETCH[s.kind](s, more ? PV_NEXT[line] : null);
+      const items = (await pvResolve(r.items)).filter(x => x.title || x.thumb || x.src).map(x => ({...x, from: pvName(line)}));
+      PV_NEXT[line] = items.length ? r.next : null;
+      const old = more && status[line] && !status[line].err ? status[line] : {n: 0, kinds: []};
+      status[line] = {n: old.n + items.length, kinds: [...new Set([...old.kinds, ...items.map(x => pvGroup(x.kind))])]};
       return items;
-    } catch (e) { status[line] = {err: e.message, blocked: e instanceof PvBlocked}; return []; }
+    } catch (e) { PV_NEXT[line] = null; if (!more) status[line] = {err: e.message, blocked: e instanceof PvBlocked}; return []; }
   }));
+  PV_LOADING = false;
   if (gen !== PV_GEN) return;
-  PV_STATUS = status; PV_ITEMS = roundRobin(lists);  // every source gets a turn, like the rest of Front Page
-  if ($("#view").value === "private") renderPrivate();
+  const fresh = roundRobin(lists);  // every source gets a turn, like the rest of Front Page
+  PV_STATUS = status;
+  if (more) { const seen = new Set(PV_ITEMS.map(x => x.link + x.src)); PV_ITEMS = PV_ITEMS.concat(fresh.filter(x => !seen.has(x.link + x.src))); }
+  else PV_ITEMS = fresh;
+  if ($("#view").value === "private") renderPrivate(more);
 }
 function pvName(line) {
   const s = pvDetect(line); if (!s) return line;
@@ -1163,37 +1203,62 @@ function pvManageHTML() {
     <h4>Turn off</h4><p>Hides this section and forgets your sources in this browser.</p><button class="btn" data-pv="off">Turn off the Private section</button>
   </div>`;
 }
-function pvTileHTML(p, i) {
-  const badge = {gif: "GIF", video: "Clip", link: "Link"}[p.kind];
-  return `<div class="pv-item"><button class="pv-tile" data-pv-open="${i}" aria-label="${esc(p.title || "Open")}">${p.thumb
-    ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'txt',textContent:this.closest('button').getAttribute('aria-label')}))">`
-    : `<span class="txt">${esc(p.title)}</span>`}${badge ? `<span class="badge">${badge}</span>` : ""}</button>
-    <div class="pv-cap">${esc(p.title)}<span class="src">${esc(p.from)}${p.ts ? " · " + ago(p.ts) : ""}</span></div></div>`;
+function pvMediaHTML(p, i) {
+  const ratio = p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}"` : "";
+  const err = "this.closest('.pv-m').classList.add('gone')";
+  if (p.kind === "video") return `<div class="pv-m"${ratio}><video src="${esc(p.src)}" poster="${esc(p.thumb)}" muted loop playsinline controls preload="metadata" onerror="${err}"></video></div>`;
+  if (p.kind === "image" || p.kind === "gif") return `<button class="pv-m" data-pv-open="${i}" aria-label="Open full screen"${ratio}><img src="${esc(p.src || p.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.t!=='1'&&'${esc(p.thumb)}'){this.dataset.t='1';this.src='${esc(p.thumb)}'}else{${err}}"></button>`;
+  if (p.kind === "link" && p.thumb) return `<a class="pv-m" href="${esc(p.src || p.link)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${err}"></a>`;
+  return "";
 }
-function pvStoryHTML(p, i) {
-  return `<article class="pv-story"><button data-pv-open="${i}"><h3 class="hl">${esc(p.title)}</h3>${p.snippet ? `<p class="dek">${esc(p.snippet)}</p>` : ""}
-    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)}</span>` : ""}</div></button></article>`;
+function pvPostHTML(p, i) {
+  const text = p.kind === "text";
+  return `<article class="pv-post ${text ? "is-text" : ""}">
+    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></div>
+    ${p.title ? (text ? `<h3 class="hl"><button data-pv-open="${i}">${esc(p.title)}</button></h3>` : `<p class="pv-t">${esc(p.title)}</p>`) : ""}
+    ${pvMediaHTML(p, i)}
+    ${text ? `${p.snippet ? `<p class="dek">${esc(p.snippet)}</p>` : ""}<button class="btn" data-pv-open="${i}">Read</button>` : ""}
+    ${p.kind === "link" && !p.thumb ? `<a class="btn" href="${esc(p.src || p.link)}" target="_blank" rel="noopener noreferrer">Open link &#8599;</a>` : ""}
+  </article>`;
 }
-function renderPrivate() {
+let PV_OBS = null;
+function pvWatch() {
+  // Clips play while they're on screen and pause when they scroll away; near the end, load more.
+  PV_OBS?.disconnect();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  PV_OBS = new IntersectionObserver(es => es.forEach(e => {
+    const el = e.target;
+    if (el.id === "pvMore") { if (e.isIntersecting) pvLoad(true); return; }
+    if (e.isIntersecting && e.intersectionRatio > 0.6 && !still) el.play().catch(() => {}); else el.pause();
+  }), {threshold: [0, 0.6], rootMargin: "0px 0px 600px 0px"});
+  document.querySelectorAll(".pv-stream video").forEach(v => PV_OBS.observe(v));
+  const m = $("#pvMore"); if (m) PV_OBS.observe(m);
+}
+function renderPrivate(appended) {
   CURRENT = [];
   const none = !PV.sources.length, showManage = PV_MANAGE || none;
   if (!none && PV_ITEMS === null) pvLoad();
   const all = PV_ITEMS || [], groups = ["pictures", "clips", "stories", "links"].filter(g => all.some(x => pvGroup(x.kind) === g));
   if (PV_FILTER !== "all" && !groups.includes(PV_FILTER)) PV_FILTER = "all";
   PV_LIST = all.filter(x => PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER);
-  const media = PV_LIST.map((p, i) => [p, i]).filter(([p]) => p.kind !== "text"), stories = PV_LIST.map((p, i) => [p, i]).filter(([p]) => p.kind === "text");
+  const more = Object.values(PV_NEXT).some(Boolean);
+  const stream = () => PV_LIST.map(pvPostHTML).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : PV_LIST.length ? `<div class="empty">That's everything from your sources for now.</div>` : "");
+  // Loading more only adds to the end, so what you're watching doesn't jump.
+  if (appended && $(".pv-stream")) { const box = $(".pv-stream"), have = box.querySelectorAll(".pv-post").length;
+    $("#pvMore")?.remove(); box.querySelector(":scope > .empty")?.remove();
+    box.insertAdjacentHTML("beforeend", PV_LIST.slice(have).map((p, j) => pvPostHTML(p, have + j)).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : `<div class="empty">That's everything from your sources for now.</div>`));
+    return pvWatch(); }
   const bad = Object.values(PV_STATUS).filter(s => s.err).length;
   const body = none ? "" : PV_ITEMS === null ? `<div class="empty">Loading your sources…</div>` : !PV_LIST.length ? `<div class="empty">Nothing new from your sources${bad ? ". Open Sources to see which ones can't load" : ""}.</div>` :
-    (media.length ? `<div class="pv-grid">${media.map(([p, i]) => pvTileHTML(p, i)).join("")}</div>` : "") +
-    (stories.length ? `${media.length ? `<div class="row-h"><span class="kicker">Stories</span></div>` : ""}<div class="pv-stories">${stories.map(([p, i]) => pvStoryHTML(p, i)).join("")}</div>` : "");
-  $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Only in this browser, never on Today. Pictures stay blurred until you open them.</p></div>
-    <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_SHOWN ? "Blur previews" : "Show previews"}</button><button class="btn" data-pv="reload">Refresh</button>`}
+    `<div class="pv-stream">${stream()}</div>`;
+  $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Everything from the sources you added, in one stream. Never on Today.</p></div>
+    <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_BLUR ? "Unblur" : "Blur"}</button><button class="btn" data-pv="reload">Refresh</button>`}
     <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : `Sources${bad ? ` (${bad} can't load)` : ""}`}</button></div></div>
     ${showManage ? pvManageHTML() : ""}
-    ${groups.length > 1 ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div>` : ""}
-    <div class="${PV_SHOWN ? "pv-shown" : ""}">${body}</div>`;
+    ${groups.length > 1 ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div>` : ""}
+    <div class="${PV_BLUR ? "pv-blur" : ""}">${body}</div>`;
   $("#health").innerHTML = "";
-  renderBoards();
+  renderBoards(); pvWatch();
   const bf = $("#pvBrowseForm"); if (bf) bf.onsubmit = e => { e.preventDefault(); const v = $("#pvBrowseIn").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase(); if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(v)) pvBrowse(v); else toast("Type a server address, like example.social"); };
   const fi = $("#pvFile"); if (fi) fi.onchange = async () => { const f = fi.files[0]; if (f) pvAddLines(await f.text()); };
 }
@@ -1217,7 +1282,7 @@ function pvViewer(i) {
   const media = p.kind === "text" ? `<div class="pv-read" id="pvRead">${p.body ? p.body.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("") : "<p class='empty'>Loading the story…</p>"}</div>`
     : p.kind === "video" ? `<video src="${esc(p.src)}" ${still ? "" : "autoplay"} loop muted playsinline controls poster="${esc(p.thumb)}"></video>`
     : p.kind === "link" ? (p.thumb ? `<img src="${esc(p.thumb)}" alt="" referrerpolicy="no-referrer">` : `<p class="empty">This post links elsewhere.</p>`)
-    : `<img src="${esc(p.src || p.thumb)}" alt="" referrerpolicy="no-referrer">`;
+    : `<img src="${esc(p.src || p.thumb)}" alt="" referrerpolicy="no-referrer" onerror="if('${esc(p.thumb)}'&&this.src!=='${esc(p.thumb)}')this.src='${esc(p.thumb)}'">`;
   document.body.insertAdjacentHTML("beforeend", `<div class="pv-view ${p.kind === "text" ? "text" : ""}" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
     <div class="bar2"><button class="btn" data-pvv="close">&#8592; Back</button><span class="sp"></span>
       <button class="btn" data-pvv="prev" aria-label="Previous" ${i ? "" : "disabled"}>&#8249;</button><button class="btn" data-pvv="next" aria-label="Next" ${i < PV_LIST.length - 1 ? "" : "disabled"}>&#8250;</button></div>
@@ -1240,8 +1305,8 @@ document.addEventListener("click", async e => {
   const a = t.closest("[data-pv]");
   if (a) { const k = a.dataset.pv;
     if (k === "manage") { PV_MANAGE = !PV_MANAGE; renderPrivate(); }
-    else if (k === "blur") { PV_SHOWN = !PV_SHOWN; renderPrivate(); }
-    else if (k === "reload") { PV_ITEMS = null; renderPrivate(); }
+    else if (k === "blur") { PV_BLUR = !PV_BLUR; renderPrivate(); }
+    else if (k === "reload") { PV_ITEMS = null; window.scrollTo(0, 0); renderPrivate(); }
     else if (k === "off") pvSet(false);
     else if (k === "paste") { const bad = pvAddLines($("#pvPaste").value); if (bad.length && $("#pvPaste")) $("#pvPaste").value = bad.join("\n"); }
     else if (k === "export") pvExport();
@@ -1261,9 +1326,9 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopImmediatePropagation(); pvClose(); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") pvViewer(Math.max(0, Math.min(PV_LIST.length - 1, PV_OPEN + (e.key === "ArrowRight" ? 1 : -1))));
 }, true);
-// Leaving the app (or the app switcher's snapshot) never shows the private section.
+// Clips stop when the app goes to the background.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && ($("#view").value === "private" || PV_OPEN >= 0)) { document.querySelectorAll(".pv-view video").forEach(v => v.pause()); document.body.classList.add("pv-veil"); }
+  if (document.hidden) document.querySelectorAll(".pv-view video, .pv-stream video").forEach(v => v.pause());
 });
 document.querySelectorAll(".pv-on").forEach(x => x.hidden = !PV.on);
 
