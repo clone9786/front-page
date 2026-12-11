@@ -24,6 +24,8 @@ It runs two ways from the same code:
 **Check sources without the browser:** `python frontpage.py --fetch-only` prints which sources work.
 
 ## What's in it
+- **Today** (the default): an edition, not a stream. A lead story, four top stories from different sections, then a short front for every section (a picture story plus three headlines), unread first. **Latest** is the plain balanced list. **Sections** groups the 24 boards like a newspaper. On a phone, these live in the bottom bar; the reading view is full screen.
+- Pictures come from the feeds themselves (RSS media tags, Lemmy thumbnails, Bluesky link cards). Light and dark follow your phone or PC setting.
 - **Boards** (like subreddits) defined in `config.json`.
 - **24 boards, about 235 sources**, built from your old subreddits. Each board's `reddit` list in config.json notes which subs it replaces.
 - **Source types:** `lemmy_topic` (finds the biggest Lemmy/PieFed communities for a word, so dead community names fix themselves), `lemmy`, `rss`, `news` (Google News search), `bsky_search` (Bluesky posts that share links, with their replies as comments), `hn_search`, `hn_front`.
