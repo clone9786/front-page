@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111317">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,128 +14,236 @@
 <link rel="icon" href="/icon.png">
 <title>Front Page</title>
 <style>
-  :root { --bg:#111317; --panel:#1a1d23; --line:#2a2e36; --text:#e6e6e6; --dim:#9aa0aa; --faint:#6b717b; --accent:#ff6b35; --up:#ff6b35; --down:#6b8cff; --link:#8ab4ff; }
+  /* Front Page: an editorial reader, not a forum clone. Paper-and-ink in light mode, ink-and-lamp in dark. */
+  :root { color-scheme: light dark;
+    --bg:#f7f4ee; --panel:#fffdf9; --sunk:#efebe3; --line:#e2dcd0; --text:#1c1a17; --dim:#5f5a52; --faint:#8f887c;
+    --accent:#c2410c; --accent-soft:#fbe7dc; --up:#c2410c; --down:#4b63c9; --link:#1d4ed8;
+    --serif:"Iowan Old Style","Charter","Source Serif Pro","Georgia",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --r:12px; --shadow:0 1px 2px #0000000d, 0 4px 14px #0000000a; }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg:#121212; --panel:#1b1b1b; --sunk:#242424; --line:#2c2c2c; --text:#ece9e4; --dim:#aaa49b; --faint:#7d776f;
+    --accent:#fb923c; --accent-soft:#3a2416; --up:#fb923c; --down:#8ea2ff; --link:#93b4ff; --shadow:none; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 var(--sans); }
+  body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
   a { color:var(--link); text-decoration:none; } a:hover { text-decoration:underline; }
-  button { font:inherit; }
-  header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 14px 6px; padding-top:max(8px, env(safe-area-inset-top)); }
-  .row1 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  header h1 { font-size:18px; margin:0 6px 0 0; color:var(--accent); white-space:nowrap; }
-  header h1 small { font-size:11px; color:var(--faint); font-weight:400; }
-  #q { flex:1; min-width:140px; max-width:360px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:16px; padding:6px 12px; font-size:14px; }
-  .ctrls { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-left:auto; }
-  select, .btn { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 9px; font-size:13px; cursor:pointer; }
-  #status { color:var(--faint); font-size:12px; white-space:nowrap; }
-  .tabs { display:flex; gap:6px; overflow-x:auto; padding:8px 0 2px; scrollbar-width:none; }
+  button { font:inherit; color:inherit; }
+  .btn { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:6px 13px; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .btn:hover { border-color:var(--faint); }
+  select { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:6px 10px; font-size:14px; }
+
+  /* masthead */
+  header.top { position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }
+  .bar { display:flex; align-items:center; gap:14px; max-width:1240px; margin:0 auto; padding:10px 20px 6px; }
+  .brand { font:700 26px/1 var(--serif); letter-spacing:-.02em; color:var(--text); cursor:pointer; white-space:nowrap; }
+  .brand b { color:var(--accent); }
+  .dateline { color:var(--faint); font-size:13px; white-space:nowrap; }
+  .seg { display:flex; gap:2px; background:var(--sunk); border-radius:999px; padding:3px; margin-left:8px; }
+  .seg button { border:none; background:none; padding:5px 13px; border-radius:999px; font-size:14px; color:var(--dim); cursor:pointer; }
+  .seg button.on { background:var(--panel); color:var(--text); box-shadow:var(--shadow); font-weight:600; }
+  .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  #q { width:200px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
+  .sections { display:flex; align-items:center; gap:10px; max-width:1240px; margin:0 auto; padding:0 20px; }
+  #allSections { flex:none; border:none; background:none; font-weight:600; font-size:14px; cursor:pointer; padding:8px 0; color:var(--text); }
+  .tabs { display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(90deg,#000 92%,transparent); }
   .tabs::-webkit-scrollbar { display:none; }
-  .tab { flex:none; background:none; border:1px solid var(--line); color:var(--dim); border-radius:14px; padding:4px 11px; cursor:pointer; font-size:13px; white-space:nowrap; }
-  .tab.on { color:var(--text); border-color:var(--accent); background:#2a1d17; }
-  .tab .n { color:var(--faint); font-size:11px; margin-left:4px; }
-  main { display:grid; grid-template-columns:minmax(0, 1fr); max-width:1400px; margin:0 auto; }
-  main.split { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); }
-  #list { padding:6px 10px 40px; }
-  .story { display:flex; gap:8px; padding:9px 6px; border-bottom:1px solid var(--line); border-radius:6px; }
-  .story:hover { background:#16191e; } .story.sel { background:#1f2229; }
-  .story.read .title { color:var(--faint); font-weight:500; }
-  .vote { display:flex; flex-direction:column; align-items:center; width:26px; flex:none; }
-  .vote button { background:none; border:none; color:var(--faint); cursor:pointer; font-size:15px; line-height:1; padding:3px; }
-  .vote .u.on { color:var(--up); } .vote .d.on { color:var(--down); }
-  .body { min-width:0; flex:1; }
-  .title { font-weight:600; cursor:pointer; overflow-wrap:anywhere; } .title .dom { color:var(--faint); font-weight:400; font-size:12px; margin-left:6px; }
-  .meta { color:var(--dim); font-size:12px; margin-top:3px; display:flex; gap:9px; flex-wrap:wrap; align-items:center; }
-  .meta button { background:none; border:none; color:var(--dim); cursor:pointer; padding:0; font-size:12px; }
-  .meta button:hover { color:var(--text); }
-  .badge { border:1px solid var(--line); border-radius:4px; padding:0 5px; }
-  .k-hn { color:#ff9a5a; } .k-lemmy { color:#7ee0a3; } .k-rss { color:#c9a2ff; } .k-bsky { color:#5fb4ff; }
-  .thumbline { color:var(--dim); font-size:13px; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .digest-h { margin:22px 6px 4px; font-size:13px; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; display:flex; justify-content:space-between; }
-  .digest-h button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:12px; }
-  #detail { border-left:1px solid var(--line); padding:0 18px 80px; height:calc(100vh - 92px); overflow:auto; position:sticky; top:92px; display:none; }
-  main.split #detail { display:block; }
-  .dtop { display:flex; gap:8px; align-items:center; padding:12px 0 8px; }
+  .tab { flex:none; background:none; border:none; border-bottom:2px solid transparent; color:var(--dim); padding:8px 0 7px; cursor:pointer; font-size:14px; white-space:nowrap; }
+  .tab.on { color:var(--text); border-bottom-color:var(--accent); font-weight:600; }
+  .tab .n { color:var(--faint); font-size:11px; margin-left:3px; font-variant-numeric:tabular-nums; }
+
+  /* layout */
+  main { max-width:1240px; margin:0 auto; padding:0 20px; display:grid; grid-template-columns:minmax(0,1fr); gap:28px; }
+  main.split { grid-template-columns:minmax(0,5fr) minmax(0,6fr); }
+  #list { padding:18px 0 40px; min-width:0; }
+  .kicker { font:600 12px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .meta { color:var(--faint); font-size:13px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  .meta .src { color:var(--dim); font-weight:600; }
+  .meta .dot::before { content:"·"; margin-right:6px; }
+  .story { cursor:pointer; position:relative; }
+  .story.read .hl { color:var(--faint); }
+  .story.sel .hl { color:var(--accent); }
+  .hl { font-family:var(--serif); font-weight:700; letter-spacing:-.01em; color:var(--text); margin:0; overflow-wrap:anywhere; }
+  .story:hover .hl { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
+  .dek { color:var(--dim); margin:6px 0 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .ph { background:var(--sunk); border-radius:var(--r); overflow:hidden; }
+  .ph img { display:block; width:100%; height:100%; object-fit:cover; }
+
+  /* today: lead + top grid + section fronts */
+  .lead { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:center; padding-bottom:24px; border-bottom:1px solid var(--line); }
+  .lead.noimg { grid-template-columns:1fr; }
+  .lead .ph { aspect-ratio:16/10; }
+  .lead .hl { font-size:34px; line-height:1.12; }
+  .lead .dek { font-size:17px; -webkit-line-clamp:4; }
+  .topgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px; padding:22px 0 26px; border-bottom:1px solid var(--line); }
+  .card .ph { aspect-ratio:3/2; margin-bottom:10px; }
+  .card .hl { font-size:18px; line-height:1.25; }
+  .fronts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px 28px; padding-top:22px; }
+  .front { border-top:3px solid var(--text); padding-top:10px; min-width:0; }
+  .front-h { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .front-h button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:13px; padding:0; }
+  .front-h .name { font:700 19px/1.2 var(--serif); cursor:pointer; }
+  .front .card .hl { font-size:19px; }
+  .front .mini { padding:10px 0; border-top:1px solid var(--line); }
+  .mini .hl { font-size:16px; line-height:1.3; font-weight:600; }
+  .split .lead, .split .lead.noimg { grid-template-columns:1fr; }
+  .split .topgrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .split .fronts { grid-template-columns:minmax(0,1fr); }
+
+  /* latest: a calm list */
+  .row { display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .row .txt { flex:1; min-width:0; }
+  .row .hl { font-size:18px; line-height:1.3; }
+  .row .dek { font-size:14px; -webkit-line-clamp:2; }
+  .row .ph { flex:none; width:112px; height:84px; border-radius:10px; }
+  .acts { display:flex; gap:2px; margin-left:auto; }
+  .acts button { background:none; border:none; color:var(--faint); cursor:pointer; padding:2px 6px; border-radius:6px; font-size:13px; }
+  .acts button:hover { background:var(--sunk); color:var(--text); }
+  .acts .on { color:var(--up); } .acts .d.on { color:var(--down); }
+  .row-h { display:flex; justify-content:space-between; align-items:center; margin:26px 0 4px; }
+  .empty { color:var(--dim); padding:18px 0; }
+  .intro { color:var(--dim); font-size:14px; margin:0 0 10px; }
+
+  /* reading pane */
+  #detail { display:none; min-width:0; }
+  main.split #detail { display:block; position:sticky; top:96px; height:calc(100vh - 96px); overflow:auto; padding:20px 4px 90px 24px; border-left:1px solid var(--line); }
+  .dtop { display:flex; gap:8px; align-items:center; padding-bottom:12px; }
   .dtop .sp { flex:1; }
-  #detail h2 { margin:0 0 4px; font-size:19px; overflow-wrap:anywhere; }
-  .dtabs { display:flex; gap:6px; margin:12px 0; overflow-x:auto; scrollbar-width:none; }
-  .storybody { white-space:pre-wrap; color:#cfd3da; background:var(--panel); padding:10px; border-radius:6px; margin-top:8px; max-height:260px; overflow:auto; overflow-wrap:anywhere; }
-  .related { margin-top:8px; font-size:13px; color:var(--dim); }
-  .related li { margin:3px 0; }
-  .thread-h { margin:18px 0 6px; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
-  .c { border-left:2px solid var(--line); padding:4px 0 4px 10px; margin:6px 0; }
-  .c.top { border-left-color:#3a3f49; }
-  .c .who { font-size:12px; color:var(--dim); } .c .who b { color:#c8ccd4; font-weight:600; }
-  .c .txt { white-space:pre-wrap; overflow-wrap:anywhere; margin:2px 0 4px; }
-  .c .txt.clamp { max-height:11.5em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); }
-  .c .more { background:none; border:none; color:var(--link); cursor:pointer; font-size:12px; padding:0; }
-  .c .tog { background:none; border:none; color:var(--dim); cursor:pointer; font-size:12px; padding:0 4px 0 0; }
+  .reader { max-width:700px; }
+  .reader .hero { aspect-ratio:16/9; margin:6px 0 16px; }
+  .reader h2 { font:700 30px/1.15 var(--serif); letter-spacing:-.015em; margin:8px 0 6px; overflow-wrap:anywhere; }
+  .reader h2 a { color:inherit; }
+  .storybody { white-space:pre-wrap; font:17px/1.6 var(--serif); color:var(--text); margin:14px 0 4px; max-height:340px; overflow:auto; overflow-wrap:anywhere; }
+  .related { margin-top:12px; font-size:14px; color:var(--dim); } .related li { margin:4px 0; }
+  .dtabs { display:flex; gap:2px; background:var(--sunk); border-radius:999px; padding:3px; margin:20px 0 14px; overflow-x:auto; scrollbar-width:none; }
+  .dtabs .tab { padding:6px 12px; border:none; border-radius:999px; }
+  .dtabs .tab.on { background:var(--panel); box-shadow:var(--shadow); }
+  .csort { font-size:13px; color:var(--faint); } .csort button { background:none; border:none; color:var(--dim); cursor:pointer; padding:0 4px; } .csort .on { color:var(--text); font-weight:600; }
+  .thread-h { margin:22px 0 8px; font-size:12px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; }
+  .c { margin:12px 0 0; }
+  .c .kids { margin-left:13px; padding-left:14px; border-left:2px solid var(--line); }
+  .c .who { font-size:13px; color:var(--faint); display:flex; align-items:center; gap:7px; }
+  .c .who b { color:var(--dim); font-weight:600; }
+  .av { width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; flex:none; }
+  .c .txt { white-space:pre-wrap; overflow-wrap:anywhere; margin:4px 0 2px 29px; font-size:15.5px; line-height:1.55; }
+  .c .kids .txt { margin-left:29px; }
+  .c .txt.clamp { max-height:12em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); }
+  .c .more { background:none; border:none; color:var(--link); cursor:pointer; font-size:13px; padding:0 0 0 29px; }
+  .c .tog { background:none; border:none; color:var(--faint); cursor:pointer; font-size:12px; padding:0; margin-left:auto; }
   .c.collapsed > .txt, .c.collapsed > .kids, .c.collapsed > .more { display:none; }
-  .new-acct { color:#e0b84f; font-size:11px; border:1px solid #6a5520; border-radius:3px; padding:0 4px; margin-left:4px; }
-  .ai { background:#18202b; border:1px solid #2f4a6e; border-radius:8px; padding:12px; white-space:pre-wrap; }
-  .ai .label { font-size:12px; color:#8fb3e6; text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
-  .empty { color:var(--dim); padding:14px 6px; }
-  .err { color:#e07b7b; font-size:12px; }
-  .card { background:var(--panel); border-radius:6px; padding:9px 11px; margin:8px 0; }
-  .card .txt { white-space:pre-wrap; margin-top:4px; overflow-wrap:anywhere; }
-  #health { font-size:12px; color:var(--dim); padding:10px 12px 40px; } #health table { border-collapse:collapse; } #health td { padding:2px 10px 2px 0; vertical-align:top; }
-  #nextThread { position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:20; display:none; border-radius:20px; padding:9px 14px; background:var(--accent); color:#111; border:none; font-weight:600; box-shadow:0 3px 12px #0008; cursor:pointer; }
-  .modal { position:fixed; inset:0; background:#000a; z-index:30; display:flex; align-items:center; justify-content:center; padding:16px; }
-  .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; max-width:560px; width:100%; max-height:90vh; overflow:auto; }
-  .modal code { background:var(--bg); padding:6px 8px; border-radius:5px; display:block; margin:6px 0; overflow-wrap:anywhere; user-select:all; }
-  .banner { padding:9px 16px; font-size:13px; }
-  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:40; background:#2a2e36; color:var(--text); border:1px solid #3a3f49; border-radius:20px; padding:8px 14px; font-size:14px; box-shadow:0 3px 12px #0008; display:none; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
-  #toast button { background:none; border:none; color:var(--accent); font-weight:600; cursor:pointer; margin-left:10px; font-size:14px; }
-  .prefs td { padding:3px 8px 3px 0; } .prefs .bar { display:inline-block; height:8px; border-radius:4px; vertical-align:middle; }
+  .new-acct { color:#a16207; font-size:11px; border:1px solid #e9c46a; border-radius:4px; padding:0 4px; }
+  .ai { background:var(--accent-soft); border-radius:var(--r); padding:14px 16px; white-space:pre-wrap; line-height:1.6; }
+  .ai .label { font-size:12px; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; font-weight:600; }
+  .err { color:#b42318; font-size:13px; }
+  .card2 { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; margin:10px 0; }
+  .card2 .txt { white-space:pre-wrap; margin-top:4px; overflow-wrap:anywhere; }
+  #health { font-size:13px; color:var(--faint); padding:0 0 40px; } #health table { border-collapse:collapse; } #health td { padding:2px 10px 2px 0; vertical-align:top; }
+  #nextThread { position:fixed; right:18px; bottom:calc(80px + env(safe-area-inset-bottom)); z-index:20; display:none; border-radius:999px; padding:10px 16px; background:var(--text); color:var(--bg); border:none; font-weight:600; box-shadow:0 3px 12px #0004; cursor:pointer; }
+  .modal { position:fixed; inset:0; background:#0008; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; max-width:600px; width:100%; max-height:88vh; overflow:auto; }
+  .modal code { background:var(--sunk); padding:6px 8px; border-radius:6px; display:block; margin:6px 0; overflow-wrap:anywhere; user-select:all; }
+  .modal input, .modal textarea { background:var(--bg) !important; color:var(--text) !important; }
+  .banner { padding:9px 16px; font-size:13px; background:#7f1d1d; color:#fff; }
+  .kbd { color:var(--faint); font-size:12px; }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(80px + env(safe-area-inset-bottom)); z-index:70; background:var(--text); color:var(--bg); border-radius:999px; padding:9px 16px; font-size:14px; box-shadow:0 4px 16px #0005; display:none; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
+  #toast button { background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; margin-left:10px; }
+  .prefs td { padding:4px 8px 4px 0; } .prefs .bar { display:inline-block; height:8px; border-radius:4px; vertical-align:middle; }
   .prefs .x { background:none; border:none; color:var(--dim); cursor:pointer; }
-  .kbd { color:var(--faint); font-size:11px; }
+
+  /* sections sheet + bottom nav */
+  #sheet { position:fixed; inset:0; z-index:50; background:#0007; display:none; }
+  #sheet.open { display:block; }
+  #sheet .pane { position:absolute; left:0; right:0; bottom:0; max-height:84vh; overflow:auto; background:var(--panel); border-radius:18px 18px 0 0; padding:16px 20px calc(24px + env(safe-area-inset-bottom)); }
+  @media (min-width: 901px) { #sheet .pane { left:50%; right:auto; transform:translateX(-50%); bottom:auto; top:80px; width:min(860px, 92vw); border-radius:16px; } }
+  .grip { width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 12px; }
+  .groups { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px 24px; }
+  .group h4 { margin:6px 0 4px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  .group button { display:flex; justify-content:space-between; width:100%; background:none; border:none; padding:9px 0; border-bottom:1px solid var(--line); font:600 17px/1.2 var(--serif); cursor:pointer; text-align:left; }
+  .group button .n { font:500 12px var(--sans); color:var(--faint); }
+  .group button.on { color:var(--accent); }
+  .sheet-acts { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:6px; }
+  .sheet-acts button { padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg); font-size:15px; cursor:pointer; text-align:left; }
+  nav.bottom { display:none; }
+  #searchBtn { display:none; }
+  @media (min-width: 901px) { .m-only { display:none; } }
+
   @media (max-width: 900px) {
-    header { padding:6px 10px 4px; padding-top:max(6px, env(safe-area-inset-top)); }
-    header h1 small, .kbd, #status, #markRead, #settings { display:none; }
-    #q { order:3; max-width:none; flex-basis:100%; }
-    main.split { grid-template-columns:1fr; }
-    #detail { position:fixed; inset:0; z-index:15; height:auto; border:none; background:var(--bg); padding:0 14px 90px; padding-top:env(safe-area-inset-top); }
-    .dtop { position:sticky; top:0; background:var(--bg); z-index:2; border-bottom:1px solid var(--line); margin-bottom:10px; }
-    #list { padding:4px 6px 40px; }
-    .story { padding:10px 4px; }
-    .title { font-size:16px; }
-    .meta { gap:12px; }
-    .meta .optional, .meta [data-act=save], .meta [data-act=hide] { display:none; }
-    .c { padding-left:8px; }
-    .c .c .c .c { padding-left:4px; }
+    body { font-size:16px; }
+    .bar { padding:8px 16px 4px; gap:10px; }
+    .brand { font-size:24px; }
+    .seg, #markRead, #phone, #settings, #refresh, #mutes, #sort.hide-m { display:none; }
+    .tools { gap:6px; }
+    .dateline { display:none; }
+    #searchBtn { display:inline-block; padding:4px 11px; font-size:17px; }
+    #q { display:none; }
+    header.top.searching #q { display:block; position:absolute; left:16px; right:16px; top:calc(8px + env(safe-area-inset-top)); width:auto; z-index:3; font-size:16px; padding:9px 14px; }
+    .sections { padding:0 16px; }
+    main { padding:0 16px; display:block; }
+    .lead, .lead.noimg { grid-template-columns:1fr; gap:12px; padding-bottom:18px; }
+    .lead .hl { font-size:27px; }
+    .lead .ph { margin:0 -16px; border-radius:0; }
+    .topgrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 14px; }
+    .card .hl { font-size:16px; }
+    .fronts { grid-template-columns:1fr; gap:26px; }
+    .row .ph { width:84px; height:84px; }
+    .row .hl { font-size:17px; }
+    .acts { display:none; }
+    #detail { position:fixed; inset:0; z-index:40; background:var(--bg); overflow:auto; padding:0 18px 110px; padding-top:env(safe-area-inset-top); }
+    main.split #detail { display:block; position:fixed; height:auto; top:0; border:none; padding:0 18px 110px; padding-top:env(safe-area-inset-top); }
+    .dtop { position:sticky; top:0; background:var(--bg); z-index:2; border-bottom:1px solid var(--line); margin:0 -18px 8px; padding:10px 18px; }
+    .reader h2 { font-size:25px; }
+    .reader .hero { margin:0 -18px 14px; border-radius:0; }
+    nav.bottom { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:30; background:color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+    nav.bottom button { flex:1; background:none; border:none; padding:8px 0 7px; font-size:11px; color:var(--faint); display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; }
+    nav.bottom button .i { font-size:19px; line-height:1; }
+    nav.bottom button.on { color:var(--accent); }
+    main.split ~ nav.bottom { display:none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="row1">
-    <h1>Front Page <small id="ver"></small></h1>
-    <input id="q" type="search" placeholder="Search every board..." autocomplete="off">
-    <div class="ctrls">
-      <select id="view" title="What to show">
-        <option value="feed">Feed</option><option value="unread">Unread</option><option value="digest">Digest</option>
-        <option value="saved">Saved</option><option value="hidden">Hidden</option>
-      </select>
-      <select id="sort" title="Order">
-        <option value="hot">Balanced</option><option value="new">New</option>
+<header class="top">
+  <div class="bar">
+    <span class="brand" data-b="Front page">Front<b>.</b>Page</span>
+    <span class="dateline" id="status"></span>
+    <nav class="seg" id="seg">
+      <button data-view="today">Today</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button>
+    </nav>
+    <div class="tools">
+      <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <input id="q" type="search" placeholder="Search every board" autocomplete="off">
+      <select id="sort" title="Order" class="hide-m">
+        <option value="hot">Balanced</option><option value="new">Newest</option>
         <option value="top">Top today</option><option value="topw">Top week</option><option value="discussed">Most discussed</option>
       </select>
       <button class="btn" id="markRead" title="Mark everything in this list as read">Mark read</button>
+      <button class="btn" id="mutes" title="Sources you boosted or hid, muted words, where your subreddits went">Tune</button>
       <button class="btn" id="phone">Phone</button>
-      <button class="btn" id="mutes" title="Sources you boosted or hid, and muted words">Tune</button>
       <button class="btn" id="settings">Settings</button>
-      <button class="btn" id="refresh">Refresh</button>
-      <span id="status"></span>
+      <button class="btn" id="refresh" title="Refresh">&#8635;</button>
     </div>
   </div>
-  <div class="tabs" id="boards"></div>
+  <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
+  <select id="view" hidden>
+    <option value="today">Today</option><option value="feed">Latest</option><option value="unread">Unread</option>
+    <option value="saved">Saved</option><option value="hidden">Hidden</option>
+  </select>
 </header>
 <main id="main">
   <section><div id="list"></div><div id="health"></div></section>
   <aside id="detail"></aside>
 </main>
+<nav class="bottom" id="bottomnav">
+  <button data-view="today"><span class="i">&#9783;</span>Today</button>
+  <button data-view="feed"><span class="i">&#8801;</span>Latest</button>
+  <button data-nav="sections"><span class="i">&#9638;</span>Sections</button>
+  <button data-view="saved"><span class="i">&#9734;</span>Saved</button>
+  <button data-nav="more"><span class="i">&#8943;</span>More</button>
+</nav>
+<div id="sheet"></div>
 <button id="nextThread">Next thread &#8595;</button>
 <div id="toast"></div>
 <script>
-const VERSION = "0.8";
+const VERSION = "0.9";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const linkify = s => esc(s).replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -144,8 +253,8 @@ const isMobile = () => matchMedia("(max-width: 900px)").matches;
 let DATA = {stories:[], boards:[], health:[]};
 let STATE = {votes:{}, saved:{}, hidden:{}, seen:{}, weights:{}, mutedWords:[], mutedSources:[], mutedAuthors:[]};
 let board = localStorage.fpBoard || "Front page", selected = null, CURRENT = [];
-$("#ver").textContent = "v" + VERSION;
-$("#view").value = localStorage.fpView || "feed";
+$("#view").value = ({digest: "today"})[localStorage.fpView] || localStorage.fpView || "today";
+if (!$("#view").value) $("#view").value = "today";
 $("#sort").value = localStorage.fpSort || "hot";
 
 async function api(path, opts) { if (window.FP_SHIM) return window.FP_SHIM(path, opts); const r = await fetch(path, opts); return r.json(); }
@@ -220,63 +329,133 @@ function visible() {
 }
 
 /* ---------------- rendering ---------------- */
+// Boards grouped like a newspaper's sections, for the Sections sheet. Unknown boards land in "More".
+const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]],
+  ["Pittsburgh & sports", ["Pittsburgh", "Steelers & Football", "Pirates, Pens & More", "Outdoors & Fishing"]],
+  ["Science & tech", ["Space & Nuclear", "AI & LLMs", "Tech & Hacking"]], ["Money & ideas", ["Markets & Money", "Books & History", "Curious & World"]],
+  ["Play", ["Gaming", "Game Franchises", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
+const COLORS = ["#c2410c", "#0f766e", "#7c3aed", "#b45309", "#be123c", "#1d4ed8", "#4d7c0f", "#a21caf"];
+const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+function unreadCounts() {
+  const u = {}; DATA.stories.forEach(s => { if (!STATE.seen[s.key] && !STATE.hidden[s.key]) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
+}
 function renderBoards() {
-  const unread = {};
-  DATA.stories.forEach(s => { if (!STATE.seen[s.key] && !STATE.hidden[s.key]) s.boards.forEach(b => unread[b] = (unread[b] || 0) + 1); });
+  const unread = unreadCounts();
   $("#boards").innerHTML = ["Front page", ...DATA.boards].map(b =>
-    `<button class="tab ${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`).join("");
+    `<button class="tab ${b === board ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`).join("");
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
+  const v = $("#view").value;
+  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
+  $("#sort").style.display = v === "today" ? "none" : "";
+}
+function openSheet(kind) {
+  const unread = unreadCounts(), known = new Set(GROUPS.flatMap(g => g[1]));
+  const groups = GROUPS.map(([n, bs]) => [n, bs.filter(b => DATA.boards.includes(b))]).filter(g => g[1].length);
+  const rest = DATA.boards.filter(b => !known.has(b)); if (rest.length) groups.push(["More", rest]);
+  const btn = b => `<button class="${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
+  const body = kind === "more"
+    ? `<div class="sheet-acts">${[["unread", "Unread"], ["hidden", "Hidden"]].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
+        <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
+        <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
+        <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
+    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}</div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
+  $("#sheet").innerHTML = `<div class="pane"><div class="grip"></div>${body}</div>`;
+  $("#sheet").classList.add("open");
+}
+function closeSheet() { $("#sheet").classList.remove("open"); }
+function img(s, cls) {
+  return s.image ? `<div class="ph ${cls || ""}" data-act="open"><img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : "";
+}
+function metaHTML(s, showBoard) { return `<div class="meta">${metaInner(s, showBoard)}</div>`; }
+function metaInner(s, showBoard) {
+  const others = [...new Set([...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)])].filter(x => x !== s.source);
+  return `${showBoard ? `<span class="kicker">${esc(s.boards[0])}</span>` : ""}<span class="src ${showBoard ? "dot" : ""}">${esc(s.source)}</span>
+    <span class="dot">${ago(s.ts)}</span>${s.comments ? `<span class="dot">${s.comments} comment${s.comments === 1 ? "" : "s"}</span>` : ""}${others.length ? `<span class="dot">+${others.length} source${others.length > 1 ? "s" : ""}</span>` : ""}`;
+}
+function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""}`; }
+function leadHTML(s) {
+  return `<article class="${cls(s)} lead ${s.image ? "" : "noimg"}" data-k="${esc(s.key)}" data-act="open">${img(s)}
+    <div><span class="kicker">${esc(s.boards[0])}</span><h2 class="hl" style="margin-top:8px">${esc(s.title)}</h2>
+    ${s.body && s.source_kind !== "rss" || (s.body || "").length > 60 ? `<p class="dek">${esc(s.body.slice(0, 320))}</p>` : ""}${metaHTML(s, false)}</div></article>`;
+}
+function cardHTML(s, showBoard) {
+  return `<article class="${cls(s)} card" data-k="${esc(s.key)}" data-act="open">${img(s)}${showBoard ? `<span class="kicker">${esc(s.boards[0])}</span>` : ""}<h3 class="hl"${showBoard ? ' style="margin-top:5px"' : ""}>${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
+}
+function miniHTML(s) {
+  return `<article class="${cls(s)} mini" data-k="${esc(s.key)}" data-act="open"><h3 class="hl">${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
 }
 function storyHTML(s) {
-  const v = STATE.votes[s.key] || 0, read = !!STATE.seen[s.key];
-  const others = [...new Set([...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)])].filter(x => x !== s.source);
-  const also = others.length ? `<span class="optional">also: ${others.slice(0, 4).map(esc).join(", ")}${others.length > 4 ? " +" + (others.length - 4) : ""}</span>` : "";
-  return `<div class="story ${selected === s.key ? "sel" : ""} ${read ? "read" : ""}" data-k="${esc(s.key)}">
-    <div class="vote"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More like this">&#9650;</button>
-      <button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Less like this (hides it)">&#9660;</button></div>
-    <div class="body">
-      <div class="title" data-act="open">${esc(s.title)}<span class="dom">${esc(s.domain)}</span></div>
-      ${!read && s.body && s.source_kind !== "rss" ? `<div class="thumbline">${esc(s.body.slice(0, 220))}</div>` : ""}
-      <div class="meta">
-        ${board === "Front page" || $("#q").value ? `<span class="badge">${esc(s.boards[0])}</span>` : ""}
-        <span class="badge k-${s.source_kind}">${esc(s.source)}</span>
-        <span>${ago(s.ts)}</span>
-        <button data-act="open">${s.comments} comments${s.related?.length ? ` &middot; ${s.related.length + 1} sources` : ""}</button>
-        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-act="link">link</a>` : ""}
-        <button data-act="save">${STATE.saved[s.key] ? "unsave" : "save"}</button>
-        <button data-act="hide">${STATE.hidden[s.key] ? "unhide" : "hide"}</button>
-        ${also}
-      </div>
-    </div></div>`;
+  const v = STATE.votes[s.key] || 0, showBoard = board === "Front page" || !!$("#q").value;
+  return `<article class="${cls(s)} row" data-k="${esc(s.key)}">
+    <div class="txt" data-act="open"><h3 class="hl">${esc(s.title)}</h3>
+      ${!STATE.seen[s.key] && s.body && s.source_kind !== "rss" ? `<p class="dek">${esc(s.body.slice(0, 220))}</p>` : ""}
+      <div class="meta" style="flex-wrap:nowrap">${metaInner(s, showBoard)}
+        <span class="acts"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More from this source">&#9650;</button><button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Hide, and less from this source">&#9660;</button>
+        <button data-act="save" title="Save">${STATE.saved[s.key] ? "&#9733;" : "&#9734;"}</button>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-act="link" title="Open the link" style="padding:2px 6px">&#8599;</a>` : ""}</span></div></div>
+    ${img(s)}</article>`;
+}
+function todayHTML() {
+  // An edition, not a stream: a lead, a row of top stories, then a short front for every section.
+  const now = Date.now()/1000, used = new Set();
+  const ok = s => !STATE.hidden[s.key] && !isMuted(s) && STATE.votes[s.key] !== -1 && now - s.ts < 36 * 3600;
+  const fresh = list => { const u = list.filter(s => !STATE.seen[s.key]); return u.concat(list.filter(s => STATE.seen[s.key])); };
+  const take = (list, n, wantImg) => {
+    const out = [];
+    if (wantImg) for (const s of list) { if (out.length >= n) break; if (s.image && !used.has(s.key)) { out.push(s); used.add(s.key); } }
+    for (const s of list) { if (out.length >= n) break; if (!used.has(s.key)) { out.push(s); used.add(s.key); } }
+    return out;
+  };
+  CURRENT = [];
+  if (board !== "Front page") {
+    const pool = fresh(rank(DATA.stories.filter(s => s.boards.includes(board) && ok(s)), "hot", false));
+    const lead = take(pool.slice(0, 6), 1, true), top = take(pool.slice(0, 16), 4, true), rest = take(pool, 40, false);
+    CURRENT.push(...lead, ...top, ...rest);
+    if (!CURRENT.length) return `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
+    return (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
+      `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
+  }
+  const pool = fresh(rank(DATA.stories.filter(ok), "hot", true));
+  const lead = take(pool.slice(0, 10), 1, true);
+  const topPool = []; const seenB = new Set(lead.map(s => s.boards[0]));
+  for (const s of pool.slice(0, 60)) if (s.image && !used.has(s.key) && !seenB.has(s.boards[0])) { topPool.push(s); seenB.add(s.boards[0]); }
+  const top = take(topPool.concat(pool.slice(0, 30)), 4, true);
+  CURRENT.push(...lead, ...top);
+  const order = DATA.boards.slice().sort((a, b) => boardOrder(a) - boardOrder(b));
+  const fronts = order.map(b => {
+    const bp = fresh(rank(DATA.stories.filter(s => s.boards[0] === b && ok(s)), "hot", false));
+    const feat = take(bp.slice(0, 6), 1, true), more = take(bp, 3, false);
+    if (!feat.length) return "";
+    CURRENT.push(...feat, ...more);
+    const unread = bp.filter(s => !STATE.seen[s.key]).length;
+    return `<section class="front"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
+      ${cardHTML(feat[0], false)}${more.map(miniHTML).join("")}</section>`;
+  }).join("");
+  if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${fronts}</div>`;
 }
 function renderList() {
   let html;
-  if ($("#view").value === "digest" && !$("#q").value.trim()) {
-    // Digest: the best few unread stories from the last day, for every board
-    const now = Date.now()/1000, bs = board === "Front page" ? DATA.boards : [board];
-    CURRENT = [];
-    html = `<div class="empty">Today's digest: the top unread stories from the last 24 hours on ${board === "Front page" ? "every board" : esc(board)}.</div>` +
-      bs.map(b => {
-        const pool = DATA.stories.filter(s => s.boards.includes(b) && now - s.ts < 86400 && !STATE.seen[s.key] && !STATE.hidden[s.key] && !isMuted(s));
-        const top = rank(pool, "hot", false).slice(0, board === "Front page" ? 3 : 12);
-        CURRENT.push(...top);
-        return top.length ? `<div class="digest-h"><span>${esc(b)}</span><button data-b="${esc(b)}" data-see="1">see all &rsaquo;</button></div>` + top.map(storyHTML).join("") : "";
-      }).join("");
-  } else {
+  const view = $("#view").value, q = $("#q").value.trim();
+  if (view === "today" && !q) html = todayHTML();
+  else {
     CURRENT = visible().slice(0, 200);
-    html = CURRENT.length ? CURRENT.map(storyHTML).join("") :
-      `<div class="empty">${$("#q").value ? "No stories match that search." : $("#view").value === "unread" ? "You're all caught up here." : "Nothing here yet. Try Refresh, or check the source list below."}</div>`;
+    const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
+    html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}</p>` +
+      (CURRENT.length ? CURRENT.map(storyHTML).join("") :
+      `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
   const unreadAll = DATA.stories.filter(s => !STATE.seen[s.key]).length;
+  const day = new Date().toLocaleDateString(undefined, {weekday: "long", month: "short", day: "numeric"});
   $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
-    DATA.fetched_at ? `updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
+    DATA.fetched_at ? `${day} · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
   const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
   $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
     DATA.health.map(h => `<tr><td>${h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || "")}</td></tr>`).join("") +
     `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
+  renderBoards();
 }
-function renderAll() { renderBoards(); renderList(); }
+function renderAll() { renderList(); }
 
 /* ---------------- discussion ---------------- */
 let DTAB = "source", DISC = null, CSORT = localStorage.fpCsort || "best";
@@ -291,8 +470,8 @@ function commentHTML(c, depth) {
   const fresh = c.author_since && (Date.now()/1000 - c.author_since) < 14 * 86400;
   const long = (c.text || "").length > 900;
   return `<div class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""}">
-    <div class="who"><button class="tog">[&#8211;]</button><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
-      ${c.ts ? " · " + ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} replies` : ""}</div>
+    <div class="who"><span class="av" style="background:${hue(c.author)}">${esc((c.author || "?").replace(/^@/, "")[0].toUpperCase())}</span><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
+      <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}</span><button class="tog" title="Collapse">&#8211;</button></div>
     <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
     <div class="kids">${(c.replies || []).map(r => commentHTML(r, depth + 1)).join("")}</div></div>`;
 }
@@ -304,7 +483,7 @@ async function openStory(key) {
   if (isMobile() && history.state?.story !== key) history.pushState({story:key}, "");
   renderList();
   DTAB = "source";
-  $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><h2>${esc(s.title)}</h2><div class="empty">Loading the discussion...</div>`;
+  $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><div class="reader">${s.image ? `<div class="ph hero"><img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}<span class="kicker">${esc(s.boards[0])}</span><h2>${esc(s.title)}</h2><div class="empty">Loading the discussion...</div></div>`;
   $("#detail").scrollTop = 0;
   DISC = await api("/api/discussion?key=" + encodeURIComponent(key));
   if (selected === key) renderDetail();
@@ -318,22 +497,22 @@ function renderDetail() {
   if (d.error) { $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><div class="empty">${esc(d.error)}</div>`; return; }
   const s = d.story;
   const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
-  const tabs = [["source", `Comments (${nThreads})`], ["elsewhere", `Elsewhere (${d.elsewhere.length})`],
-                ["takes", `Published takes (${d.takes.length})`], ["ai", "AI take"]];
+  const tabs = [["source", `Discussion ${nThreads || ""}`], ["elsewhere", `Elsewhere ${d.elsewhere.length || ""}`],
+                ["takes", `Takes ${d.takes.length || ""}`], ["ai", "AI take"]];
   let inner = "";
   if (DTAB === "source") {
-    inner = nThreads ? `<div class="meta">Sort: ${["best", "new", "old"].map(k => `<button data-cs="${k}" style="${CSORT === k ? "color:var(--text);font-weight:600" : ""}">${k}</button>`).join("")}</div>` +
+    inner = nThreads ? `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
       d.threads.filter(t => t.comments.length).map(t =>
       `<div class="thread-h">From <a href="${esc(t.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a> · ${countTree(t.comments)} comments</div>` +
       sortTree(t.comments).map(c => commentHTML(c, 0)).join("")).join("")
       : `<div class="empty">No real discussion of this story yet. Check back later, or look at Elsewhere.</div>`;
   } else if (DTAB === "elsewhere") {
-    inner = d.elsewhere.length ? d.elsewhere.map(o => `<div class="card"><b>${esc(o.platform)}</b>${o.author ? " · @" + esc(o.author) : ""}
+    inner = d.elsewhere.length ? d.elsewhere.map(o => `<div class="card2"><b>${esc(o.platform)}</b>${o.author ? " · @" + esc(o.author) : ""}
       ${o.comments != null ? " · " + o.comments + " replies" : ""}${o.match === "headline" ? " · same story, different link" : ""} · <a href="${esc(o.thread_url)}" target="_blank" rel="noopener noreferrer">open</a>
       ${o.text ? `<div class="txt">${linkify(o.text)}</div>` : o.title ? `<div class="txt">${esc(o.title)}</div>` : ""}</div>`).join("")
       : `<div class="empty">Nobody else is talking about this link yet.</div>`;
   } else if (DTAB === "takes") {
-    inner = d.takes.length ? d.takes.map(t => `<div class="card"><b>${esc(t.source)}</b>${t.author ? " · " + esc(t.author) : ""} · ${ago(t.ts)} ago
+    inner = d.takes.length ? d.takes.map(t => `<div class="card2"><b>${esc(t.source)}</b>${t.author ? " · " + esc(t.author) : ""} · ${ago(t.ts)} ago
       <div><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.title)}</a></div><div class="txt">${esc(t.body)}</div></div>`).join("")
       : `<div class="empty">None of your news sources have linked to this story yet.</div>`;
   } else {
@@ -351,17 +530,22 @@ function renderDetail() {
     }
   }
   const rel = (s.related || []);
+  const v = STATE.votes[s.key] || 0;
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button><span class="sp"></span>
-      <button class="btn" data-dact="save">${STATE.saved[s.key] ? "Saved" : "Save"}</button>
-      <button class="btn" data-dact="hide">Hide</button>
-      ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open link</a>` : ""}</div>
+      <button class="btn" data-dact="up" title="More from ${esc(s.source)}" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
+      <button class="btn" data-dact="down" title="Hide, and less from ${esc(s.source)}">&#9660;</button>
+      <button class="btn" data-dact="save">${STATE.saved[s.key] ? "&#9733; Saved" : "&#9734; Save"}</button>
+      ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>` : ""}</div>
+    <div class="reader">
+    ${s.image ? `<div class="ph hero"><img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}
+    <span class="kicker">${esc(s.boards.join(" · "))}</span>
     <h2>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title)}</h2>
-    <div class="meta"><span class="badge">${esc(s.boards.join(" · "))}</span><span class="badge k-${s.source_kind}">${esc(s.source)}</span><span>${ago(s.ts)} ago${s.author ? " by " + esc(s.author) : ""}</span></div>
+    <div class="meta"><span class="src">${esc(s.source)}</span><span class="dot">${ago(s.ts)} ago</span>${s.author ? `<span class="dot">${esc(s.author)}</span>` : ""}</div>
     ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
     ${rel.length ? `<details class="related"><summary>Also covered by ${rel.length} other source${rel.length > 1 ? "s" : ""}</summary><ul>${rel.map(r => `<li><b>${esc(r.source)}</b>: <a href="${esc(r.url || r.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></li>`).join("")}</ul></details>` : ""}
     <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
     ${inner}
-    ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}`;
+    ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}</div>`;
   $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none";
 }
 function jumpNextThread() {
@@ -411,11 +595,20 @@ async function storyAction(a, s) {
 }
 document.addEventListener("click", async e => {
   const t = e.target;
+  if (t.id === "sheet") return closeSheet();
+  const nv = t.closest("[data-view]");
+  if (nv) { closeSheet(); if (selected) closeStory(); $("#view").value = nv.dataset.view; localStorage.fpView = nv.dataset.view; $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return; }
+  const nn = t.closest("[data-nav]"); if (nn) return openSheet(nn.dataset.nav);
+  if (t.id === "allSections") return openSheet("sections");
+  if (t.id === "searchBtn") { $("header.top").classList.add("searching"); $("#q").focus(); return; }
+  const ck = t.closest("[data-click]"); if (ck) { closeSheet(); return $("#" + ck.dataset.click).click(); }
+  if (t.closest("[data-sort]")) { const o = $("#sort"); o.selectedIndex = (o.selectedIndex + 1) % o.options.length; localStorage.fpSort = o.value; if ($("#view").value === "today") $("#view").value = "feed"; renderAll(); return openSheet("more"); }
   const b = t.closest("[data-b]");
   if (b) {
+    closeSheet(); if (selected) closeStory();
     if (b.closest(".modal")) { e.preventDefault(); b.closest(".modal").remove(); }
     board = b.dataset.b; localStorage.fpBoard = board;
-    if (b.dataset.see) { $("#view").value = "feed"; localStorage.fpView = "feed"; }
+    if (["saved", "hidden"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
   }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
@@ -423,10 +616,10 @@ document.addEventListener("click", async e => {
   if (t.id === "closeD") return closeStory();
   if (t.id === "nextThread") return jumpNextThread();
   const da = t.closest("[data-dact]");
-  if (da) { const s = DISC.story; await storyAction(da.dataset.dact, s); if (da.dataset.dact === "hide") closeStory(); else renderDetail(); return; }
+  if (da) { const s = DISC.story; await storyAction(da.dataset.dact, s); if (da.dataset.dact === "hide" || da.dataset.dact === "down") closeStory(); else renderDetail(); return; }
   if (t.id === "openSettings") return openSettings();
   if (t.id === "getAI") { t.textContent = "Working..."; const r = await api("/api/discussion?key=" + encodeURIComponent(selected) + "&ai=1"); DISC.ai = r.ai; renderDetail(); return; }
-  if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "[+]" : "[&#8211;]"; return; }
+  if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "+" : "&#8211;"; return; }
   if (t.classList.contains("more")) { t.previousElementSibling.classList.remove("clamp"); t.remove(); return; }
   if (t.classList.contains("modal")) { t.remove(); return; }
   const act = t.closest("[data-act]"); if (!act) return;
@@ -439,6 +632,7 @@ window.addEventListener("popstate", () => { if (selected) closeStory(true); });
 $("#sort").onchange = () => { localStorage.fpSort = $("#sort").value; renderList(); };
 $("#view").onchange = () => { localStorage.fpView = $("#view").value; renderList(); };
 let qTimer; $("#q").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderList, 150); };
+$("#q").onblur = () => { if (!$("#q").value) $("header.top").classList.remove("searching"); };
 $("#markRead").onclick = async () => {
   const now = Date.now(), ops = CURRENT.filter(s => !STATE.seen[s.key]).map(s => { STATE.seen[s.key] = now; return {section:"seen", key:s.key, value:now}; });
   if (ops.length) await patch(ops);
@@ -525,7 +719,7 @@ document.addEventListener("keydown", e => {
   if (e.target.matches("input, textarea, select")) { if (e.key === "Escape") { e.target.value = ""; e.target.blur(); renderList(); } return; }
   const idx = CURRENT.findIndex(s => s.key === selected);
   if (e.key === "/") { e.preventDefault(); $("#q").focus(); }
-  else if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) m.remove(); else if (selected) closeStory(); }
+  else if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) m.remove(); else if ($("#sheet").classList.contains("open")) closeSheet(); else if (selected) closeStory(); }
   else if (e.key === "j" || e.key === "k") {
     const n = CURRENT[Math.max(0, Math.min(CURRENT.length - 1, idx + (e.key === "j" ? 1 : -1)))]; if (!n) return;
     openStory(n.key).then(() => { const el = document.querySelector(`.story[data-k="${CSS.escape(n.key)}"]`); if (el) el.scrollIntoView({block:"nearest"}); });

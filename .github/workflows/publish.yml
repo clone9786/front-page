@@ -86,6 +86,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sleep 1500
-          queued=$(gh run list --workflow publish.yml --status queued --json databaseId --jq 'length')
-          waiting=$(gh run list --workflow publish.yml --status pending --json databaseId --jq 'length')
-          if [ "$queued" = "0" ] && [ "$waiting" = "0" ]; then gh workflow run publish.yml --ref main; fi
+          # Only the newest run keeps the chain going, so pushes can't start parallel chains.
+          newer=$(gh run list --workflow publish.yml --limit 30 --json databaseId --jq '[.[] | select(.databaseId > ${{ github.run_id }})] | length')
+          if [ "$newer" = "0" ]; then gh workflow run publish.yml --ref main; else echo "a newer run exists; it carries the chain"; fi

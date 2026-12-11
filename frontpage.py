@@ -38,8 +38,8 @@ AI_KEY_PATH = os.path.join(HERE, "ai_key.txt")
 STATE_LOCK = threading.Lock()
 REFRESHING = {"on": False}
 CACHE_PATH = os.environ.get("FP_CACHE") or os.path.join(HERE, "cache.json")
-VERSION = "0.8"
-UA = "FrontPage/0.8 (personal feed reader)"
+VERSION = "0.9"
+UA = "FrontPage/0.9 (personal feed reader)"
 
 LOCK = threading.Lock()
 CACHE = {"stories": [], "health": [], "fetched_at": 0, "rss_items": []}
@@ -288,6 +288,7 @@ def bsky_post_to_story(p):
         "ts": iso_to_ts(rec.get("createdAt") or p.get("indexedAt")),
         "thread_url": f"https://bsky.app/profile/{handle}/post/{rkey}",
         "body": text,
+        "image": ext.get("thumb") or next((i.get("thumb") for i in ((p.get("embed") or {}).get("images") or [])), None),
     }
 
 
@@ -369,13 +370,36 @@ def fetch_lemmy(src, cfg):
             "thread_url": f"https://{inst}/post/{p.get('id')}",
             "body": (p.get("body") or "")[:4000],
             "nsfw": bool(p.get("nsfw")),
+            "image": p.get("thumbnail_url") or (p.get("url") if IMG_EXT.search(p.get("url") or "") else None),
         })
     return out
 
 
 XML_NS = {"a": "http://www.w3.org/2005/Atom",
           "content": "http://purl.org/rss/1.0/modules/content/",
-          "dc": "http://purl.org/dc/elements/1.1/"}
+          "dc": "http://purl.org/dc/elements/1.1/",
+          "media": "http://search.yahoo.com/mrss/"}
+
+IMG_RE = re.compile(r'<img[^>]+src="(https?://[^"]+)"', re.I)
+IMG_EXT = re.compile(r"\.(jpe?g|png|webp|gif)(\?|$)", re.I)
+
+
+def rss_image(it, desc_raw):
+    """Best picture for a feed item: media:content / media:thumbnail / enclosure, else the first <img>."""
+    for path in ("media:content", "media:group/media:content", "media:thumbnail", "media:group/media:thumbnail"):
+        for el in it.findall(path, XML_NS):
+            u = el.get("url")
+            typ = el.get("type") or ""
+            if u and (typ.startswith("image") or el.get("medium") == "image" or path.endswith("thumbnail")
+                      or (not typ and not el.get("medium") and IMG_EXT.search(u))):
+                return u
+    enc = it.find("enclosure")
+    if enc is not None and (enc.get("type") or "").startswith("image"):
+        return enc.get("url")
+    m = IMG_RE.search(desc_raw or "")
+    if m and not re.search(r"(pixel|feedburner|doubleclick|gravatar|1x1|emoji)", m.group(1), re.I):
+        return html.unescape(m.group(1))
+    return None
 
 
 def _xml_text(el, *names):
@@ -432,6 +456,7 @@ def fetch_rss(src, cfg):
             "thread_url": link,
             "body": body,
             "_links": re.findall(r'href="(https?://[^"]+)"', desc_raw or ""),
+            "image": None if "news.google.com" in src["url"] else rss_image(it, desc_raw),
         })
     return out
 
@@ -637,6 +662,8 @@ def _refresh():
                                   "score": it["score"], "comments": it["comments"], "id": it["id"]})
                 m["norm"] = max(m["norm"], it["norm"]) + 0.25 * min(m["norm"], it["norm"])
                 m["comments"] += it["comments"]
+                if not m.get("image") and it.get("image"):
+                    m["image"] = it["image"]
                 m["score"] = max(m["score"], it["score"])
             else:
                 it["boards"] = [board]
