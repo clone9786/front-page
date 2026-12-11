@@ -103,9 +103,10 @@
           "url": "https://www.whats-on-netflix.com/feed/"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "Bloody Disgusting",
-          "url": "https://bloody-disgusting.com/feed/"
+          "query": "site:bloody-disgusting.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "bsky_search",
@@ -423,9 +424,10 @@
           "communities": 1
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "Core77",
-          "url": "https://www.core77.com/rss"
+          "query": "site:core77.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "rss",
@@ -523,14 +525,16 @@
           "url": "https://www.cardiachill.com/rss/index.xml"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "ESPN NFL",
-          "url": "https://www.espn.com/espn/rss/nfl/news"
+          "query": "NFL site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "ESPN College Football",
-          "url": "https://www.espn.com/espn/rss/ncf/news"
+          "query": "college football site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
@@ -589,11 +593,6 @@
           "communities": 1
         },
         {
-          "type": "lemmy_topic",
-          "query": "sports cards",
-          "communities": 1
-        },
-        {
           "type": "rss",
           "name": "Bucs Dugout",
           "url": "https://www.bucsdugout.com/rss/index.xml"
@@ -604,19 +603,22 @@
           "url": "https://www.pensburgh.com/rss/index.xml"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "ESPN MLB",
-          "url": "https://www.espn.com/espn/rss/mlb/news"
+          "query": "MLB site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "ESPN NHL",
-          "url": "https://www.espn.com/espn/rss/nhl/news"
+          "query": "NHL site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "ESPN Golf",
-          "url": "https://www.espn.com/espn/rss/golf/news"
+          "query": "golf site:espn.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
@@ -1048,9 +1050,10 @@
           "url": "https://www.thefirearmblog.com/blog/feed/"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "The Truth About Guns",
-          "url": "https://www.thetruthaboutguns.com/feed/"
+          "query": "site:thetruthaboutguns.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
@@ -1204,7 +1207,7 @@
       "sources": [
         {
           "type": "lemmy_topic",
-          "query": "fromsoftware",
+          "query": "eldenring",
           "communities": 1
         },
         {
@@ -1234,7 +1237,7 @@
         },
         {
           "type": "lemmy_topic",
-          "query": "hoi4",
+          "query": "paradox",
           "communities": 1
         },
         {
@@ -1310,9 +1313,10 @@
           "url": "https://www.strongerbyscience.com/feed/"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "Serious Eats",
-          "url": "https://www.seriouseats.com/rss"
+          "query": "site:seriouseats.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
@@ -1344,9 +1348,10 @@
           "url": "https://www.thedrive.com/feed"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "Autoblog",
-          "url": "https://www.autoblog.com/rss.xml"
+          "query": "site:autoblog.com",
+          "_note": "was an RSS feed that blocks GitHub's servers"
         },
         {
           "type": "news",
