@@ -142,6 +142,7 @@ def build():
     ok = sum(1 for h in fp.CACHE["health"] if h["ok"])
     data = {"version": fp.VERSION, "stories": lite, "health": fp.CACHE["health"],
             "refreshing": False, "fetched_at": fp.CACHE["fetched_at"], "boards": boards,
+            "subs": fp.CACHE.get("subs", []),
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
     with open(os.path.join(OUT, "data", "stories.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
@@ -162,6 +163,10 @@ def build():
 
     print(f"{len(stories)} stories, {ok}/{len(fp.CACHE['health'])} sources OK, "
           f"{made} discussions pre-built, {ai_made} new AI takes, {time.time() - t0:.0f}s")
+    subs = fp.CACHE.get("subs", [])
+    weak = [r["sub"] for r in subs if r["status"] != "direct"]
+    print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")
+    print("  only covered by their board: " + ", ".join(weak))
     for h in fp.CACHE["health"]:
         if not h["ok"] and not h.get("skipped"):
             print(f"  ERR {h['source']}: {h['error']}")
