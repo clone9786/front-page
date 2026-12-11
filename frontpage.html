@@ -78,6 +78,7 @@
   .card .ph { aspect-ratio:3/2; margin-bottom:10px; }
   .card .hl { font-size:18px; line-height:1.25; }
   .fronts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px 28px; padding-top:22px; }
+  .group-h { grid-column:1/-1; margin:14px 0 -12px; font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); }
   .front { border-top:3px solid var(--text); padding-top:10px; min-width:0; }
   .front-h { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
   .front-h button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:13px; padding:0; }
@@ -309,7 +310,7 @@ function rank(list, sort, frontPage) {
   if (!frontPage) return bySource(list);
   const boards = groupBy(list, s => s.boards[0]).map(bySource);
   boards.sort((a, b) => boardOrder(a[0].boards[0]) - boardOrder(b[0].boards[0]));
-  return roundRobin(boards);
+  return roundRobin(boards, boards.map(g => boardShare(g[0].boards[0])));
 }
 function matchesSearch(s, q) {
   const t = (s.title + " " + (s.body || "") + " " + s.source + " " + s.domain + " " + s.boards.join(" ") + " " + (s.related || []).map(r => r.title).join(" ")).toLowerCase();
@@ -331,9 +332,20 @@ function visible() {
 /* ---------------- rendering ---------------- */
 // Boards grouped like a newspaper's sections, for the Sections sheet. Unknown boards land in "More".
 const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]],
-  ["Pittsburgh & sports", ["Pittsburgh", "Steelers & Football", "Pirates, Pens & More", "Outdoors & Fishing"]],
+  ["Pittsburgh", ["Pittsburgh", "Outdoors & Fishing"]],
+  ["Pittsburgh teams", ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"]],
+  ["Leagues", ["NFL", "Fantasy Football", "College Football", "College Basketball", "NBA", "NHL", "MLB", "Soccer", "Golf & More"]],
   ["Science & tech", ["Space & Nuclear", "AI & LLMs", "Tech & Hacking"]], ["Money & ideas", ["Markets & Money", "Books & History", "Philosophy", "Curious & World"]],
   ["Play", ["Gaming", "Game Franchises", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
+const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, bs]) => bs.map(b => [b, g])));
+const groupOf = b => GROUP_OF[b] || "More";
+// Fair share on the front page: a section with many boards (Leagues has 9) counts as at most 4 boards,
+// so splitting sports into many boards doesn't let sports take over everything else.
+const GROUP_CAP = 4;
+function boardShare(b) {
+  const n = DATA.boards.filter(x => groupOf(x) === groupOf(b)).length;
+  return n > GROUP_CAP ? GROUP_CAP / n : 1;
+}
 const COLORS = ["#c2410c", "#0f766e", "#7c3aed", "#b45309", "#be123c", "#1d4ed8", "#4d7c0f", "#a21caf"];
 const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 function unreadCounts() {
@@ -420,14 +432,17 @@ function todayHTML() {
   for (const s of pool.slice(0, 60)) if (s.image && !used.has(s.key) && !seenB.has(s.boards[0])) { topPool.push(s); seenB.add(s.boards[0]); }
   const top = take(topPool.concat(pool.slice(0, 30)), 4, true);
   CURRENT.push(...lead, ...top);
-  const order = DATA.boards.slice().sort((a, b) => boardOrder(a) - boardOrder(b));
+  // Fronts come grouped by section (sections in a shuffled order), so the 9 league boards sit together.
+  const order = DATA.boards.slice().sort((a, b) => boardOrder(groupOf(a)) - boardOrder(groupOf(b)) || boardOrder(a) - boardOrder(b));
+  let lastGroup = null;
   const fronts = order.map(b => {
     const bp = fresh(rank(DATA.stories.filter(s => s.boards[0] === b && ok(s)), "hot", false));
     const feat = take(bp.slice(0, 6), 1, true), more = take(bp, 3, false);
     if (!feat.length) return "";
     CURRENT.push(...feat, ...more);
     const unread = bp.filter(s => !STATE.seen[s.key]).length;
-    return `<section class="front"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
+    const g = groupOf(b), head = g !== lastGroup ? `<h2 class="group-h">${esc(g)}</h2>` : ""; lastGroup = g;
+    return head + `<section class="front"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
       ${cardHTML(feat[0], false)}${more.map(miniHTML).join("")}</section>`;
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
