@@ -1420,6 +1420,142 @@
       ]
     },
     {
+      "name": "Philosophy",
+      "reddit": [
+        "philosophy",
+        "askphilosophy",
+        "Stoicism",
+        "Existentialism",
+        "PhilosophyMemes",
+        "PhilosophyofScience",
+        "consciousness"
+      ],
+      "sources": [
+        {
+          "type": "lemmy_topic",
+          "query": "philosophy",
+          "communities": 2,
+          "covers": [
+            "philosophy"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "askphilosophy",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "askphilosophy"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "stoicism",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Stoicism"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "existentialism",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Existentialism"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "philosophymemes",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "PhilosophyMemes"
+          ]
+        },
+        {
+          "type": "rss",
+          "name": "Aeon",
+          "url": "https://aeon.co/feed.rss"
+        },
+        {
+          "type": "rss",
+          "name": "Psyche",
+          "url": "https://psyche.co/feed"
+        },
+        {
+          "type": "rss",
+          "name": "Daily Nous",
+          "url": "https://dailynous.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Stanford Encyclopedia of Philosophy (new and revised)",
+          "url": "https://plato.stanford.edu/rss/sep.xml"
+        },
+        {
+          "type": "rss",
+          "name": "3 Quarks Daily",
+          "url": "https://3quarksdaily.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "The Point",
+          "url": "https://thepointmag.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Marginal Revolution",
+          "url": "https://marginalrevolution.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "The Partially Examined Life",
+          "url": "https://partiallyexaminedlife.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Philosophy Bites",
+          "url": "https://philosophybites.libsyn.com/rss"
+        },
+        {
+          "type": "rss",
+          "name": "New Work in Philosophy",
+          "url": "https://newworkinphilosophy.substack.com/feed"
+        },
+        {
+          "type": "rss",
+          "name": "Philosophers' Imprint / PhilPapers (Recent)",
+          "url": "https://philpapers.org/rss/recent.xml"
+        },
+        {
+          "type": "news",
+          "name": "Philosophy Now",
+          "query": "site:philosophynow.org"
+        },
+        {
+          "type": "news",
+          "name": "Philosophy in the news",
+          "query": "philosopher OR philosophy"
+        },
+        {
+          "type": "hn_search",
+          "query": "philosophy"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "philosophyofscience",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "PhilosophyofScience"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Outdoors & Fishing",
       "reddit": [
         "NationalPark",

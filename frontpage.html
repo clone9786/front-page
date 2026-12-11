@@ -332,7 +332,7 @@ function visible() {
 // Boards grouped like a newspaper's sections, for the Sections sheet. Unknown boards land in "More".
 const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]],
   ["Pittsburgh & sports", ["Pittsburgh", "Steelers & Football", "Pirates, Pens & More", "Outdoors & Fishing"]],
-  ["Science & tech", ["Space & Nuclear", "AI & LLMs", "Tech & Hacking"]], ["Money & ideas", ["Markets & Money", "Books & History", "Curious & World"]],
+  ["Science & tech", ["Space & Nuclear", "AI & LLMs", "Tech & Hacking"]], ["Money & ideas", ["Markets & Money", "Books & History", "Philosophy", "Curious & World"]],
   ["Play", ["Gaming", "Game Franchises", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
 const COLORS = ["#c2410c", "#0f766e", "#7c3aed", "#b45309", "#be123c", "#1d4ed8", "#4d7c0f", "#a21caf"];
 const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
@@ -498,7 +498,10 @@ function renderDetail() {
   const s = d.story;
   const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
   const tabs = [["source", `Discussion ${nThreads || ""}`], ["elsewhere", `Elsewhere ${d.elsewhere.length || ""}`],
-                ["takes", `Takes ${d.takes.length || ""}`], ["ai", "AI take"]];
+                ["takes", `Takes ${d.takes.length || ""}`]];
+  // Only show the AI tab when there is a take to read or one can be made; no dead "set it up" tab.
+  if ((d.ai && d.ai.status === "ok") || d.ai_ready) tabs.push(["ai", "AI take"]);
+  else if (DTAB === "ai") DTAB = "source";
   let inner = "";
   if (DTAB === "source") {
     inner = nThreads ? `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
