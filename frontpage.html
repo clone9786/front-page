@@ -138,6 +138,26 @@
   .err { color:#b42318; font-size:13px; }
   .card2 { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; margin:10px 0; }
   .card2 .txt { white-space:pre-wrap; margin-top:4px; overflow-wrap:anywhere; }
+  /* Diamond Ledger forecasts: a model's numbers, labeled as such, never styled like news */
+  .meta .lg { color:var(--dim); }
+  .games { margin:18px 0 22px; padding-bottom:22px; border-bottom:1px solid var(--line); }
+  .lgcard .games, .games:last-child { border-bottom:none; }
+  .games-h { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 14px; margin-bottom:10px; }
+  .games-h .kicker { white-space:nowrap; }
+  .games-h .note { color:var(--faint); font-size:13px; }
+  .games-h a { color:var(--link); font-size:13px; text-decoration:none; white-space:nowrap; }
+  .games-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:10px; }
+  .game { display:block; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:10px 14px; color:var(--text); text-decoration:none; min-height:40px; }
+  .game:hover, .game:focus-visible { border-color:var(--dim); }
+  .game .when { color:var(--faint); font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .game .teams { font:600 17px/1.3 var(--serif); margin:4px 0 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .game .pick { font-size:13px; color:var(--dim); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .game .pick b { color:var(--text); font-weight:600; }
+  .meter { display:block; height:4px; border-radius:999px; background:var(--sunk); overflow:hidden; }
+  .meter i { display:block; height:100%; background:var(--accent); border-radius:999px; }
+  .lgcard { margin:14px 0 4px; }
+  .lgcard .game { max-width:420px; }
+  .lgcard .fine { color:var(--faint); font-size:13px; margin-top:6px; }
   #health { font-size:13px; color:var(--faint); padding:0 0 40px; } #health table { border-collapse:collapse; } #health td { padding:2px 10px 2px 0; vertical-align:top; }
   #nextThread { position:fixed; right:18px; bottom:calc(80px + env(safe-area-inset-bottom)); z-index:20; display:none; border-radius:999px; padding:10px 16px; background:var(--text); color:var(--bg); border:none; font-weight:600; box-shadow:0 3px 12px #0004; cursor:pointer; }
   .modal { position:fixed; inset:0; background:#0008; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
@@ -170,6 +190,11 @@
 
   @media (max-width: 1100px) { .dateline { display:none; } #q { width:120px; } .tools { gap:6px; } }
   @media (max-width: 1000px) { #markRead { display:none; } }
+  @media (max-width: 900px) {
+    .games-row { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -16px; padding:0 16px 2px; }
+    .games-row::-webkit-scrollbar { display:none; }
+    .games-row .game { flex:0 0 78%; max-width:300px; scroll-snap-align:start; }
+  }
   @media (max-width: 900px) {
     body { font-size:16px; }
     .bar { padding:8px 16px 4px; gap:10px; }
@@ -384,8 +409,63 @@ function img(s, cls) {
 function metaHTML(s, showBoard) { return `<div class="meta">${metaInner(s, showBoard)}</div>`; }
 function metaInner(s, showBoard) {
   const others = [...new Set([...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)])].filter(x => x !== s.source);
+  const g = s.lg && LG()[s.lg];
   return `${showBoard ? `<span class="kicker">${esc(s.boards[0])}</span>` : ""}<span class="src ${showBoard ? "dot" : ""}">${esc(s.source)}</span>
-    <span class="dot">${ago(s.ts)}</span>${s.comments ? `<span class="dot">${s.comments} comment${s.comments === 1 ? "" : "s"}</span>` : ""}${others.length ? `<span class="dot">+${others.length} source${others.length > 1 ? "s" : ""}</span>` : ""}`;
+    <span class="dot">${ago(s.ts)}</span>${s.comments ? `<span class="dot">${s.comments} comment${s.comments === 1 ? "" : "s"}</span>` : ""}${others.length ? `<span class="dot">+${others.length} source${others.length > 1 ? "s" : ""}</span>` : ""}${g ? `<span class="dot lg" title="Diamond Ledger model forecast">Model: ${esc(fav(g).name)} ${fav(g).pct}%</span>` : ""}`;
+}
+// Diamond Ledger: upcoming games with the Ledger model's forecast. Read-only, linked back to the Ledger.
+let LG_MAP = null, LG_FOR = null;
+function LG() {
+  if (LG_FOR !== DATA) { LG_FOR = DATA; LG_MAP = Object.fromEntries(((DATA.ledger || {}).games || []).map(g => [g.id, g])); }
+  return LG_MAP;
+}
+const TWO_WORD = ["Red Wings", "Maple Leafs", "Blue Jackets", "Golden Knights", "Trail Blazers", "Red Sox", "White Sox"];
+function shortTeam(t, sp) {
+  if (sp === "cfb") return t.replace(/ (Nittany Lions|Black Knights|Crimson Tide|Fighting Irish|Golden Gophers|Blue Devils|Tar Heels|Yellow Jackets|Red Raiders|Sun Devils|Horned Frogs|Demon Deacons|Scarlet Knights|Golden Bears|Mean Green|Green Wave|Golden Flashes|Rainbow Warriors|Ragin' Cajuns|Red Wolves|Golden Eagles|Blue Raiders|Thundering Herd|Nittany Lions|[A-Z][a-z]+)$/, "");
+  const two = TWO_WORD.find(n => t.endsWith(" " + n));
+  return two || t.split(" ").pop();
+}
+function fav(g) {
+  const home = g.hp >= 0.5, p = home ? g.hp : 1 - g.hp;
+  return {name: shortTeam(home ? g.h : g.a, g.sp), pct: Math.round(p * 100), home};
+}
+function gameWhen(g) {
+  const d = new Date(g.t * 1000), now = new Date(), days = Math.round((new Date(d).setHours(0,0,0,0) - new Date(now).setHours(0,0,0,0)) / 864e5);
+  const time = d.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"});
+  if (g.t * 1000 < Date.now()) return "Underway";
+  return (days === 0 ? "Today" : days === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, {weekday: "short"})) + " " + time;
+}
+const SPORT_LABEL = {nfl: "NFL", cfb: "College", nba: "NBA", nhl: "NHL"};
+function gameHTML(g, showSport) {
+  const f = fav(g), a = shortTeam(g.a, g.sp), h = shortTeam(g.h, g.sp);
+  // Hockey scores are small, so keep a decimal; otherwise a 3.2 to 2.8 forecast reads as a 3-3 tie.
+  const r = x => g.sp === "nhl" ? x.toFixed(1) : Math.round(x), hi = r(f.home ? g.hs : g.as), lo = r(f.home ? g.as : g.hs);
+  return `<a class="game" href="${esc((DATA.ledger.base || "") + g.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${g.a} at ${g.h}, ${gameWhen(g)}. Diamond Ledger model: ${f.name} ${f.pct} percent to win, projected ${hi} to ${lo}. Opens Diamond Ledger.`)}">
+    <span class="when"><span>${esc(gameWhen(g))}</span>${showSport ? `<span>${esc(SPORT_LABEL[g.sp] || "")}</span>` : ""}</span>
+    <div class="teams">${esc(a)} <span style="color:var(--faint);font-weight:400">at</span> ${esc(h)}</div>
+    <span class="meter" aria-hidden="true"><i style="width:${f.pct}%;${f.home ? "margin-left:auto" : ""}"></i></span>
+    <div class="pick"><b>${esc(f.name)} ${f.pct}%</b> to win · projected ${hi}–${lo}</div></a>`;
+}
+function boardGames(b) {
+  const L = DATA.ledger; if (!L) return [];
+  const now = Date.now() / 1000, games = (L.games || []).filter(g => g.t > now - 3 * 3600);
+  const team = (L.teams || {})[b];
+  if (team) return games.filter(g => g.h === team || g.a === team).slice(0, 3);
+  const sports = (L.boards || {})[b] || [];
+  const mine = games.filter(g => sports.includes(g.sp));
+  if (sports.length < 2) return mine.slice(0, 6);
+  // Betting: Pittsburgh's games first, then the next few from each league in turn.
+  const home = new Set(Object.values(L.teams || {}));
+  const ours = mine.filter(g => home.has(g.h) || home.has(g.a));
+  const rest = roundRobin(sports.map(sp => mine.filter(g => g.sp === sp && !ours.includes(g))), sports.map(() => 1));
+  return ours.concat(rest).slice(0, 8);
+}
+function gamesHTML(b) {
+  const list = boardGames(b); if (!list.length) return "";
+  const multi = new Set(list.map(g => g.sp)).size > 1;
+  return `<section class="games" aria-label="Upcoming games"><div class="games-h"><span class="kicker">${(DATA.ledger.teams || {})[b] ? "Next up" : "Upcoming games"}</span>
+    <span class="note">Diamond Ledger model forecasts · <a href="${esc(DATA.ledger.base)}home.html" target="_blank" rel="noopener noreferrer">open the Ledger &#8599;</a></span></div>
+    <div class="games-row">${list.map(g => gameHTML(g, multi)).join("")}</div></section>`;
 }
 function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""}`; }
 function leadHTML(s) {
@@ -425,8 +505,8 @@ function todayHTML() {
     const pool = fresh(rank(DATA.stories.filter(s => s.boards.includes(board) && ok(s)), "hot", false));
     const lead = take(pool.slice(0, 6), 1, true), top = take(pool.slice(0, 16), 4, true), rest = take(pool, 40, false);
     CURRENT.push(...lead, ...top, ...rest);
-    if (!CURRENT.length) return `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
-    return (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
+    if (!CURRENT.length) return gamesHTML(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
+    return gamesHTML(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
   const pool = fresh(rank(DATA.stories.filter(ok), "hot", true));
@@ -552,6 +632,7 @@ function renderDetail() {
   }
   const rel = (s.related || []);
   const v = STATE.votes[s.key] || 0;
+  const lgId = s.lg || (DATA.stories.find(x => x.key === s.key) || {}).lg, lgG = lgId && LG()[lgId];
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button><span class="sp"></span>
       <button class="btn" data-dact="up" title="More from ${esc(s.source)}" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
       <button class="btn" data-dact="down" title="Hide, and less from ${esc(s.source)}">&#9660;</button>
@@ -563,6 +644,7 @@ function renderDetail() {
     <h2>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title)}</h2>
     <div class="meta"><span class="src">${esc(s.source)}</span><span class="dot">${ago(s.ts)} ago</span>${s.author ? `<span class="dot">${esc(s.author)}</span>` : ""}</div>
     ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
+    ${lgG ? `<div class="lgcard"><span class="kicker">The matchup</span><div style="margin-top:8px">${gameHTML(lgG, false)}</div><div class="fine">A forecast from the Diamond Ledger model, not a person and not betting advice.</div></div>` : ""}
     ${rel.length ? `<details class="related"><summary>Also covered by ${rel.length} other source${rel.length > 1 ? "s" : ""}</summary><ul>${rel.map(r => `<li><b>${esc(r.source)}</b>: <a href="${esc(r.url || r.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></li>`).join("")}</ul></details>` : ""}
     <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
     ${inner}

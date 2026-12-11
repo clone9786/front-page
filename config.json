@@ -21,6 +21,53 @@
     "ai_takes_per_day": 40,
     "ai_min_comments": 8
   },
+  "ledger": {
+    "_help": "Diamond Ledger (b's forecast site) public data. Forecasts show next to matchup stories on these boards, and team boards show their next game. Set enabled to false to turn it off.",
+    "enabled": true,
+    "base": "https://clone9786.github.io/diamond-ledger/",
+    "days": 4,
+    "boards": {
+      "NFL": [
+        "nfl"
+      ],
+      "Steelers": [
+        "nfl"
+      ],
+      "Fantasy Football": [
+        "nfl"
+      ],
+      "College Football": [
+        "cfb"
+      ],
+      "Pitt": [
+        "cfb"
+      ],
+      "Penn State": [
+        "cfb"
+      ],
+      "NBA": [
+        "nba"
+      ],
+      "NHL": [
+        "nhl"
+      ],
+      "Penguins": [
+        "nhl"
+      ],
+      "Betting & Odds": [
+        "nfl",
+        "cfb",
+        "nba",
+        "nhl"
+      ]
+    },
+    "teams": {
+      "Steelers": "Pittsburgh Steelers",
+      "Penguins": "Pittsburgh Penguins",
+      "Pitt": "Pittsburgh Panthers",
+      "Penn State": "Penn State Nittany Lions"
+    }
+  },
   "boards": [
     {
       "name": "Film & TV",
