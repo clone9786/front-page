@@ -149,6 +149,7 @@
   .games-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:10px; }
   .game { display:block; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:10px 14px; color:var(--text); text-decoration:none; min-height:40px; }
   .game:hover, .game:focus-visible { border-color:var(--dim); }
+  .reader .game, .reader .game:hover { text-decoration:none; color:var(--text); }
   .game .when { color:var(--faint); font-size:13px; display:flex; justify-content:space-between; gap:6px; }
   .game .teams { font:600 17px/1.3 var(--serif); margin:4px 0 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .game .pick { font-size:13px; color:var(--dim); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
