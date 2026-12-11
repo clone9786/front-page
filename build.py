@@ -184,6 +184,10 @@ def build():
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")
     print("  only covered by their board: " + ", ".join(weak))
     print(f"Diamond Ledger: {len(games)} upcoming games, {len(ledger_hits)} stories matched to one")
+    by_key = {s["key"]: s for s in stories}
+    gname = {g["id"]: f'{g["a"]} at {g["h"]}' for g in games}
+    for k, gid in list(ledger_hits.items())[:40]:  # so a wrong match is easy to spot in the log
+        print(f'  {gname.get(gid, gid)}  <-  {by_key[k]["title"][:90]}')
     for e in ledger_errors:
         print("  ERR " + e)
     for h in fp.CACHE["health"]:
