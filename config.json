@@ -111,6 +111,59 @@
         {
           "type": "bsky_search",
           "query": "letterboxd"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "truefilm",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "TrueFilm"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "moviesuggestions",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "MovieSuggestions"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "box office OR celebrity OR streaming premiere",
+          "covers": [
+            "entertainment"
+          ],
+          "name": "Entertainment news"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "foundfootage",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "foundfootage"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "classicfilm",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "iwatchedanoldmovie"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "80s",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "80smovies"
+          ]
         }
       ]
     },
@@ -130,7 +183,9 @@
         "BikiniBottomTwitter",
         "Jeopardy",
         "curb",
-        "KingdomHearts"
+        "KingdomHearts",
+        "LiveFromNewYork",
+        "JurassicMemes"
       ],
       "sources": [
         {
@@ -146,7 +201,10 @@
         {
           "type": "lemmy_topic",
           "query": "fallout",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "Fotv"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -185,6 +243,66 @@
         {
           "type": "news",
           "query": "Jeopardy"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "barry",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Barry"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fantheories",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "FanTheories"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "spongebob",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "BikiniBottomTwitter"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "kingdomhearts",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "KingdomHearts"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "\"Big Lebowski\"",
+          "covers": [
+            "lebowski"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "snl",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "LiveFromNewYork"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "\"Saturday Night Live\"",
+          "covers": [
+            "LiveFromNewYork"
+          ],
+          "name": "SNL news"
         }
       ]
     },
@@ -241,7 +359,7 @@
         "ExteriorDesign",
         "homebuilding",
         "zillowgonewild",
-        "Housepom",
+        "houseporn",
         "evilbuildings",
         "AbandonedPorn",
         "LiminalSpace"
@@ -260,12 +378,18 @@
         {
           "type": "lemmy_topic",
           "query": "abandoned",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "AbandonedPorn"
+          ]
         },
         {
           "type": "lemmy_topic",
           "query": "liminal",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "LiminalSpace"
+          ]
         },
         {
           "type": "rss",
@@ -280,7 +404,10 @@
         {
           "type": "rss",
           "name": "McMansion Hell",
-          "url": "https://mcmansionhell.com/rss"
+          "url": "https://mcmansionhell.com/rss",
+          "covers": [
+            "zillowgonewild"
+          ]
         },
         {
           "type": "rss",
@@ -299,6 +426,41 @@
         {
           "type": "news",
           "query": "Pittsburgh real estate OR housing market"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "oldhouses",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "centuryhomes"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "homebuilding",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "homebuilding"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "houseporn",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "houseporn"
+          ]
+        },
+        {
+          "type": "rss",
+          "name": "Old House Dreams",
+          "url": "https://oldhousedreams.com/feed/",
+          "covers": [
+            "centuryhomes"
+          ]
         }
       ]
     },
@@ -331,7 +493,10 @@
         {
           "type": "lemmy_topic",
           "query": "homeimprovement",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "HomeMaintenance"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -380,6 +545,42 @@
         {
           "type": "news",
           "query": "homesteading"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "homeowners",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "homeowners"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "flowers",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "flower"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "farming",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "farming"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "ender3",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "ender3"
+          ]
         }
       ]
     },
@@ -443,6 +644,42 @@
           "type": "rss",
           "name": "Kottke",
           "url": "https://feeds.kottke.org/main"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "designporn",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "DesignPorn"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cassettefuturism",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "cassettefuturism"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "infographics",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Infographics"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "albumcovers",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "fakealbumcovers"
+          ]
         }
       ]
     },
@@ -478,6 +715,14 @@
         {
           "type": "bsky_search",
           "query": "pittsburgh"
+        },
+        {
+          "type": "news",
+          "query": "Pennsylvania state parks OR \"PA Wilds\"",
+          "covers": [
+            "PAWilds"
+          ],
+          "name": "PA Wilds news"
         }
       ]
     },
@@ -555,6 +800,32 @@
         {
           "type": "bsky_search",
           "query": "steelers"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "dynastyff",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "DynastyFF"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fantasyfootball",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "DynastyFF"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "football cards OR \"NFL cards\"",
+          "covers": [
+            "footballcards"
+          ],
+          "name": "Football cards news"
         }
       ]
     },
@@ -631,6 +902,32 @@
         {
           "type": "news",
           "query": "baseball cards OR sports cards"
+        },
+        {
+          "type": "news",
+          "query": "Pirates site:pittsburghpostgazette.com OR site:triblive.com",
+          "covers": [
+            "buccos"
+          ],
+          "name": "Pirates (Post-Gazette/Trib)"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "longboarding",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "longboarding"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "skateboarding",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "longboarding"
+          ]
         }
       ]
     },
@@ -704,6 +1001,24 @@
         {
           "type": "bsky_search",
           "query": "nuclear power"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "askscience",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "askscience"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "science",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "askscience"
+          ]
         }
       ]
     },
@@ -728,7 +1043,10 @@
         {
           "type": "lemmy_topic",
           "query": "localllama",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "agi"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -760,6 +1078,23 @@
         {
           "type": "news",
           "query": "AI agents"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "artificialintelligence",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "ArtificialInteligence"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "OpenAI Codex OR \"Claude Code\"",
+          "covers": [
+            "ChatGPTCoding"
+          ],
+          "name": "AI coding news"
         }
       ]
     },
@@ -792,7 +1127,10 @@
         {
           "type": "lemmy_topic",
           "query": "python",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "learnpython"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -813,6 +1151,51 @@
           "type": "rss",
           "name": "Krebs on Security",
           "url": "https://krebsonsecurity.com/feed/"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "hacking",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "hacking"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "netsec",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "blackhat"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "computerscience",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "computerscience"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "applewatch",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "AppleWatch"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "chromebook",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Chromebook"
+          ]
         }
       ]
     },
@@ -850,7 +1233,10 @@
         {
           "type": "lemmy_topic",
           "query": "economics",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "EconomyCharts"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -898,6 +1284,23 @@
         {
           "type": "hn_search",
           "query": "Reddit stock OR RDDT OR earnings"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cryptocurrency",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "CryptoMarkets"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "sports betting OR casino",
+          "covers": [
+            "gambling"
+          ],
+          "name": "Gambling news"
         }
       ]
     },
@@ -964,7 +1367,55 @@
         {
           "type": "rss",
           "name": "Project Gutenberg new books",
-          "url": "https://www.gutenberg.org/cache/epub/feeds/today.rss"
+          "url": "https://www.gutenberg.org/cache/epub/feeds/today.rss",
+          "covers": [
+            "FreeEBOOKS"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "askhistorians",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "AskHistorians"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "historyporn",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "HistoryPorn"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "ebooks",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "FreeEBOOKS"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "archaeology",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "ArtefactPorn"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "books",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "BookDiscussion"
+          ]
         }
       ]
     },
@@ -1022,6 +1473,24 @@
         {
           "type": "news",
           "query": "Pennsylvania fishing OR trout stocking"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fishing",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "FishingForBeginners"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "sailing",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "HeavySeas"
+          ]
         }
       ]
     },
@@ -1058,6 +1527,15 @@
         {
           "type": "news",
           "query": "firearms OR new pistol OR new rifle"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "gunmemes",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "GunMemes"
+          ]
         }
       ]
     },
@@ -1115,6 +1593,33 @@
         {
           "type": "news",
           "query": "deep house OR house music"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "hiphop",
+          "communities": 2,
+          "optional": true,
+          "covers": [
+            "hiphopheads"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "edmproduction",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "edmproduction"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "musicproduction",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "edmproduction"
+          ]
         }
       ]
     },
@@ -1129,7 +1634,8 @@
         "IRLEasterEggs",
         "JRPG",
         "Doom",
-        "DnDGreentext"
+        "DnDGreentext",
+        "LeaksAndRumors"
       ],
       "sources": [
         {
@@ -1181,6 +1687,51 @@
           "type": "rss",
           "name": "PC Gamer",
           "url": "https://www.pcgamer.com/rss/"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "games",
+          "communities": 2,
+          "optional": true,
+          "covers": [
+            "Games"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "doom",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Doom"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "creepygaming",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "creepygaming"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "dnd",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "DnDGreentext"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "gamingleaksandrumours",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "LeaksAndRumors"
+          ]
         }
       ]
     },
@@ -1223,7 +1774,10 @@
         {
           "type": "lemmy_topic",
           "query": "fallout",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "classicfallout"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -1238,7 +1792,10 @@
         {
           "type": "lemmy_topic",
           "query": "paradox",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "hoi4"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -1272,6 +1829,42 @@
         {
           "type": "news",
           "query": "\"Hearts of Iron\" OR \"Cities: Skylines\""
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "darksouls",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "darksouls"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "finalfantasy7",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "FFVIIRemake"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "halo",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "HaloOnline"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "fallguys",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "FallGuysGame"
+          ]
         }
       ]
     },
@@ -1321,6 +1914,24 @@
         {
           "type": "news",
           "query": "strength training study"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "bodybuilding",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "FunBodybuilding"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "weightlifting",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "gainit"
+          ]
         }
       ]
     },
@@ -1356,6 +1967,24 @@
         {
           "type": "news",
           "query": "used car prices OR new car review"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "carporn",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "carporn"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "classiccars",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "carporn"
+          ]
         }
       ]
     },
@@ -1382,13 +2011,19 @@
         "consciousness",
         "ABoringDystopia",
         "HailCorporate",
-        "Consoom"
+        "Consoom",
+        "Intelligence",
+        "knowthings",
+        "isitbullshit"
       ],
       "sources": [
         {
           "type": "lemmy_topic",
           "query": "todayilearned",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "Iknowthings"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -1408,7 +2043,10 @@
         {
           "type": "lemmy_topic",
           "query": "italy",
-          "communities": 1
+          "communities": 1,
+          "covers": [
+            "italianlearning"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -1438,6 +2076,104 @@
         {
           "type": "news",
           "query": "Italy travel"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "interestingasfuck",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "interestingasfuck"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "explainlikeimfive",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "explainlikeimfive"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "asklemmy",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "AskReddit"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "legaladvice",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "legaladvice"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "italian",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "italianlearning"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "occult",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "EsotericOccult"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "philosophy",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "consciousness"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "worldnews",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "GlobalTalk"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "ama",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "IAmA"
+          ]
+        },
+        {
+          "type": "news",
+          "query": "intelligence agency OR CIA OR espionage",
+          "covers": [
+            "Intelligence"
+          ],
+          "name": "Intelligence news"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "snopes",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "isitbullshit"
+          ]
         }
       ]
     },
@@ -1465,7 +2201,10 @@
         {
           "type": "lemmy_topic",
           "query": "memes",
-          "communities": 2
+          "communities": 2,
+          "covers": [
+            "dankchristianmemes"
+          ]
         },
         {
           "type": "lemmy_topic",
@@ -1501,6 +2240,69 @@
           "type": "rss",
           "name": "xkcd",
           "url": "https://xkcd.com/atom.xml"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "shittymoviedetails",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "shittymoviedetails"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "okbuddy",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "okbuddycinephile"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "jojo",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "JoJoMemes"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "holdmybeer",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "holdmybeer"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "cursedimages",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "cursedimages"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "historymemes",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "HistoryMemes"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "dril",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "dril"
+          ]
         }
       ]
     },
@@ -1534,6 +2336,33 @@
         {
           "type": "bsky_search",
           "query": "dead internet"
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "glitchinthematrix",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "Glitch_in_the_Matrix"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "retrofuturism",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "LostFutures"
+          ]
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "vaporwave",
+          "communities": 1,
+          "optional": true,
+          "covers": [
+            "LostFutures"
+          ]
         }
       ]
     }

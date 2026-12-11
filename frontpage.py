@@ -38,8 +38,8 @@ AI_KEY_PATH = os.path.join(HERE, "ai_key.txt")
 STATE_LOCK = threading.Lock()
 REFRESHING = {"on": False}
 CACHE_PATH = os.environ.get("FP_CACHE") or os.path.join(HERE, "cache.json")
-VERSION = "0.7"
-UA = "FrontPage/0.7 (personal feed reader)"
+VERSION = "0.8"
+UA = "FrontPage/0.8 (personal feed reader)"
 
 LOCK = threading.Lock()
 CACHE = {"stories": [], "health": [], "fetched_at": 0, "rss_items": []}
@@ -243,6 +243,8 @@ def fetch_lemmy_topic(src, cfg):
     inst = src.get("instance", "lemmy.world")
     names = resolve_lemmy_topic(inst, src["query"], src.get("communities", 2))
     if not names:
+        if src.get("optional"):  # a best-effort replacement for an old subreddit: absent is fine, not an error
+            raise SkipSource(f"no Lemmy community for '{src['query']}' yet")
         raise LookupError(f"no Lemmy community found for '{src['query']}'")
     out = []
     for n in names:
@@ -518,6 +520,33 @@ def cluster(stories):
     return out
 
 
+def _squash(t):
+    return re.sub(r"[^a-z0-9]", "", (t or "").lower())
+
+
+def sub_coverage(cfg, results):
+    """Where each old subreddit went: the sources that replace it, and whether they delivered this run."""
+    rows = []
+    srcs = []
+    for board, src, items, err, dt, stale in results:
+        srcs.append({"board": board, "label": source_label(src), "covers": {_squash(x) for x in src.get("covers", [])},
+                     "hay": _squash(source_label(src) + " " + json.dumps(src)),
+                     "words": set(re.findall(r"[a-z0-9]+", (source_label(src) + " " + json.dumps(src)).lower())),
+                     "ok": bool(items), "count": len(items)})
+    for b in cfg.get("boards", []):
+        for sub in b.get("reddit", []):
+            k = _squash(sub.rstrip("."))
+            if len(k) < 3:
+                continue
+            via = [s for s in srcs if k in s["covers"] or k in s["words"] or (len(k) >= 4 and k in s["hay"])]
+            live = [s for s in via if s["ok"]]
+            rows.append({"sub": sub.rstrip("."), "board": b["name"],
+                         "via": [{"source": s["label"], "board": s["board"], "count": s["count"]} for s in live][:4],
+                         "status": "direct" if live else "board"})
+    rows.sort(key=lambda r: r["sub"].lower())
+    return rows
+
+
 def refresh():
     REFRESHING["on"] = True
     try:
@@ -607,9 +636,11 @@ def _refresh():
                 it["domain"] = it.get("pub_domain") or domain(it["url"] or "")
                 merged[key] = it
     stories = cluster(list(merged.values()))
+    subs = sub_coverage(cfg, fixed)
     with LOCK:
         CACHE["stories"] = stories
         CACHE["health"] = health
+        CACHE["subs"] = subs
         CACHE["rss_items"] = rss_items
         CACHE["fetched_at"] = time.time()
         CACHE["resolved"] = RESOLVED
@@ -1080,7 +1111,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_json(CONFIG_PATH, {})
                 with LOCK:
                     lite = [dict(s, body=(s.get("body") or "")[:400]) for s in CACHE["stories"]]
-                    data = {"version": VERSION, "stories": lite, "health": CACHE["health"],
+                    data = {"version": VERSION, "stories": lite, "health": CACHE["health"], "subs": CACHE.get("subs", []),
                             "refreshing": REFRESHING["on"],
                             "fetched_at": CACHE["fetched_at"],
                             "boards": [b["name"] for b in cfg.get("boards", [])]}

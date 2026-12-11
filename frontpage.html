@@ -134,7 +134,7 @@
 <button id="nextThread">Next thread &#8595;</button>
 <div id="toast"></div>
 <script>
-const VERSION = "0.7";
+const VERSION = "0.8";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const linkify = s => esc(s).replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -413,6 +413,7 @@ document.addEventListener("click", async e => {
   const t = e.target;
   const b = t.closest("[data-b]");
   if (b) {
+    if (b.closest(".modal")) { e.preventDefault(); b.closest(".modal").remove(); }
     board = b.dataset.b; localStorage.fpBoard = board;
     if (b.dataset.see) { $("#view").value = "feed"; localStorage.fpView = "feed"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
@@ -444,6 +445,15 @@ $("#markRead").onclick = async () => {
   renderAll();
 };
 $("#refresh").onclick = async () => { await api("/api/refresh", {method:"POST"}); DATA.refreshing = true; renderList(); setTimeout(pollRefresh, 3000); };
+function subsHTML() {
+  const rows = DATA.subs || []; if (!rows.length) return "";
+  const direct = rows.filter(r => r.status === "direct").length;
+  return `<details class="subs"><summary><b>Where your subreddits went</b> · ${direct} of ${rows.length} have a direct replacement</summary>
+    <p class="kbd" style="display:block">Reddit can't be read without an account any more, so each old sub maps to real people and outlets elsewhere. ⚠ means nothing close exists yet, so its board's other sources stand in.</p>
+    <table class="prefs">${rows.map(r => `<tr><td>${r.status === "direct" ? "" : "⚠ "}r/${esc(r.sub)}</td><td>${r.status === "direct"
+      ? r.via.map(v => esc(v.source.replace(/^Lemmy topic '[^']*' -> /, "Lemmy ").replace(/^News search /, "News "))).join(", ")
+      : `the <a href="#" data-b="${esc(r.board)}">${esc(r.board)}</a> board`}</td></tr>`).join("")}</table></details>`;
+}
 function openPrefs() {
   const ws = Object.entries(STATE.weights).filter(([k]) => k.startsWith("src:")).sort((a, b) => b[1] - a[1]);
   const row = ([k, w]) => { const name = k.slice(4), pct = Math.min(100, Math.round(w / 4 * 100));
@@ -454,6 +464,7 @@ function openPrefs() {
     <p>▲ shows you more from that source, ▼ hides the story and shows less from its source. Each vote changes how often the source gets a turn by about half. Everything here stays in this browser (Sync copies it to your other devices).</p>
     ${ws.length ? `<table class="prefs">${ws.map(row).join("")}</table>` : `<p class="empty">No votes yet. Every source gets an equal turn.</p>`}
     ${ws.length || dom ? `<p><button class="btn" id="resetAll">Reset all source preferences</button></p>` : ""}
+    ${subsHTML()}
     <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
     <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
     <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p></div></div>`);
