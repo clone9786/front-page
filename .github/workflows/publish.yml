@@ -17,12 +17,13 @@ permissions:
   id-token: write
   actions: write
 
-concurrency:
-  group: front-page-publish
-  cancel-in-progress: false
-
 jobs:
   build:
+    # Only the build+deploy is serialized. The `next` job's 25-minute wait must not hold
+    # the lock, or a config change waits behind it.
+    concurrency:
+      group: front-page-build
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -56,6 +57,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency:
+      group: front-page-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -82,5 +86,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sleep 1500
-          running=$(gh run list --workflow publish.yml --status queued --json databaseId --jq 'length')
-          if [ "$running" = "0" ]; then gh workflow run publish.yml --ref main; fi
+          queued=$(gh run list --workflow publish.yml --status queued --json databaseId --jq 'length')
+          waiting=$(gh run list --workflow publish.yml --status pending --json databaseId --jq 'length')
+          if [ "$queued" = "0" ] && [ "$waiting" = "0" ]; then gh workflow run publish.yml --ref main; fi
