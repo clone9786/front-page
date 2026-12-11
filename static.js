@@ -71,7 +71,13 @@
   async function importCode(code) {
     const incoming = await decode(code);
     if (!incoming || typeof incoming !== "object" || !incoming.seen) throw new Error("not a Front Page sync code");
+    const pv = incoming.private; delete incoming.private;
     saveState(merge(loadState(), incoming));
+    if (pv && Array.isArray(pv.sources)) {  // the Private section's list: union, like everything else
+      let mine = {}; try { mine = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {}
+      const srcs = [...(mine.sources || [])]; for (const x of pv.sources) if (!srcs.includes(x)) srcs.push(x);
+      localStorage.fpPrivate = JSON.stringify({on: !!(mine.on || pv.on), sources: srcs, relay: mine.relay || pv.relay || ""});
+    }
   }
 
   // ------------------------------------------------------------- fetching
@@ -279,6 +285,7 @@ january february march april may june july august september october november dec
   }
   async function openSync() {
     const st = pruneSeen(loadState());
+    try { const pv = JSON.parse(localStorage.fpPrivate || "null"); if (pv && pv.on) st.private = pv; } catch (e) {}
     const code = await encode(st);
     const link = location.origin + location.pathname + "#sync=" + code;
     const m = modal(`<h3 style="margin-top:0">Phone, PC and sync</h3>

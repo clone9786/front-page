@@ -18,7 +18,7 @@ def fn(name):
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class PrivateTest(unittest.TestCase):
     def run_js(self, body):
-        code = fn("pvParse") + fn("pvMedia") + body
+        code = fn("pvParse") + fn("pvDetect") + fn("pvMedia") + fn("pvRelayURL") + body
         out = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True)
         return json.loads(out.stdout)
 
@@ -36,6 +36,21 @@ class PrivateTest(unittest.TestCase):
         self.assertEqual([g["kind"] for g in got], ["video", "video", "gif", "image", "link", "link"])
         self.assertEqual(got[0]["src"], "https://i.example/a.mp4")
 
+    def test_detect_kinds(self):
+        got = self.run_js("""console.log(JSON.stringify([
+          "pics@example.social", "https://bsky.app/profile/someone.example", "https://bsky.app/profile/did:plc:abc/feed/hot",
+          "https://www.redgifs.com/users/someone", "https://redgifs.com/browse?tags=a,b", "https://example.social/@someone",
+          "https://example.social/tags/art", "https://stories.example/WhatsNew.html", "stories.example/feed.xml",
+          "# a comment", "", "not a link", "javascript:alert(1)", "ftp://example.com/x"].map(x => pvDetect(x) && pvDetect(x).kind)))""")
+        self.assertEqual(got, ["lemmy", "bsky", "bsky-feed", "redgifs", "redgifs", "masto", "masto-tag", "web", "web",
+                               None, None, None, None, None])
+
+    def test_relay_url(self):
+        got = self.run_js("""console.log(JSON.stringify([pvRelayURL("https://r.example/?key=k", "https://a.example/x?y=1"),
+          pvRelayURL("https://r.example/", "https://a.example/"), pvRelayURL("", "https://a.example/")]))""")
+        self.assertEqual(got, ["https://r.example/?key=k&url=https%3A%2F%2Fa.example%2Fx%3Fy%3D1",
+                               "https://r.example/?url=https%3A%2F%2Fa.example%2F", ""])
+
     def test_off_by_default_and_not_remembered_as_start_view(self):
         self.assertIn('return {on: !!v.on', HTML)
         self.assertIn('private: "today"})[localStorage.fpView]', HTML)
@@ -45,8 +60,12 @@ class PrivateTest(unittest.TestCase):
         # Sources live only in the reader's browser; the build never fetches or publishes them.
         cfg = (HERE / "config.json").read_text(encoding="utf-8").lower()
         self.assertNotIn("nsfw", cfg)
-        for f in ("build.py", "frontpage.py", "ledger.py", "static.js"):
+        for f in ("build.py", "frontpage.py", "ledger.py"):
             self.assertNotIn("fpPrivate", (HERE / f).read_text(encoding="utf-8"))
+        # Sync carries the list only inside the link the reader copies; static.js never uploads it.
+        js = (HERE / "static.js").read_text(encoding="utf-8")
+        self.assertNotIn("api.github.com", js)
+        self.assertNotIn("gist", js.lower())
 
 
 if __name__ == "__main__":
