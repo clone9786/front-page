@@ -1,0 +1,86 @@
+name: Publish Front Page
+
+# Fetches every feed, builds the static site and deploys it to GitHub Pages.
+# No story data is committed: the site goes out as a Pages artifact, and the
+# small cache.json (last good copy per source, AI takes) rides in actions/cache.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['config.json', 'frontpage.py', 'frontpage.html', 'static.js', 'build.py', 'icon.png', '.github/workflows/publish.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: front-page-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+      - name: Restore cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cache.json
+          key: fp-cache-${{ github.run_id }}
+          restore-keys: fp-cache-
+      - name: Fetch feeds and build site
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FP_BSKY_HANDLE: ${{ secrets.FP_BSKY_HANDLE }}
+          FP_BSKY_APP_PASSWORD: ${{ secrets.FP_BSKY_APP_PASSWORD }}
+        run: python build.py
+      - name: Save cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache.json
+          key: fp-cache-${{ github.run_id }}
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Retry once (Pages sometimes can't find the artifact)
+        id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  # GitHub delays and skips cron runs on quiet repos, so each run queues the next one.
+  next:
+    needs: deploy
+    if: always() && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Queue the next run in ~25 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sleep 1500
+          running=$(gh run list --workflow publish.yml --status queued --json databaseId --jq 'length')
+          if [ "$running" = "0" ]; then gh workflow run publish.yml --ref main; fi

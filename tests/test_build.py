@@ -1,0 +1,77 @@
+"""Offline test of the hosted build: fake sources and comment APIs, real build.py.
+
+Run: python3 -m unittest discover -s tests
+"""
+import json
+import re
+import os
+import sys
+import tempfile
+import time
+import unittest
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
+
+
+def fake_items(board, src):
+    now = time.time()
+    base = abs(hash(board + json.dumps(src, sort_keys=True))) % 100000
+    out = []
+    for i in range(4):
+        url = f"https://example.com/{base}/{i}"
+        out.append({"id": f"hn:{base}{i}", "title": f"{board} story {i} about thing{base} topic{i}",
+                    "url": url, "source": "Fake " + src["type"], "source_kind": "hn" if i % 2 else "rss",
+                    "feed": "fake", "author": "someone", "ts": now - i * 3600, "score": 10 + i,
+                    "comments": 5, "thread_url": url + "#c", "body": "body " * 50,
+                    "_links": ["example.com/0/0"]})
+    return out
+
+
+class BuildTest(unittest.TestCase):
+    def test_build_writes_site(self):
+        tmp = tempfile.mkdtemp()
+        os.environ["FP_CACHE"] = os.path.join(tmp, "cache.json")
+        os.environ["FP_OUT"] = os.path.join(tmp, "site")
+        os.environ.pop("ANTHROPIC_API_KEY", None)
+        import frontpage as fp
+        fp.CACHE_PATH = os.environ["FP_CACHE"]
+        import build
+        build.OUT = os.environ["FP_OUT"]
+        cfg = fp.load_json(fp.CONFIG_PATH, {})
+        boards = {b["name"]: b for b in cfg["boards"]}
+        for t in list(fp.FETCHERS):
+            fp.FETCHERS[t] = lambda src, cfg, t=t: fake_items(
+                next(n for n, b in boards.items() if src in b["sources"]), src)
+        tree = [{"author": "a", "text": "real comment", "ts": time.time(), "score": 3, "replies": []}]
+        fp.thread_for = lambda sid: tree
+        fp.elsewhere = lambda url, ex: ([], [])
+        fp.by_headline = lambda s, ex: ([], [])
+        fp.ai_key = lambda: None
+
+        build.build()
+
+        site = os.environ["FP_OUT"]
+        data = json.load(open(os.path.join(site, "data", "stories.json")))
+        self.assertTrue(data["hosted"])
+        self.assertEqual(data["version"], fp.VERSION)
+        self.assertGreater(len(data["stories"]), 100)
+        self.assertEqual(set(data["boards"]), set(boards))
+        pre = [s for s in data["stories"] if s.get("pre")]
+        self.assertGreater(len(pre), len(boards))
+        d = json.load(open(os.path.join(site, "data", "d", pre[0]["pre"] + ".json")))
+        self.assertEqual(d["threads"][0]["comments"][0]["text"], "real comment")
+        page = open(os.path.join(site, "index.html")).read()
+        self.assertIn('<script src="static.js"></script>', page)
+        self.assertNotIn('href="/icon.png"', page)
+        for f in ("static.js", "icon.png", "manifest.webmanifest", ".nojekyll"):
+            self.assertTrue(os.path.exists(os.path.join(site, f)), f)
+        self.assertTrue(os.path.exists(os.environ["FP_CACHE"]))
+        # no secrets or keys end up in the site
+        blob = "".join(open(os.path.join(dp, f), errors="ignore").read()
+                       for dp, _, fs in os.walk(site) for f in fs if not f.endswith(".png"))
+        self.assertIsNone(re.search(r"sk-ant-[A-Za-z0-9_-]{20,}", blob))
+
+
+if __name__ == "__main__":
+    unittest.main()

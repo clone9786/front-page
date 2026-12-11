@@ -1,0 +1,174 @@
+"""Build the hosted (GitHub Pages) copy of Front Page.
+
+Runs in GitHub Actions on a schedule. It reuses frontpage.py's fetchers, then
+writes a static site to ./site:
+
+  site/index.html            the same page as the PC version, plus static.js
+  site/static.js             stands in for the PC server inside the browser
+  site/data/stories.json     every story, balanced and clustered
+  site/data/d/<id>.json      pre-built discussions for the top stories per board
+  site/manifest.webmanifest, site/icon.png
+
+Nothing is committed. cache.json (last good copy per source, matched Lemmy
+communities, AI takes) is carried between runs with actions/cache.
+
+Optional repository secrets:
+  ANTHROPIC_API_KEY        turns on the AI take for top stories (also needs
+                           "ai_take": {"enabled": true} in config.json)
+  FP_BSKY_HANDLE, FP_BSKY_APP_PASSWORD   turns on Bluesky search sources
+"""
+import hashlib
+import json
+import os
+import shutil
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import frontpage as fp
+
+OUT = os.environ.get("FP_OUT") or os.path.join(fp.HERE, "site")
+
+
+def short_id(key):
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
+
+
+def pick_prebuilt(stories, boards, per_board, max_age_h=24):
+    """The stories most likely to be opened: the top few per board from the last day."""
+    now = time.time()
+    chosen, seen = [], set()
+    for b in boards:
+        pool = [s for s in stories if b in s["boards"] and now - s["ts"] < max_age_h * 3600]
+        pool.sort(key=lambda s: -(s.get("norm", 0) + 0.15 * len(s.get("related") or []) + 0.02 * (s.get("comments") or 0)))
+        for s in pool[:per_board]:
+            if s["key"] not in seen:
+                seen.add(s["key"])
+                chosen.append(s)
+    return chosen
+
+
+def build():
+    t0 = time.time()
+    cfg = fp.load_json(fp.CONFIG_PATH, {})
+    host = cfg.get("hosted", {})
+    cached = fp.load_json(fp.CACHE_PATH, None)
+    if cached:
+        fp.CACHE.update(cached)
+        if cached.get("version") == fp.VERSION:
+            fp.RESOLVED.update(cached.get("resolved") or {})
+        fp.AI_CACHE.update(cached.get("ai") or {})
+    fp.refresh()
+    stories = fp.CACHE["stories"]
+    boards = [b["name"] for b in cfg.get("boards", [])]
+
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(os.path.join(OUT, "data", "d"))
+
+    # AI takes: only when a key is present and the config turns them on; capped per run.
+    # The repository secret alone turns it on for the hosted copy (set "ai_takes_per_day": 0 to stop).
+    ai_on = bool(fp.ai_key()) and int(host.get("ai_takes_per_day", 40)) > 0
+    if ai_on:
+        os.environ["FP_AI_ON"] = "1"
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    day = fp.CACHE.get("ai_day") or {}
+    if day.get("date") != today:
+        day = {"date": today, "count": 0}
+    ai_budget = max(0, min(int(host.get("ai_takes_per_run", 8)),
+                           int(host.get("ai_takes_per_day", 40)) - day["count"]))
+    ai_min_comments = int(host.get("ai_min_comments", 8))
+
+    pre = pick_prebuilt(stories, boards, int(host.get("prebuilt_per_board", 3)))
+
+    def disc(s):
+        try:
+            return s, fp.discussion(s["key"], want_ai=False)
+        except Exception as e:  # one bad lookup shouldn't sink the build
+            return s, {"error": f"{type(e).__name__}: {e}"}
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(disc, pre))
+
+    made = 0
+    ai_made = 0
+    prebuilt = {}
+    for s, d in results:
+        if d.get("error"):
+            continue
+        if ai_on and s["key"] not in fp.AI_CACHE and ai_made < ai_budget:
+            n = sum(len(fp.flatten(t["comments"], 1000)) for t in d["threads"])
+            if n >= ai_min_comments:
+                res = fp.ai_take(s, d["threads"])
+                if res.get("status") == "ok":
+                    ai_made += 1
+                    day["count"] += 1
+                else:
+                    print("  AI take:", res.get("text"))
+        if s["key"] in fp.AI_CACHE:
+            d["ai"] = fp.AI_CACHE[s["key"]]
+        d.pop("ai_ready", None)
+        d["built_at"] = time.time()
+        sid = short_id(s["key"])
+        fp.save_json(os.path.join(OUT, "data", "d", sid + ".json"), d)
+        prebuilt[s["key"]] = sid
+        made += 1
+
+    # Published takes (news articles that link to a story) are worked out here,
+    # so the browser never has to download every RSS item.
+    by_link = {}
+    for it in fp.CACHE.get("rss_items", []):
+        for l in it.get("links", []):
+            by_link.setdefault(l, []).append(it)
+    lite = []
+    for s in stories:
+        row = dict(s, body=(s.get("body") or "")[:400])
+        n = fp.norm_url(s.get("url"))
+        takes = [dict(t, links=None) for t in by_link.get(n, []) if fp.norm_url(t["url"]) != n][:10] if n else []
+        for t in takes:
+            t.pop("links", None)
+        if takes:
+            row["takes"] = takes
+        if s["key"] in prebuilt:
+            row["pre"] = prebuilt[s["key"]]
+        lite.append(row)
+
+    # trim the AI cache to stories still in the feed
+    live = {s["key"] for s in stories}
+    fp.CACHE["ai_day"] = day
+    fp.CACHE["ai"] = {k: v for k, v in fp.AI_CACHE.items() if k in live}
+    fp.save_json(fp.CACHE_PATH, fp.CACHE)
+
+    ok = sum(1 for h in fp.CACHE["health"] if h["ok"])
+    data = {"version": fp.VERSION, "stories": lite, "health": fp.CACHE["health"],
+            "refreshing": False, "fetched_at": fp.CACHE["fetched_at"], "boards": boards,
+            "hosted": True, "ai_on": ai_on, "prebuilt": made}
+    with open(os.path.join(OUT, "data", "stories.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+    page = open(os.path.join(fp.HERE, "frontpage.html"), encoding="utf-8").read()
+    page = (page.replace('href="/manifest.webmanifest"', 'href="manifest.webmanifest"')
+                .replace('href="/icon.png"', 'href="icon.png"')
+                .replace("<script>", '<script src="static.js"></script>\n<script>', 1))
+    with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+    shutil.copy(os.path.join(fp.HERE, "static.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "icon.png"), OUT)
+    fp.save_json(os.path.join(OUT, "manifest.webmanifest"),
+                 {"name": "Front Page", "short_name": "Front Page", "start_url": "./", "scope": "./",
+                  "display": "standalone", "background_color": "#111317", "theme_color": "#111317",
+                  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]})
+    open(os.path.join(OUT, ".nojekyll"), "w").close()
+
+    print(f"{len(stories)} stories, {ok}/{len(fp.CACHE['health'])} sources OK, "
+          f"{made} discussions pre-built, {ai_made} new AI takes, {time.time() - t0:.0f}s")
+    for h in fp.CACHE["health"]:
+        if not h["ok"] and not h.get("skipped"):
+            print(f"  ERR {h['source']}: {h['error']}")
+    if ok == 0:
+        print("Every source failed; not publishing an empty site.")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    build()
