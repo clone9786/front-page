@@ -223,6 +223,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 19. Wallpapers board (b, Dec 12): full-size pictures from 4chan /wg/ in their own tab, as a grid of whole (uncropped) thumbnails; tap one for full size. A board marked `"gallery": true` in config.json never appears on Today, Latest, Unread, front-page search or unread counts, and gets no pre-built discussions.
     - 4chan's API rules are followed: at most one request a second, `If-Modified-Since` on every request (bodies remembered, slimmed, in cache.json), the catalog plus 6 threads per build, and the tab credits 4chan with a link. Pictures are linked from 4chan's image server, never copied.
+    - /wg/ threads run for weeks, so the source sets its own `max_age_days` (45); any source can override the global age limit this way.
     - Only boards in `CHAN_WORKSAFE` can be read (GitHub's rules); a test checks it, and that any `fourchan` source sits on a gallery board.
 
 ## Backlog (in rough order)

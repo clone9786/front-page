@@ -873,7 +873,7 @@ def _refresh():
                 rss_items.append({"title": it["title"], "url": it["url"], "source": it["source"],
                                   "author": it["author"], "ts": it["ts"], "body": it["body"][:600],
                                   "links": [norm_url(l) for l in it.get("_links", [])]})
-            if it["ts"] < cutoff:
+            if it["ts"] < (time.time() - src["max_age_days"] * 86400 if "max_age_days" in src else cutoff):
                 continue
             it.pop("_links", None)
             it["norm"] = (it["score"] / median) if it["score"] > 0 else 0.6
