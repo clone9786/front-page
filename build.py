@@ -184,6 +184,8 @@ def build():
     weak = [r["sub"] for r in subs if r["status"] != "direct"]
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")
     print("  only covered by their board: " + ", ".join(weak))
+    for g in gallery:
+        print(f"Picture board {g}: {sum(1 for s in stories if s['boards'][0] == g)} pictures")
     print(f"Diamond Ledger: {len(games)} upcoming games, {len(ledger_hits)} stories matched to one")
     by_key = {s["key"]: s for s in stories}
     gname = {g["id"]: f'{g["a"]} at {g["h"]}' for g in games}
