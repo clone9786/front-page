@@ -243,6 +243,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 24. Lighter app: the paused Private section's code moved to `private.js`, which loads only when Private is opened (the PC server serves it too). Main page plus shim went from about 147 KB to about 113 KB. The build log prints the size of stories.json.
 
+25. Story page: a **Coverage** timeline (every outlet's own headline with its time, oldest first, "first" marked, 5 shown and the rest folded) replaces the folded "Also covered by" list. A plain **"Why it's here"** line gives the board, how many outlets cover the story, whether you boosted the source, a Ledger game, and whether it's new since your last visit. Related entries now carry `ts`. The News layout stacks into one column while a story is open on desktop.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
@@ -272,7 +274,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 ## Next-level ideas (past the backlog; pick by value to b)
 
 - **Story pages that understand the story.**
-  - Group coverage of one event across sources ("6 sources") with a timeline.
+  - ~~Group coverage of one event across sources with a timeline~~ (PR 29).
   - Show "what's new since you last looked" for developing stories.
 - **A morning edition.** An optional daily digest page (or a PWA notification, with no accounts) built from the boards b reads most. b has to say yes to notifications.
 - **Better discussion.**

@@ -687,7 +687,7 @@ def cluster(stories):
         for other in g[1:]:
             lead["related"].append({"title": other["title"], "source": other["source"], "url": other["url"],
                                     "thread_url": other["thread_url"], "id": other["id"],
-                                    "comments": other["comments"], "desk": other.get("desk")})
+                                    "comments": other["comments"], "desk": other.get("desk"), "ts": other.get("ts")})
             lead["related"] += other.get("related", [])
             lead["also"] += other["also"]
             lead["comments"] += other["comments"]
