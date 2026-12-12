@@ -265,6 +265,7 @@
   nav.bottom { display:none; }
   #searchBtn { display:none; }
   @media (min-width: 901px) { .m-only { display:none; } }
+  @media (max-width: 900px) { .d-only { display:none; } }
 
   @media (max-width: 1100px) { .dateline { display:none; } #q { width:120px; } .tools { gap:6px; } }
   @media (max-width: 1000px) { #markRead { display:none; } }
@@ -673,8 +674,8 @@ function todayHTML() {
       ${cardHTML(feat, false)}${more.map(miniHTML).join("")}</section>`;
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
-  const newN = LAST_LOOK ? CURRENT.filter(isNew0).length : 0;
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}<div class="fronts">${frontsHTML}</div>`;
+  const newN = LAST_LOOK ? CURRENT.filter(isNew0).length : 0, wx = wxText();
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
@@ -759,6 +760,11 @@ function galOpen(i) {
   PV_LIST = GAL.map(s => ({kind: "image", src: s.url, thumb: s.image, title: s.title + (s.w ? ` · ${s.w}×${s.h}` : ""), from: s.source, ts: s.ts, link: s.thread_url}));
   pvViewer(i);
 }
+// Masthead weather, from the build (Open-Meteo, credited in the footer). Hidden when it's more than 3 hours old.
+function wxText() {
+  const w = DATA.weather; if (!w || Date.now()/1000 - w.at > 3 * 3600) return "";
+  return `${w.place} ${w.now}°, ${w.sky}, high ${w.hi}°` + (w.rain >= 40 ? `, ${w.rain}% chance of ${/snow/.test(w.day_sky) ? "snow" : "rain"}` : "");
+}
 function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
@@ -781,7 +787,7 @@ function renderList() {
   const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
   $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
     DATA.health.map(h => `<tr><td>${h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || "")}</td></tr>`).join("") +
-    `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
+    `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p><p class="kbd">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
   renderBoards();
 }
 function renderAll() { renderList(); }

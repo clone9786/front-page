@@ -21,6 +21,13 @@
     "ai_takes_per_day": 40,
     "ai_min_comments": 8
   },
+  "weather": {
+    "place": "Pittsburgh",
+    "lat": 40.44,
+    "lon": -79.996,
+    "tz": "America/New_York",
+    "_help": "Masthead weather from Open-Meteo (free, no key). Remove to turn off."
+  },
   "ledger": {
     "_help": "Diamond Ledger (b's forecast site) public data. Forecasts show next to matchup stories on these boards, and team boards show their next game. Set enabled to false to turn it off.",
     "enabled": true,

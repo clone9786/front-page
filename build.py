@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import frontpage as fp
 import ledger
+import weather
 
 OUT = os.environ.get("FP_OUT") or os.path.join(fp.HERE, "site")
 
@@ -61,10 +62,18 @@ def build():
         fp.AI_CACHE.update(cached.get("ai") or {})
     # Diamond Ledger forecasts download while the feeds do.
     lcfg = cfg.get("ledger") or {}
-    with ThreadPoolExecutor(max_workers=1) as lx:
+    def wx():
+        try:
+            return weather.fetch(cfg, lambda u: fp.get_json(u, timeout=20, tries=2))
+        except Exception as e:  # weather is a nicety; never sink a build
+            print("  weather:", type(e).__name__, e)
+            return None
+    with ThreadPoolExecutor(max_workers=2) as lx:
         lfut = lx.submit(ledger.fetch, cfg, lambda u: fp.get_json(u, timeout=30, tries=2))
+        wfut = lx.submit(wx)
         fp.refresh()
         games, ledger_errors = lfut.result()
+        wx_now = wfut.result()
     if games:
         fp.CACHE["ledger"] = {"games": games, "at": time.time()}
     elif ledger_errors and fp.CACHE.get("ledger"):  # keep the last good copy, minus games already played
@@ -160,6 +169,8 @@ def build():
             "newsroom": next((x["name"] for x in cfg.get("boards", []) if x.get("layout") == "news"), None),
             "subs": fp.CACHE.get("subs", []),
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
+    if wx_now:
+        data["weather"] = wx_now
     if games:
         data["ledger"] = {"games": games, "boards": lcfg.get("boards") or {}, "teams": lcfg.get("teams") or {},
                           "base": lcfg["base"].rstrip("/") + "/"}
