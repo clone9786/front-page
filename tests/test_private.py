@@ -65,7 +65,7 @@ class PrivateTest(unittest.TestCase):
         # Sync carries the list only inside the link the reader copies; static.js never uploads it.
         js = (HERE / "static.js").read_text(encoding="utf-8")
         self.assertNotIn("api.github.com", js)
-        self.assertNotIn("gist", js.lower())
+        self.assertNotRegex(js.lower(), r"\bgists?\b")  # ("register" is fine)
 
 
 if __name__ == "__main__":

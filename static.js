@@ -91,8 +91,11 @@
   }
   async function loadStories() {
     DATA = await getJSON("data/stories.json?t=" + Math.floor(Date.now() / 60000), 30000);
+    if (!navigator.onLine && DATA && DATA.fetched_at) setTimeout(() => window.toast && toast("You're offline. This is the last edition you loaded."), 600);
     return DATA;
   }
+  // Offline reading: a small service worker keeps the last edition (see sw.js).
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
   // --------------------------------------------------------- text helpers (ported from frontpage.py)
   const STOP = new Set(`the a an and or of to in on for with from by at as is are was were be been it its this that these

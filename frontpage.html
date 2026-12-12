@@ -62,6 +62,7 @@
   .meta .dot::before { content:"·"; margin-right:6px; }
   .story { cursor:pointer; position:relative; }
   .story.read .hl { color:var(--faint); }
+  .story.new .hl::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin:0 7px 0 1px; vertical-align:.18em; }
   .story.sel .hl { color:var(--accent); }
   .hl { font-family:var(--serif); font-weight:700; letter-spacing:-.01em; color:var(--text); margin:0; overflow-wrap:anywhere; }
   .story:hover .hl { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
@@ -105,6 +106,7 @@
   .row-h { display:flex; justify-content:space-between; align-items:center; margin:26px 0 4px; }
   .empty { color:var(--dim); padding:18px 0; }
   .intro { color:var(--dim); font-size:14px; margin:0 0 10px; }
+  .since .nd { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:7px; vertical-align:.1em; }
 
   /* reading pane */
   #detail { display:none; min-width:0; }
@@ -379,6 +381,21 @@ const isMobile = () => matchMedia("(max-width: 900px)").matches;
 let DATA = {stories:[], boards:[], health:[]};
 let STATE = {votes:{}, saved:{}, hidden:{}, seen:{}, weights:{}, mutedWords:[], mutedSources:[], mutedAuthors:[]};
 let board = localStorage.fpBoard || "Front page", selected = null, CURRENT = [];
+// "New since you last looked": stories published after your previous visit get a small dot. A visit ends
+// when the app has been out of sight for 20 minutes, so switching apps briefly doesn't clear the dots.
+let LAST_LOOK = +localStorage.fpLastLook || 0;
+let lookAway = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { lookAway = Date.now(); localStorage.fpLastLook = Math.floor(Date.now() / 1000); }
+  else if (lookAway && Date.now() - lookAway > 20 * 60e3 && !selected && $("#view").value !== "private") { LAST_LOOK = Math.floor(lookAway / 1000); load(); }
+});
+const isNew0 = s => LAST_LOOK && s.ts > LAST_LOOK && !STATE.seen[s.key];
+// Dots only help when they pick out a few stories; after a long absence nearly everything is new, so stay calm.
+let NEW_FOR = null, NEW_ON = false;
+const isNew = s => {
+  if (NEW_FOR !== DATA) { NEW_FOR = DATA; const recent = DATA.stories.filter(x => Date.now()/1000 - x.ts < 36 * 3600); NEW_ON = recent.length > 0 && recent.filter(isNew0).length / recent.length <= 0.4; }
+  return NEW_ON && isNew0(s);
+};
 $("#view").value = ({digest: "today", private: "today"})[localStorage.fpView] || localStorage.fpView || "today";
 if (!$("#view").value) $("#view").value = "today";
 $("#sort").value = localStorage.fpSort || "hot";
@@ -577,7 +594,7 @@ function gamesHTML(b) {
     <span class="note">Diamond Ledger model forecasts · <a href="${esc(DATA.ledger.base)}home.html" target="_blank" rel="noopener noreferrer">open the Ledger &#8599;</a></span></div>
     <div class="games-row">${list.map(g => gameHTML(g, multi)).join("")}</div></section>`;
 }
-function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""}`; }
+function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""} ${isNew(s) ? "new" : ""}`; }
 function leadHTML(s) {
   return `<article class="${cls(s)} lead ${s.image ? "" : "noimg"}" data-k="${esc(s.key)}" data-act="open">${img(s)}
     <div><span class="kicker">${esc(s.boards[0])}</span><h2 class="hl" style="margin-top:8px">${esc(s.title)}</h2>
@@ -671,7 +688,8 @@ function todayHTML() {
       ${cardHTML(feat, false)}${more.map(miniHTML).join("")}</section>`;
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
+  const newN = LAST_LOOK ? CURRENT.filter(isNew0).length : 0;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (newN ? `<p class="intro since"><span class="nd"></span>${newN} new since you last looked, ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})}</p>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.

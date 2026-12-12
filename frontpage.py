@@ -433,9 +433,24 @@ def _xml_text(el, *names):
     return ""
 
 
+def xml_repair(raw):
+    """Fix the usual ways a feed breaks XML: a bare '&', control characters, junk before the first tag."""
+    t = raw.decode("utf-8", "replace")
+    t = t[t.find("<"):] if "<" in t else t
+    t = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", t)
+    t = re.sub(r"&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]+|#x[0-9a-fA-F]+);)", "&amp;", t)
+    # HTML-only named entities aren't defined in XML; turn them into characters
+    t = re.sub(r"&([a-zA-Z][a-zA-Z0-9]*);", lambda m: m.group(0) if m.group(1) in ("amp", "lt", "gt", "quot", "apos")
+               else html.unescape(m.group(0)).replace("&", "&amp;").replace("<", "&lt;"), t)
+    return t.encode("utf-8")
+
+
 def fetch_rss(src, cfg):
     raw = http_get(src["url"], accept="application/rss+xml, application/atom+xml, application/xml, text/xml")
-    root = ET.fromstring(raw)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        root = ET.fromstring(xml_repair(raw))
     ns = XML_NS
     items = root.findall(".//item") or root.findall(".//a:entry", ns)
     keywords = [k.lower() for k in src.get("keywords", [])]

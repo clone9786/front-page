@@ -1228,9 +1228,9 @@
           "url": "https://www.bucsdugout.com/rss/index.xml"
         },
         {
-          "type": "rss",
+          "type": "news",
           "name": "Pirates Prospects",
-          "url": "https://www.piratesprospects.com/feed"
+          "query": "site:piratesprospects.com OR \"Pirates prospect\""
         },
         {
           "type": "news",
@@ -1276,8 +1276,8 @@
       "sources": [
         {
           "type": "news",
-          "name": "Cardiac Hill (Pitt)",
-          "query": "site:cardiachill.com"
+          "name": "Pitt Panthers news",
+          "query": "\"Pitt Panthers\""
         },
         {
           "type": "news",
@@ -2353,8 +2353,8 @@
         },
         {
           "type": "news",
-          "name": "National Parks Traveler",
-          "query": "site:nationalparkstraveler.org"
+          "name": "National parks news",
+          "query": "\"national park\" OR \"national parks\""
         },
         {
           "type": "rss",

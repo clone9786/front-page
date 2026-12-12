@@ -230,6 +230,12 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Ranking: how many separate outlets cover a story (cluster + also), plus `imp`, over (age+2)^0.6. Page: lead with "How others have it" (other outlets' own headlines, linked), a numbered top 10, desks, then Latest with times. Near-duplicate events are folded client-side.
     - Boards with `layout` or `gallery` are "separate" (`DATA.separate`): kept off Today, Latest, Unread and front-page search. A story that is also on a normal board still shows there. Clusters of two newsroom (rss) stories may grow to 10, not 6.
 
+21. Offline reading, "new since you last looked", sturdier feeds (Dec 12).
+    - `sw.js`: a network-first service worker on the hosted copy. It keeps the last edition and the last 150 opened threads, same-site only, and shows a toast when offline.
+    - On return, stories published since your previous visit get a small accent dot, with a "N new since you last looked" line on Today. The dots are hidden when more than 40% of stories are new. Coming back after more than 20 minutes away reloads the data in place.
+    - `xml_repair()` retries a broken feed after fixing bare `&`, HTML-only entities and control characters (fixes Partially Examined Life). Pirates Prospects, Cardiac Hill and National Parks Traveler searches came back empty and were replaced with broader news searches.
+    - Tests now `node --check` the inline script in frontpage.html, because a syntax error there blanks the whole app.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
@@ -271,7 +277,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
   - Show why each story is on the page ("because you boosted X").
   - Keep it transparent and easy to reset.
 - **Offline and speed.**
-  - A service worker that caches the last edition for subway or no-signal reading.
+  - ~~A service worker that caches the last edition~~ (PR 25).
   - Split `stories.json` by board so phones load less.
 - **Search over the archive.** Keep a rolling 30-day index (a compact JSON per day) for full-text search across past editions.
 - **Saved → reading list.** Save comments too, add read-later with notes, and export.
