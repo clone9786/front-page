@@ -701,6 +701,21 @@
           "query": "\"Black List\" screenplay OR \"Nicholl Fellowship\""
         },
         {
+          "type": "news",
+          "name": "Contests & fellowships",
+          "query": "\"screenwriting competition\" OR \"screenwriting fellowship\" OR \"screenwriting contest\" OR \"writers lab\""
+        },
+        {
+          "type": "news",
+          "name": "Writers Guild",
+          "query": "\"Writers Guild\" OR WGA screenwriters"
+        },
+        {
+          "type": "news",
+          "name": "Filming in Pittsburgh",
+          "query": "\"Pittsburgh Film Office\" OR \"filming in Pittsburgh\" OR \"shot in Pittsburgh\""
+        },
+        {
           "type": "bsky_search",
           "query": "screenwriting"
         },

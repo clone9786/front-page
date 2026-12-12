@@ -160,6 +160,20 @@
   .card2 .txt { white-space:pre-wrap; margin-top:4px; overflow-wrap:anywhere; }
   /* Diamond Ledger forecasts: a model's numbers, labeled as such, never styled like news */
   .meta .lg { color:var(--dim); }
+  .fol { margin:4px 0 22px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
+  .fol ul, .gt { list-style:none; margin:6px 0 0; padding:0; }
+  .fol li { padding:8px 0; border-top:1px solid var(--line); }
+  .fol li:first-child { border-top:none; }
+  .fol a, .gt a { font:600 17px/1.3 var(--serif); color:var(--text); text-decoration:none; display:block; }
+  .fol .meta { display:block; margin-top:2px; }
+  .fol .meta b { color:var(--accent); font-weight:600; }
+  .gcol { display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .gcol .game { flex:none; }
+  .gt li { padding:4px 2px; }
+  .gt a { font-size:14px; font-family:var(--sans); font-weight:400; color:var(--dim); line-height:1.4; min-height:24px; }
+  .cov .nw { color:var(--accent); font-weight:600; }
+  .watchq { margin-left:8px; font-size:13px; min-height:32px; padding:4px 12px; }
+  .fol .meta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .games { margin:18px 0 22px; padding-bottom:22px; border-bottom:1px solid var(--line); }
   .lgcard .games, .games:last-child { border-bottom:none; }
   .games-h { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 14px; margin-bottom:10px; }
@@ -272,7 +286,8 @@
   @media (max-width: 900px) {
     .games-row { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -16px; padding:0 16px 2px; }
     .games-row::-webkit-scrollbar { display:none; }
-    .games-row .game { flex:0 0 78%; max-width:300px; scroll-snap-align:start; }
+    .games-row > .game, .games-row > .gcol { flex:0 0 78%; max-width:300px; scroll-snap-align:start; }
+    .gcol .game { flex:none; }
   }
   @media (max-width: 900px) {
     body { font-size:16px; }
@@ -297,6 +312,8 @@
     .acts { display:none; }
     #detail { position:fixed; inset:0; z-index:40; background:var(--bg); overflow:auto; padding:0 18px 110px; padding-top:env(safe-area-inset-top); }
     main.split #detail { display:block; position:fixed; height:auto; top:0; border:none; padding:0 18px 110px; padding-top:env(safe-area-inset-top); }
+    .dtop .lbl { display:none; }
+    .dtop { gap:6px; }
     .dtop { position:sticky; top:0; background:var(--bg); z-index:2; border-bottom:1px solid var(--line); margin:0 -18px 8px; padding:10px 18px; }
     .reader h2 { font-size:25px; }
     .reader .hero { margin:0 -18px 14px; border-radius:0; }
@@ -597,12 +614,17 @@ function myGames() {
   const now = Date.now() / 1000, home = new Set(Object.values(L.teams || {}));
   return (L.games || []).filter(g => g.t > now - 3 * 3600 && (home.has(g.h) || home.has(g.a))).sort((a, b) => a.t - b.t).slice(0, 4);
 }
+// Game day: the stories about this matchup, right under its forecast.
+function gameTalk(g) {
+  const list = DATA.stories.filter(s => s.lg === g.id && !s.kept && !STATE.hidden[s.key] && !isMuted(s)).sort((a, b) => imp(b) - imp(a)).slice(0, 2);
+  return list.length ? `<ul class="gt">${list.map(s => `<li class="story" data-k="${esc(s.key)}"><a href="#" data-act="open">${esc(s.title)}</a></li>`).join("")}</ul>` : "";
+}
 function gamesHTML(b) {
   const list = b ? boardGames(b) : myGames(); if (!list.length) return "";
   const multi = new Set(list.map(g => g.sp)).size > 1;
   return `<section class="games" aria-label="Upcoming games"><div class="games-h"><span class="kicker">${!b ? "Your teams" : (DATA.ledger.teams || {})[b] ? "Next up" : "Upcoming games"}</span>
     <span class="note">Diamond Ledger model forecasts · <a href="${esc(DATA.ledger.base)}home.html" target="_blank" rel="noopener noreferrer">open the Ledger &#8599;</a></span></div>
-    <div class="games-row">${list.map(g => gameHTML(g, multi)).join("")}</div></section>`;
+    <div class="games-row">${list.map(g => b ? gameHTML(g, multi) : `<div class="gcol">${gameHTML(g, multi)}${gameTalk(g)}</div>`).join("")}</div></section>`;
 }
 function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""} ${isNew(s) ? "new" : ""}`; }
 function leadHTML(s) {
@@ -699,7 +721,7 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const newN = LAST_LOOK ? CURRENT.filter(isNew0).length : 0, wx = wxText();
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}<div class="fronts">${frontsHTML}</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
@@ -799,7 +821,8 @@ function renderList() {
   else {
     CURRENT = visible().slice(0, 200);
     const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
-    html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}</p>` +
+    const watching = q && WATCH.some(w => w.toLowerCase() === q.toLowerCase());
+    html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
       (CURRENT.length ? CURRENT.map(storyHTML).join("") :
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
   }
@@ -838,6 +861,7 @@ async function openStory(key) {
   selected = key;
   const s = DATA.stories.find(x => x.key === key);
   if (!STATE.seen[key]) setKey("seen", key, Date.now());
+  folSeen(s);
   $("#main").classList.add("split");
   if (isMobile() && history.state?.story !== key) history.pushState({story:key}, "");
   renderList();
@@ -897,7 +921,8 @@ function renderDetail() {
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button><span class="sp"></span>
       <button class="btn" data-dact="up" title="More from ${esc(s.source)}" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
       <button class="btn" data-dact="down" title="Hide, and less from ${esc(s.source)}">&#9660;</button>
-      <button class="btn" data-dact="save">${STATE.saved[s.key] ? "&#9733; Saved" : "&#9734; Save"}</button>
+      <button class="btn" data-dact="save" aria-label="${STATE.saved[s.key] ? "Saved" : "Save"}">${STATE.saved[s.key] ? "&#9733;<span class=lbl> Saved</span>" : "&#9734;<span class=lbl> Save</span>"}</button>
+      <button class="btn" data-dact="follow" style="${folKey(s) ? "color:var(--accent);border-color:var(--accent)" : ""}" aria-pressed="${folKey(s) ? "true" : "false"}" aria-label="Follow this story" title="Follow: new reports show at the top of Today">${folKey(s) ? "&#10003;<span class=lbl> Following</span>" : "+<span class=lbl> Follow</span>"}</button>
       ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>` : ""}</div>
     <div class="reader">
     ${s.image ? `<div class="ph hero"><img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}
@@ -914,6 +939,65 @@ function renderDetail() {
   $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none";
 }
 // Every outlet's own headline for this story, oldest first, so you can see how it developed.
+// ---- Follow a developing story ----------------------------------------------------------
+// Kept in this browser. A followed story is found again in later editions by any of its links,
+// because clusters re-form as coverage grows. Each one shows on Today with how many new reports
+// arrived since you last opened it. Dropped after 7 days with no new coverage.
+const FOL = (() => { try { return JSON.parse(localStorage.fpFollow || "{}"); } catch (e) { return {}; } })();
+const folSave = () => { try { localStorage.fpFollow = JSON.stringify(FOL); } catch (e) {} };
+const storyLinks = s => [s.url, ...(s.related || []).map(r => r.url)].filter(Boolean);
+const reports = s => 1 + (s.related || []).length;
+function folFind(f) {
+  const want = new Set(f.links); let best = null, hit = 0;
+  for (const s of DATA.stories) { if (s.kept) continue; const n = storyLinks(s).filter(u => want.has(u)).length; if (n > hit) { hit = n; best = s; } }
+  return best;
+}
+function folKey(s) { return Object.keys(FOL).find(k => k === s.key || FOL[k].links.some(u => storyLinks(s).includes(u))); }
+function follow(s) {
+  const k = folKey(s);
+  if (k) { delete FOL[k]; folSave(); toast("Stopped following this story"); return; }
+  FOL[s.key] = {title: s.title, links: storyLinks(s).slice(0, 30), seen: Date.now() / 1000, n: reports(s), last: s.ts};
+  folSave(); toast("Following. New reports show on Today.", () => { delete FOL[s.key]; folSave(); renderDetail(); });
+}
+function folSeen(s) {   // opening a followed story catches you up on it
+  const k = folKey(s); if (!k) return;
+  const f = FOL[k]; delete FOL[k];
+  FOL[s.key] = Object.assign(f, {prev: f.seen, title: s.title, links: [...new Set([...storyLinks(s), ...f.links])].slice(0, 40), seen: Date.now() / 1000, n: reports(s)});
+  folSave();
+}
+// Watch words: a search you keep. New matching stories (last 36 hours, unread) collect in Following.
+let WATCH = (() => { try { const v = JSON.parse(localStorage.fpWatch || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
+function toggleWatch(q) {
+  const i = WATCH.findIndex(w => w.toLowerCase() === q.toLowerCase());
+  if (i >= 0) { WATCH.splice(i, 1); toast(`Stopped watching "${q}"`); }
+  else { WATCH.push(q); toast(`Watching "${q}". Matches show on Today.`); }
+  try { localStorage.fpWatch = JSON.stringify(WATCH); } catch (e) {}
+  renderList();
+}
+function watchRows() {
+  const now = Date.now() / 1000;
+  return WATCH.map(w => {
+    const hits = DATA.stories.filter(s => !s.kept && !galStory(s) && now - s.ts < 36 * 3600 && !STATE.hidden[s.key] && !isMuted(s) && matchesSearch(s, w));
+    const fresh = hits.filter(s => !STATE.seen[s.key]).sort((a, b) => imp(b) - imp(a));
+    return {w, n: fresh.length, top: fresh[0]};
+  });
+}
+function followingHTML() {
+  const now = Date.now() / 1000, rows = [];
+  for (const [k, f] of Object.entries(FOL)) {
+    const s = folFind(f);
+    const newest = s ? Math.max(s.ts, ...(s.related || []).map(r => r.ts || 0)) : f.last;
+    if (now - Math.max(newest, f.seen) > 7 * 86400) { delete FOL[k]; continue; }
+    if (s) { f.last = newest; const fresh = [s, ...(s.related || [])].filter(x => (x.ts || 0) > f.seen).length; rows.push({s, fresh}); }
+  }
+  folSave();
+  const words = watchRows();
+  if (!rows.length && !words.length) return "";
+  rows.sort((a, b) => b.fresh - a.fresh);
+  return `<section class="fol" aria-label="Stories and words you follow"><span class="kicker">Following</span><ul>${rows.map(({s, fresh}) =>
+    `<li class="story" data-k="${esc(s.key)}"><a href="#" data-act="open">${esc(s.title)}</a><span class="meta">${fresh ? `<b>${fresh} new report${fresh > 1 ? "s" : ""}</b>` : "nothing new yet"} · ${reports(s)} total</span></li>`).join("")}${words.map(x =>
+    `<li><a href="#" data-q="${esc(x.w)}">&ldquo;${esc(x.w)}&rdquo;</a><span class="meta">${x.n ? `<b>${x.n} new stor${x.n > 1 ? "ies" : "y"}</b> · ${esc(x.top.title)}` : "nothing new"}</span></li>`).join("")}</ul></section>`;
+}
 function coverageHTML(s) {
   const all = [{title: s.title, source: s.source, url: s.url, ts: s.ts}, ...(s.related || []).map(r => ({title: r.title, source: r.source, url: r.url || r.thread_url, ts: r.ts}))];
   if (all.length < 2) return "";
@@ -921,7 +1005,8 @@ function coverageHTML(s) {
   const outlets = new Set(all.map(x => x.source)).size;
   const when = ts => { if (!ts) return ""; const d = new Date(ts * 1000), today = new Date().toDateString() === d.toDateString();
     return d.toLocaleString([], today ? {hour: "numeric", minute: "2-digit"} : {weekday: "short", hour: "numeric", minute: "2-digit"}); };
-  const row = (x, i) => `<li class="${x.title === s.title && x.source === s.source ? "me" : ""}"><time>${esc(when(x.ts))}</time><div><span class="src">${esc(x.source)}${i === 0 ? " · first" : ""}</span>
+  const fk = folKey(s), since = fk ? FOL[fk].prev ?? 0 : 0;
+  const row = (x, i) => `<li class="${x.title === s.title && x.source === s.source ? "me" : ""}"><time>${esc(when(x.ts))}</time><div><span class="src">${esc(x.source)}${i === 0 ? " · first" : ""}${since && x.ts > since ? ' · <b class="nw">new</b>' : ""}</span>
     ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}</div></li>`;
   const head = all.slice(0, 5), more = all.slice(5);
   return `<section class="cov"><h3>Coverage · ${outlets} outlet${outlets > 1 ? "s" : ""}</h3><ol>${head.map(row).join("")}</ol>
@@ -980,6 +1065,7 @@ async function storyAction(a, s) {
     setKey("votes", s.key, -1); nudge(s, -1);
     toast(`Hidden · ${levelText(rawWeight(s))} from ${s.source}`, () => { setKey("votes", s.key, was ?? null); nudge(s, 1); renderList(); });
   }
+  if (a === "follow") return follow(s);
   if (a === "save") setKey("saved", s.key, STATE.saved[s.key] ? null : Date.now());
   if (a === "hide") setKey("hidden", s.key, STATE.hidden[s.key] ? null : Date.now());
   renderList();
@@ -1004,6 +1090,8 @@ document.addEventListener("click", async e => {
   }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
   const cs = t.closest("[data-cs]"); if (cs) { CSORT = cs.dataset.cs; localStorage.fpCsort = CSORT; renderDetail(); return; }
+  const wq = t.closest("[data-watch]"); if (wq) return toggleWatch(wq.dataset.watch);
+  const sq = t.closest("[data-q]"); if (sq) { e.preventDefault(); $("#q").value = sq.dataset.q; renderList(); window.scrollTo(0, 0); return; }
   if (t.id === "closeD") return closeStory();
   if (t.id === "nextThread") return jumpNextThread();
   const da = t.closest("[data-dact]");

@@ -251,6 +251,9 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 27. Votes eased (see b's rules); saved stories are kept in the browser (`localStorage.fpKept`) after they roll off the 4-day window, until unsaved; Saved now also lists News and Wallpapers stories.
 
+28. Smaller stories.json: no empty fields, whole-second times, rounded scores, `thread_url` left out when equal to `url` (the page fills it back in on load).
+29. **Follow a story** (b, Dec 12: "go crazy with new features"): `+ Follow` on the story page. Followed stories live in `localStorage.fpFollow`, are found again in later editions by any shared link (clusters re-form), and sit in a **Following** box at the top of Today with "N new reports" since you last opened them; the Coverage list marks new reports. Dropped after 7 days without new coverage. **Watch words:** a search can be kept (`+ Watch these words`, `localStorage.fpWatch`); unread matches from the last 36 hours show in Following with a count and the top headline, and tapping runs the search. **Writer's desk sources:** news searches for contests and fellowships, the Writers Guild, and filming in Pittsburgh on the Screenwriting board. **Game day:** under each of your teams' Ledger games on Today, the two most important stories matched to that game.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
@@ -281,7 +284,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 - **Story pages that understand the story.**
   - ~~Group coverage of one event across sources with a timeline~~ (PR 29).
-  - Show "what's new since you last looked" for developing stories.
+  - ~~Show "what's new since you last looked" for developing stories~~ (Follow, PR 33).
 - **A morning edition.** An optional daily digest page (or a PWA notification, with no accounts) built from the boards b reads most. b has to say yes to notifications.
 - **Better discussion.**
   - Rank comment threads by substance (length, replies, links), not by score.
