@@ -172,6 +172,8 @@
   .gt li { padding:4px 2px; }
   .gt a { font-size:14px; font-family:var(--sans); font-weight:400; color:var(--dim); line-height:1.4; min-height:24px; }
   .cov .nw { color:var(--accent); font-weight:600; }
+  .watchq { margin-left:8px; font-size:13px; min-height:32px; padding:4px 12px; }
+  .fol .meta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .games { margin:18px 0 22px; padding-bottom:22px; border-bottom:1px solid var(--line); }
   .lgcard .games, .games:last-child { border-bottom:none; }
   .games-h { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 14px; margin-bottom:10px; }
@@ -819,7 +821,8 @@ function renderList() {
   else {
     CURRENT = visible().slice(0, 200);
     const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
-    html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}</p>` +
+    const watching = q && WATCH.some(w => w.toLowerCase() === q.toLowerCase());
+    html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
       (CURRENT.length ? CURRENT.map(storyHTML).join("") :
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
   }
@@ -954,13 +957,30 @@ function follow(s) {
   const k = folKey(s);
   if (k) { delete FOL[k]; folSave(); toast("Stopped following this story"); return; }
   FOL[s.key] = {title: s.title, links: storyLinks(s).slice(0, 30), seen: Date.now() / 1000, n: reports(s), last: s.ts};
-  folSave(); toast("Following. New reports on this story will show at the top of Today.", () => { delete FOL[s.key]; folSave(); renderDetail(); });
+  folSave(); toast("Following. New reports show on Today.", () => { delete FOL[s.key]; folSave(); renderDetail(); });
 }
 function folSeen(s) {   // opening a followed story catches you up on it
   const k = folKey(s); if (!k) return;
   const f = FOL[k]; delete FOL[k];
   FOL[s.key] = Object.assign(f, {prev: f.seen, title: s.title, links: [...new Set([...storyLinks(s), ...f.links])].slice(0, 40), seen: Date.now() / 1000, n: reports(s)});
   folSave();
+}
+// Watch words: a search you keep. New matching stories (last 36 hours, unread) collect in Following.
+let WATCH = (() => { try { const v = JSON.parse(localStorage.fpWatch || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
+function toggleWatch(q) {
+  const i = WATCH.findIndex(w => w.toLowerCase() === q.toLowerCase());
+  if (i >= 0) { WATCH.splice(i, 1); toast(`Stopped watching "${q}"`); }
+  else { WATCH.push(q); toast(`Watching "${q}". Matches show on Today.`); }
+  try { localStorage.fpWatch = JSON.stringify(WATCH); } catch (e) {}
+  renderList();
+}
+function watchRows() {
+  const now = Date.now() / 1000;
+  return WATCH.map(w => {
+    const hits = DATA.stories.filter(s => !s.kept && !galStory(s) && now - s.ts < 36 * 3600 && !STATE.hidden[s.key] && !isMuted(s) && matchesSearch(s, w));
+    const fresh = hits.filter(s => !STATE.seen[s.key]).sort((a, b) => imp(b) - imp(a));
+    return {w, n: fresh.length, top: fresh[0]};
+  });
 }
 function followingHTML() {
   const now = Date.now() / 1000, rows = [];
@@ -971,10 +991,12 @@ function followingHTML() {
     if (s) { f.last = newest; const fresh = [s, ...(s.related || [])].filter(x => (x.ts || 0) > f.seen).length; rows.push({s, fresh}); }
   }
   folSave();
-  if (!rows.length) return "";
+  const words = watchRows();
+  if (!rows.length && !words.length) return "";
   rows.sort((a, b) => b.fresh - a.fresh);
-  return `<section class="fol" aria-label="Stories you follow"><span class="kicker">Following</span><ul>${rows.map(({s, fresh}) =>
-    `<li class="story" data-k="${esc(s.key)}"><a href="#" data-act="open">${esc(s.title)}</a><span class="meta">${fresh ? `<b>${fresh} new report${fresh > 1 ? "s" : ""}</b>` : "nothing new yet"} · ${reports(s)} total</span></li>`).join("")}</ul></section>`;
+  return `<section class="fol" aria-label="Stories and words you follow"><span class="kicker">Following</span><ul>${rows.map(({s, fresh}) =>
+    `<li class="story" data-k="${esc(s.key)}"><a href="#" data-act="open">${esc(s.title)}</a><span class="meta">${fresh ? `<b>${fresh} new report${fresh > 1 ? "s" : ""}</b>` : "nothing new yet"} · ${reports(s)} total</span></li>`).join("")}${words.map(x =>
+    `<li><a href="#" data-q="${esc(x.w)}">&ldquo;${esc(x.w)}&rdquo;</a><span class="meta">${x.n ? `<b>${x.n} new stor${x.n > 1 ? "ies" : "y"}</b> · ${esc(x.top.title)}` : "nothing new"}</span></li>`).join("")}</ul></section>`;
 }
 function coverageHTML(s) {
   const all = [{title: s.title, source: s.source, url: s.url, ts: s.ts}, ...(s.related || []).map(r => ({title: r.title, source: r.source, url: r.url || r.thread_url, ts: r.ts}))];
@@ -1068,6 +1090,8 @@ document.addEventListener("click", async e => {
   }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
   const cs = t.closest("[data-cs]"); if (cs) { CSORT = cs.dataset.cs; localStorage.fpCsort = CSORT; renderDetail(); return; }
+  const wq = t.closest("[data-watch]"); if (wq) return toggleWatch(wq.dataset.watch);
+  const sq = t.closest("[data-q]"); if (sq) { e.preventDefault(); $("#q").value = sq.dataset.q; renderList(); window.scrollTo(0, 0); return; }
   if (t.id === "closeD") return closeStory();
   if (t.id === "nextThread") return jumpNextThread();
   const da = t.closest("[data-dact]");
