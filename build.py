@@ -175,6 +175,7 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "static.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "icon.png"), OUT)
     shutil.copy(os.path.join(fp.HERE, "sw.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "private.js"), OUT)
     fp.save_json(os.path.join(OUT, "manifest.webmanifest"),
                  {"name": "Front Page", "short_name": "Front Page", "start_url": "./", "scope": "./",
                   "display": "standalone", "background_color": "#111317", "theme_color": "#111317",
@@ -183,6 +184,11 @@ def build():
 
     print(f"{len(stories)} stories, {ok}/{len(fp.CACHE['health'])} sources OK, "
           f"{made} discussions pre-built, {ai_made} new AI takes, {time.time() - t0:.0f}s")
+    sj = os.path.join(OUT, "data", "stories.json")
+    if os.path.exists(sj):
+        import gzip
+        raw = open(sj, "rb").read()
+        print(f"stories.json: {len(raw) / 1e6:.2f} MB ({len(gzip.compress(raw)) / 1e6:.2f} MB gzipped)")
     subs = fp.CACHE.get("subs", [])
     weak = [r["sub"] for r in subs if r["status"] != "direct"]
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")

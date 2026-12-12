@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
-HTML = (HERE / "frontpage.html").read_text(encoding="utf-8")
+HTML = (HERE / "frontpage.html").read_text(encoding="utf-8") + "\n" + (HERE / "private.js").read_text(encoding="utf-8")
 
 
 def fn(name):

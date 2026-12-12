@@ -47,3 +47,13 @@ class PageScriptTest(unittest.TestCase):
             r = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
             os.unlink(f.name)
             self.assertEqual(r.returncode, 0, f"script {i}: {r.stderr[:400]}")
+        r = subprocess.run([node, "--check", str(HERE / "private.js")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[:400])
+
+    def test_private_code_is_separate(self):
+        """The paused Private section loads on demand, so the main page stays within budget."""
+        html = (HERE / "frontpage.html").read_text(encoding="utf-8")
+        self.assertNotIn("function pvLoad(", html)
+        self.assertIn('"private.js', html)
+        self.assertIn('copy(os.path.join(fp.HERE, "private.js")', (HERE / "build.py").read_text(encoding="utf-8"))
+        self.assertIn('"/private.js"', (HERE / "frontpage.py").read_text(encoding="utf-8"))
