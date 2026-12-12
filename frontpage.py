@@ -464,7 +464,7 @@ def fetch_rss(src, cfg):
             "id": "rss:" + norm_url(link or (src["url"] + "#" + str(i))),
             "title": html.unescape(title),
             "url": link,
-            "source": pub_name or src.get("name") or domain(src["url"]),
+            "source": pub_name or src.get("outlet") or src.get("name") or domain(src["url"]),
             "feed": src.get("name"),
             "pub_domain": domain(publisher.get("url")) if pub_name and publisher.get("url") else None,
             "source_kind": "rss",
@@ -657,7 +657,9 @@ def cluster(stories):
             jac = shared / len({w for w in ts | toks[j] if len(index[w]) <= 40})
             if (shared >= 4 and jac >= 0.35) or jac >= 0.5:
                 a, b = find(i), find(j)
-                if a != b and size[a] + size[b] <= 6:  # cap: stops topic chains (e.g. every fantasy column)
+                # cap: stops topic chains (e.g. every fantasy column); newsroom feeds may gather more outlets
+                cap = 10 if stories[i]["source_kind"] == "rss" and stories[j]["source_kind"] == "rss" else 6
+                if a != b and size[a] + size[b] <= cap:
                     parent[b] = a
                     size[a] += size[b]
     groups = {}
@@ -670,7 +672,7 @@ def cluster(stories):
         for other in g[1:]:
             lead["related"].append({"title": other["title"], "source": other["source"], "url": other["url"],
                                     "thread_url": other["thread_url"], "id": other["id"],
-                                    "comments": other["comments"]})
+                                    "comments": other["comments"], "desk": other.get("desk")})
             lead["related"] += other.get("related", [])
             lead["also"] += other["also"]
             lead["comments"] += other["comments"]
@@ -876,6 +878,8 @@ def _refresh():
             if it["ts"] < (time.time() - src["max_age_days"] * 86400 if "max_age_days" in src else cutoff):
                 continue
             it.pop("_links", None)
+            if src.get("desk"):
+                it["desk"] = src["desk"]
             it["norm"] = (it["score"] / median) if it["score"] > 0 else 0.6
             key = norm_url(it["url"]) or it["id"]
             if key in merged:
@@ -888,6 +892,8 @@ def _refresh():
                                   "score": it["score"], "comments": it["comments"], "id": it["id"]})
                 m["norm"] = max(m["norm"], it["norm"]) + 0.25 * min(m["norm"], it["norm"])
                 m["comments"] += it["comments"]
+                if it.get("desk") and m.get("desk") in (None, "top"):
+                    m["desk"] = it["desk"]
                 if not m.get("image") and it.get("image"):
                     m["image"] = it["image"]
                 m["score"] = max(m["score"], it["score"])
@@ -1381,7 +1387,9 @@ class Handler(BaseHTTPRequestHandler):
                             "refreshing": REFRESHING["on"],
                             "fetched_at": CACHE["fetched_at"],
                             "boards": [b["name"] for b in cfg.get("boards", [])],
-                            "gallery": [b["name"] for b in cfg.get("boards", []) if b.get("gallery")]}
+                            "gallery": [b["name"] for b in cfg.get("boards", []) if b.get("gallery")],
+                            "separate": [b["name"] for b in cfg.get("boards", []) if b.get("gallery") or b.get("layout")],
+                            "newsroom": next((b["name"] for b in cfg.get("boards", []) if b.get("layout") == "news"), None)}
                 return self._send(200, data)
             if u.path == "/api/state":
                 return self._send(200, load_json(STATE_PATH, {}))

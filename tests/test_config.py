@@ -20,7 +20,19 @@ class ConfigTest(unittest.TestCase):
         m = re.search(r"const GROUPS = (\[.*?\]\]\]);", self.html, re.S)
         grouped = {b for _, bs in json.loads(m.group(1)) for b in bs}
         for b in self.cfg["boards"]:
+            if b.get("layout"):  # has its own view (News), not a section board
+                continue
             self.assertIn(b["name"], grouped, f"add {b['name']!r} to GROUPS in frontpage.html")
+
+    def test_news_board(self):
+        news = [b for b in self.cfg["boards"] if b.get("layout") == "news"]
+        self.assertEqual(len(news), 1, "exactly one News board")
+        desks = set(re.findall(r'\["(\w+)", "[^"]+"\]', re.search(r"const DESKS = (\[.*?\]\]);", self.html).group(1)))
+        for s in news[0]["sources"]:
+            self.assertIn(s.get("desk"), desks | {"top"}, s)
+            self.assertIn(s["type"], ("rss", "news"), "News is newsrooms only")
+            if s["type"] == "rss":
+                self.assertTrue(s.get("outlet"), "rss sources name their outlet, so outlets are counted once")
 
     def test_sources_are_well_formed(self):
         names = [b["name"] for b in self.cfg["boards"]]

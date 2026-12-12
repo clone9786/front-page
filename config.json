@@ -70,6 +70,285 @@
   },
   "boards": [
     {
+      "name": "News",
+      "layout": "news",
+      "_help": "The News tab: major newsrooms only, ranked by how many of them cover a story. Its own tab; never on Today or Latest. 'desk' sorts stories into World, U.S., Politics, Business, Tech & science.",
+      "reddit": [
+        "news",
+        "worldnews"
+      ],
+      "sources": [
+        {
+          "type": "news",
+          "name": "Reuters",
+          "query": "site:reuters.com",
+          "desk": "top",
+          "limit": 20,
+          "max_age_days": 2
+        },
+        {
+          "type": "news",
+          "name": "Associated Press",
+          "query": "site:apnews.com",
+          "desk": "top",
+          "limit": 20,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "BBC top stories",
+          "outlet": "BBC News",
+          "url": "https://feeds.bbci.co.uk/news/rss.xml",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT home page",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NPR news",
+          "outlet": "NPR",
+          "url": "https://feeds.npr.org/1001/rss.xml",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "PBS NewsHour",
+          "outlet": "PBS NewsHour",
+          "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Axios",
+          "outlet": "Axios",
+          "url": "https://api.axios.com/feed/",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "CBS News",
+          "outlet": "CBS News",
+          "url": "https://www.cbsnews.com/latest/rss/main",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "ABC News",
+          "outlet": "ABC News",
+          "url": "https://abcnews.go.com/abcnews/topstories",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "The Economist",
+          "outlet": "The Economist",
+          "url": "https://www.economist.com/latest/rss.xml",
+          "desk": "top",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "BBC world",
+          "outlet": "BBC News",
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+          "desk": "world",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT world",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+          "desk": "world",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Guardian world",
+          "outlet": "The Guardian",
+          "url": "https://www.theguardian.com/world/rss",
+          "desk": "world",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Al Jazeera",
+          "outlet": "Al Jazeera",
+          "url": "https://www.aljazeera.com/xml/rss/all.xml",
+          "desk": "world",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "WSJ world",
+          "outlet": "The Wall Street Journal",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",
+          "desk": "world",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT U.S.",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/US.xml",
+          "desk": "us",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Guardian U.S.",
+          "outlet": "The Guardian",
+          "url": "https://www.theguardian.com/us-news/rss",
+          "desk": "us",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "WSJ U.S.",
+          "outlet": "The Wall Street Journal",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSUSnews",
+          "desk": "us",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT politics",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml",
+          "desk": "politics",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Politico",
+          "outlet": "Politico",
+          "url": "https://rss.politico.com/politics-news.xml",
+          "desk": "politics",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NPR politics",
+          "outlet": "NPR",
+          "url": "https://feeds.npr.org/1014/rss.xml",
+          "desk": "politics",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Bloomberg markets",
+          "outlet": "Bloomberg",
+          "url": "https://feeds.bloomberg.com/markets/news.rss",
+          "desk": "business",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Bloomberg economics",
+          "outlet": "Bloomberg",
+          "url": "https://feeds.bloomberg.com/economics/news.rss",
+          "desk": "business",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "WSJ markets",
+          "outlet": "The Wall Street Journal",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+          "desk": "business",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Financial Times",
+          "outlet": "Financial Times",
+          "url": "https://www.ft.com/rss/home",
+          "desk": "business",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT business",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml",
+          "desk": "business",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT technology",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+          "desk": "tech",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "Bloomberg technology",
+          "outlet": "Bloomberg",
+          "url": "https://feeds.bloomberg.com/technology/news.rss",
+          "desk": "tech",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "NYT science",
+          "outlet": "The New York Times",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml",
+          "desk": "tech",
+          "limit": 15,
+          "max_age_days": 2
+        },
+        {
+          "type": "rss",
+          "name": "BBC science",
+          "outlet": "BBC News",
+          "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+          "desk": "tech",
+          "limit": 15,
+          "max_age_days": 2
+        }
+      ]
+    },
+    {
       "name": "Film & TV",
       "reddit": [
         "movies",
