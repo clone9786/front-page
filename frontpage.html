@@ -591,10 +591,16 @@ function boardGames(b) {
   const rest = roundRobin(sports.map(sp => mine.filter(g => g.sp === sp && !ours.includes(g))), sports.map(() => 1));
   return ours.concat(rest).slice(0, 8);
 }
+// Today: the Pittsburgh teams' next games, across sports.
+function myGames() {
+  const L = DATA.ledger; if (!L) return [];
+  const now = Date.now() / 1000, home = new Set(Object.values(L.teams || {}));
+  return (L.games || []).filter(g => g.t > now - 3 * 3600 && (home.has(g.h) || home.has(g.a))).sort((a, b) => a.t - b.t).slice(0, 4);
+}
 function gamesHTML(b) {
-  const list = boardGames(b); if (!list.length) return "";
+  const list = b ? boardGames(b) : myGames(); if (!list.length) return "";
   const multi = new Set(list.map(g => g.sp)).size > 1;
-  return `<section class="games" aria-label="Upcoming games"><div class="games-h"><span class="kicker">${(DATA.ledger.teams || {})[b] ? "Next up" : "Upcoming games"}</span>
+  return `<section class="games" aria-label="Upcoming games"><div class="games-h"><span class="kicker">${!b ? "Your teams" : (DATA.ledger.teams || {})[b] ? "Next up" : "Upcoming games"}</span>
     <span class="note">Diamond Ledger model forecasts · <a href="${esc(DATA.ledger.base)}home.html" target="_blank" rel="noopener noreferrer">open the Ledger &#8599;</a></span></div>
     <div class="games-row">${list.map(g => gameHTML(g, multi)).join("")}</div></section>`;
 }
@@ -693,7 +699,7 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const newN = LAST_LOOK ? CURRENT.filter(isNew0).length : 0;
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
