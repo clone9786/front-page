@@ -160,6 +160,8 @@ Rules for color:
 | `frontpage.py` | Stdlib-only fetchers and the local server (PC version). See the notes below the table. |
 | `build.py` | The hosted build. Runs every fetcher, writes the static site to `FP_OUT`, pre-builds discussions for the top 3 stories per board into `data/d/<hash>.json`, and writes `data/stories.json` (stories, health, `subs` coverage). Exits 1 if every source fails. |
 | `frontpage.html` | The whole UI, one file, used by both versions. See the notes below the table. |
+| `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
+| `sw.js` | Offline reading (network-first service worker, hosted copy only). |
 | `static.js` | The hosted shim. Fakes `/api/*` in the browser (`window.FP_SHIM`), keeps state in localStorage (`fpState`), and runs Sync links (`#sync=` gzip/base64url, merged by union). Fetches live HN, Lemmy and Bluesky threads from the browser. Also the hosted Settings modal. |
 | `ledger.py` | Reads Diamond Ledger's public forecasts at build time (`<base>/data/nfl.json`, `college-football.json`, `nba.json`, `nhl.json`), keeps the next 4 days of games in a small form, and matches a story to a game only when its headline names both teams, on a board mapped to that sport (`config.json` → `ledger.boards`). Failure never sinks a build; the last good copy is kept in `cache.json`. |
 | `config.json` | The boards. Each has `name`, `reddit` (the old subs it replaces) and `sources`. Also holds the `hosted` build limits. Edit it to add, fix or remove sources. |
@@ -238,6 +240,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 22. Today polish: the "N new since" line is a pill that opens Unread, and card meta lines stay on one line.
 23. "Your teams" on Today: the Pittsburgh teams' next games (Steelers, Penguins, Pitt, Penn State) from the Ledger, across sports, below the top four.
+
+24. Lighter app: the paused Private section's code moved to `private.js`, which loads only when Private is opened (the PC server serves it too). Main page plus shim went from about 147 KB to about 113 KB. The build log prints the size of stories.json.
 
 ## Backlog (in rough order)
 
