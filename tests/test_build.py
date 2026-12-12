@@ -68,6 +68,8 @@ class BuildTest(unittest.TestCase):
         self.assertGreater(len(data["stories"]), 100)
         self.assertEqual(set(data["boards"]), set(boards))
         pre = [s for s in data["stories"] if s.get("pre")]
+        self.assertIn("Wallpapers", data["gallery"])
+        self.assertFalse([s for s in pre if s["boards"][0] in data["gallery"]], "no discussions pre-built for picture boards")
         self.assertGreater(len(pre), len(boards))
         d = json.load(open(os.path.join(site, "data", "d", pre[0]["pre"] + ".json")))
         self.assertEqual(d["threads"][0]["comments"][0]["text"], "real comment")

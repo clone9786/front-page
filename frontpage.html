@@ -199,6 +199,12 @@
   .pv-m img, .pv-m video { display:block; width:100%; height:100%; max-height:85vh; object-fit:contain; }
   .pv-m.gone { display:none; }
   .pv-blur .pv-m img, .pv-blur .pv-m video { filter:blur(28px); }
+  .gal { columns:4 220px; column-gap:10px; }
+  .gal-i { display:block; position:relative; width:100%; margin:0 0 10px; padding:0; border:none; background:var(--sunk); border-radius:8px; overflow:hidden; cursor:zoom-in; break-inside:avoid; }
+  .gal-i img { display:block; width:100%; height:auto; }
+  .gal-i:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .gal-d { position:absolute; right:6px; bottom:6px; padding:2px 7px; border-radius:999px; background:#000a; color:#fff; font:11px var(--sans); }
+  @media (max-width: 900px) { .gal { columns:2; column-gap:8px; } .gal-i { margin-bottom:8px; } }
   .pv-view { position:fixed; inset:0; z-index:70; background:var(--bg); display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
   .pv-view .bar2 { display:flex; gap:8px; align-items:center; }
   .pv-view .bar2 .sp { flex:1; }
@@ -403,11 +409,11 @@ function matchesSearch(s, q) {
   const t = (s.title + " " + (s.body || "") + " " + s.source + " " + s.domain + " " + s.boards.join(" ") + " " + (s.related || []).map(r => r.title).join(" ")).toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => t.includes(w));
 }
-function inBoard(s) { return board === "Front page" || s.boards.includes(board); }
+function inBoard(s) { return board === "Front page" ? !galStory(s) : s.boards.includes(board); }
 function visible() {
   const view = $("#view").value, q = $("#q").value.trim();
   let list = DATA.stories;
-  if (q) return rank(list.filter(s => matchesSearch(s, q) && !STATE.hidden[s.key]), "new", false);
+  if (q) return rank(list.filter(s => matchesSearch(s, q) && !STATE.hidden[s.key] && (!galStory(s) || isGal(board))), "new", false);
   list = list.filter(inBoard);
   if (view === "saved") return list.filter(s => STATE.saved[s.key]).sort((a, b) => STATE.saved[b.key] - STATE.saved[a.key]);
   if (view === "hidden") return list.filter(s => STATE.hidden[s.key]);
@@ -418,7 +424,7 @@ function visible() {
 
 /* ---------------- rendering ---------------- */
 // Boards grouped like a newspaper's sections, for the Sections sheet. Unknown boards land in "More".
-const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]],
+const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]], ["Pictures", ["Wallpapers"]],
   ["Pittsburgh", ["Pittsburgh", "Outdoors & Fishing"]],
   ["Pittsburgh teams", ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"]],
   ["Leagues", ["NFL", "Fantasy Football", "Betting & Odds", "College Football", "College Basketball", "NBA", "NHL", "MLB", "Soccer", "Golf & More"]],
@@ -426,6 +432,10 @@ const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", 
   ["Play", ["Gaming", "Game Franchises", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, bs]) => bs.map(b => [b, g])));
 const groupOf = b => GROUP_OF[b] || "More";
+// Picture boards (config "gallery": true, e.g. Wallpapers) live only in their own tab: never on Today,
+// Latest, Unread or search from the front page, so a wall of images can't crowd out the news.
+const isGal = b => (DATA.gallery || []).includes(b);
+const galStory = s => isGal(s.boards[0]);
 // Fair share on the front page: a section with many boards (Leagues has 9) counts as at most 4 boards,
 // so splitting sports into many boards doesn't let sports take over everything else.
 const GROUP_CAP = 4;
@@ -436,7 +446,7 @@ function boardShare(b) {
 const COLORS = ["#c2410c", "#0f766e", "#7c3aed", "#b45309", "#be123c", "#1d4ed8", "#4d7c0f", "#a21caf"];
 const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 function unreadCounts() {
-  const u = {}; DATA.stories.forEach(s => { if (!STATE.seen[s.key] && !STATE.hidden[s.key]) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
+  const u = {}; DATA.stories.forEach(s => { if (!STATE.seen[s.key] && !STATE.hidden[s.key] && !galStory(s)) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
 }
 function renderBoards() {
   const unread = unreadCounts();
@@ -585,7 +595,7 @@ function todayHTML() {
     return gamesHTML(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
-  const pool = order(DATA.stories.filter(ok));
+  const pool = order(DATA.stories.filter(s => ok(s) && !galStory(s)));
   // Lead and top four: the most important stories of the day, one per board and at most two per section,
   // so one busy section (say, the leagues) can't fill the whole top of the page.
   const lead = [pick(pool)].filter(Boolean);
@@ -603,7 +613,7 @@ function todayHTML() {
     .sort((x, y) => x[2] - y[2]).forEach(([s]) => top.push(mark(s)));
   CURRENT.push(...lead, ...top);
   // Every board gets a front. Sections come in order of their most important story today, boards likewise.
-  const fronts = DATA.boards.map(b => {
+  const fronts = DATA.boards.filter(b => !isGal(b)).map(b => {
     const bp = order(DATA.stories.filter(s => s.boards[0] === b && ok(s)));
     return {b, bp, best: bp.length ? Math.max(...bp.map(score)) : 0};
   }).filter(f => f.bp.length);
@@ -623,11 +633,29 @@ function todayHTML() {
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
 }
+// A picture board: whole pictures (never cropped) in columns, newest first; tap one for full size.
+let GAL = [];
+function galleryHTML() {
+  GAL = DATA.stories.filter(s => s.boards.includes(board) && !STATE.hidden[s.key]).sort((a, b) => b.ts - a.ts);
+  CURRENT = GAL;
+  const srcs = [...new Map(GAL.map(s => [s.source, s.thread_url.replace(/\/thread\/.*$/, "/")])).entries()];
+  const credit = srcs.length ? `Pictures from ${srcs.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} &#8599;</a>`).join(", ")}, shared by anonymous posters. ` : "";
+  if (!GAL.length) return `<p class="intro">${esc(board)}</p><div class="empty">No pictures right now. They come in with the next update.</div>`;
+  return `<p class="intro">${esc(board)} · ${credit}Tap one to see it full size.</p><div class="gal">` + GAL.map((s, i) => {
+    const r = s.w && s.h ? `aspect-ratio:${s.w}/${s.h}` : "";
+    return `<button class="gal-i" data-gal="${i}" aria-label="${esc(s.title)}, ${s.w || "?"} by ${s.h || "?"}"><img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="${r}" onerror="this.parentNode.remove()">${s.w ? `<span class="gal-d">${s.w}&times;${s.h}</span>` : ""}</button>`;
+  }).join("") + `</div>`;
+}
+function galOpen(i) {
+  PV_LIST = GAL.map(s => ({kind: "image", src: s.url, thumb: s.image, title: s.title + (s.w ? ` · ${s.w}×${s.h}` : ""), from: s.source, ts: s.ts, link: s.thread_url}));
+  pvViewer(i);
+}
 function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
-  if (view === "today" && !q) html = todayHTML();
+  if (isGal(board) && !q && view !== "saved" && view !== "hidden") html = galleryHTML();
+  else if (view === "today" && !q) html = todayHTML();
   else {
     CURRENT = visible().slice(0, 200);
     const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
@@ -636,7 +664,7 @@ function renderList() {
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
-  const unreadAll = DATA.stories.filter(s => !STATE.seen[s.key]).length;
+  const unreadAll = DATA.stories.filter(s => !STATE.seen[s.key] && !galStory(s)).length;
   const day = new Date().toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"});
   $("#status").title = $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
     DATA.fetched_at ? `${day} · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
@@ -818,6 +846,7 @@ document.addEventListener("click", async e => {
   if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "+" : "&#8211;"; return; }
   if (t.classList.contains("more")) { t.previousElementSibling.classList.remove("clamp"); t.remove(); return; }
   if (t.classList.contains("modal")) { t.remove(); return; }
+  const gi = t.closest("[data-gal]"); if (gi) return galOpen(+gi.dataset.gal);
   const act = t.closest("[data-act]"); if (!act) return;
   const row = act.closest(".story"); if (!row) return;
   const s = DATA.stories.find(x => x.key === row.dataset.k);

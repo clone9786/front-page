@@ -797,6 +797,30 @@
       ]
     },
     {
+      "name": "Wallpapers",
+      "gallery": true,
+      "_help": "A picture board: its own tab only, never on Today or Latest. 4chan /wg/ is worksafe.",
+      "reddit": [
+        "wallpapers",
+        "wallpaper"
+      ],
+      "sources": [
+        {
+          "type": "fourchan",
+          "board": "wg",
+          "name": "4chan /wg/",
+          "threads": 6,
+          "per_thread": 25,
+          "limit": 120,
+          "min_width": 1280,
+          "covers": [
+            "wallpapers",
+            "wallpaper"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Pittsburgh",
       "reddit": [
         "pittsburgh",

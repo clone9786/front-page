@@ -168,7 +168,7 @@ Rules for color:
 
 Notes on `frontpage.py`:
 
-- Source types: `rss`, `news` (Google News RSS search, `site:` works), `lemmy` (exact community), `lemmy_topic` (finds the biggest matching communities; `optional:true` skips quietly when none exists), `hn_front`, `hn_search`, `bsky_search` (needs a Bluesky login, off by default).
+- Source types: `rss`, `news` (Google News RSS search, `site:` works), `lemmy` (exact community), `lemmy_topic` (finds the biggest matching communities; `optional:true` skips quietly when none exists), `hn_front`, `hn_search`, `bsky_search` (needs a Bluesky login, off by default), `fourchan` (pictures from a worksafe 4chan board; see PR 19).
 - `http_get` retries 429, 502, 503 and Lemmy's HTTP 400 `rate_limit_error`, with backoff.
 - At most 2 connections at a time go to lemmy.world.
 - Lemmy communities are read from their home server first and fall back to lemmy.world. A failed home server is skipped for an hour.
@@ -220,6 +220,10 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 16. Today ranked by importance (see b's rules above): no more dad jokes or one-person rambles as the lead.
 17. Private section sources (b, Dec 11): paste links one per line, import or export a .txt list. Each link is detected as Lemmy, Bluesky profile or feed (public API), Mastodon profile or tag, RedGifs user/niche/tag, or any other URL, which is read as an RSS/Atom feed or as a page whose links become picture or story cards. Text stories open in an in-app reader. Sites that block cross-site reading (CORS) show "Can't load" unless b sets up their own free relay (a Cloudflare Worker; code and steps are in the section, b makes the account). Sync links now carry the private list, inside the link only. Private sits in the section tabs and the Sections sheet when on. b said not to add more privacy guards for now (Dec 11).
 18. Private opens to one mixed stream (b, Dec 11): whole pictures and GIFs at full size (no cropping, up to 85% of the screen), clips playing in place while on screen, stories as text with a reader, more loading as you scroll (Lemmy pages, Bluesky and Mastodon cursors, RedGifs pages). Lemmy posts that only link to a RedGifs or imgur page get the media itself. Filters: Everything, Pictures, Clips, Stories. On the regular boards, lead and card pictures and the story page picture now show whole too.
+
+19. Wallpapers board (b, Dec 12): full-size pictures from 4chan /wg/ in their own tab, as a grid of whole (uncropped) thumbnails; tap one for full size. A board marked `"gallery": true` in config.json never appears on Today, Latest, Unread, front-page search or unread counts, and gets no pre-built discussions.
+    - 4chan's API rules are followed: at most one request a second, `If-Modified-Since` on every request (bodies remembered, slimmed, in cache.json), the catalog plus 6 threads per build, and the tab credits 4chan with a link. Pictures are linked from 4chan's image server, never copied.
+    - Only boards in `CHAN_WORKSAFE` can be read (GitHub's rules); a test checks it, and that any `fourchan` source sits on a gallery board.
 
 ## Backlog (in rough order)
 

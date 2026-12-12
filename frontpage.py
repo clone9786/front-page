@@ -480,9 +480,105 @@ def fetch_rss(src, cfg):
     return out
 
 
+# ------------------------------------------------------------------ 4chan (picture boards only)
+# 4chan's API rules: at most one request a second, If-Modified-Since on every request, and say the
+# pictures come from 4chan with a link (the gallery header does). We read the catalog plus a few
+# threads per build, about 7 requests every half hour, and link to 4chan's own image server.
+CHAN_LOCK = threading.Lock()
+CHAN_LAST = [0.0]
+
+
+def chan_get(url):
+    """GET a 4chan API URL politely. Remembers Last-Modified and the body in CACHE so a 304 reuses it."""
+    memo = CACHE.setdefault("chan_http", {})
+    old = memo.get(url)
+    headers = {"User-Agent": UA, "Accept": "application/json"}
+    if old and old.get("lm"):
+        headers["If-Modified-Since"] = old["lm"]
+    with CHAN_LOCK:
+        wait = CHAN_LAST[0] + 1.1 - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+                data = chan_slim(json.loads(r.read().decode("utf-8", "replace")))
+                lm = r.headers.get("Last-Modified")
+        except urllib.error.HTTPError as e:
+            if e.code == 304 and old:
+                return old["data"]
+            raise
+        finally:
+            CHAN_LAST[0] = time.time()
+    memo[url] = {"lm": lm, "data": data}
+    return data
+
+
+CHAN_KEEP = ("no", "sticky", "closed", "sub", "com", "time", "tim", "ext", "w", "h", "tn_w", "tn_h")
+
+
+def chan_slim(data):
+    """Keep only what the gallery uses, so remembered copies stay small in cache.json."""
+    def post(p):
+        q = {k: p[k] for k in CHAN_KEEP if k in p}
+        if "com" in q:
+            q["com"] = q["com"][:300]
+        return q
+    if isinstance(data, dict):
+        return {"posts": [post(p) for p in data.get("posts", [])]}
+    return [{"threads": [dict(post(t), last_replies=[post(r) for r in t.get("last_replies") or []])
+                         for t in page.get("threads", [])]} for page in data]
+
+
+# Only 4chan's worksafe boards may ever be read (GitHub's rules bar adult content from this public site).
+CHAN_WORKSAFE = {"wg", "w", "p", "out", "diy", "ck", "an", "toy", "po", "n", "g", "lit", "sci", "his", "tv", "sp", "vg", "v"}
+CHAN_PIC = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def chan_title(op):
+    t = html.unescape(op.get("sub") or "") or html_to_text(op.get("com") or "").strip().split("\n")[0][:80]
+    return t.strip() or "Wallpapers"
+
+
+def fetch_fourchan(src, cfg):
+    """Full-size pictures from a worksafe 4chan board (e.g. /wg/ Wallpapers), one story per picture."""
+    b = src["board"]
+    if b not in CHAN_WORKSAFE:
+        raise SkipSource(f"/{b}/ is not one of 4chan's worksafe boards")
+    cat = chan_get(f"https://a.4cdn.org/{b}/catalog.json")
+    threads = [t for page in cat for t in page.get("threads", []) if not t.get("sticky") and not t.get("closed")]
+    min_w = src.get("min_width", 1280)
+    per_thread, total = src.get("per_thread", 25), src.get("limit", 120)
+    picked = threads[:src.get("threads", 6)]
+    out, live = [], set()
+    for t in picked:
+        live.add(f"https://a.4cdn.org/{b}/thread/{t['no']}.json")
+        try:
+            posts = chan_get(f"https://a.4cdn.org/{b}/thread/{t['no']}.json").get("posts", [])
+        except Exception:
+            posts = [t] + (t.get("last_replies") or [])
+        title = chan_title(posts[0] if posts else t)
+        pics = [p for p in posts if p.get("tim") and (p.get("ext") or "").lower() in CHAN_PIC and p.get("w", 0) >= min_w]
+        for p in sorted(pics, key=lambda p: -p.get("time", 0))[:per_thread]:
+            full = f"https://i.4cdn.org/{b}/{p['tim']}{p['ext']}"
+            out.append({
+                "id": f"4chan:{b}:{p['no']}", "title": title, "url": full,
+                "source": src.get("name") or f"4chan /{b}/", "source_kind": "4chan", "feed": f"4chan/{b}",
+                "author": None, "score": 0, "comments": 0, "ts": p.get("time") or t.get("time") or time.time(),
+                "thread_url": f"https://boards.4chan.org/{b}/thread/{t['no']}#p{p['no']}", "body": "",
+                "image": f"https://i.4cdn.org/{b}/{p['tim']}s.jpg", "w": p.get("w"), "h": p.get("h"),
+                "tw": p.get("tn_w"), "th": p.get("tn_h"),
+            })
+    # forget remembered threads that fell off the catalog, so cache.json doesn't grow
+    memo = CACHE.get("chan_http", {})
+    for u in [u for u in memo if u.startswith(f"https://a.4cdn.org/{b}/thread/") and u not in live]:
+        memo.pop(u, None)
+    out.sort(key=lambda x: -x["ts"])
+    return out[:total]
+
+
 FETCHERS = {"hn_front": fetch_hn_front, "hn_search": fetch_hn_search,
             "lemmy": fetch_lemmy, "lemmy_topic": fetch_lemmy_topic, "rss": fetch_rss,
-            "news": fetch_news, "bsky_search": fetch_bsky_search}
+            "news": fetch_news, "bsky_search": fetch_bsky_search, "fourchan": fetch_fourchan}
 
 
 def source_label(src):
@@ -500,6 +596,8 @@ def source_label(src):
         return f"News search '{src['query']}'"
     if t == "bsky_search":
         return f"Bluesky search '{src['query']}'"
+    if t == "fourchan":
+        return f"4chan /{src['board']}/"
     return "HN front page"
 
 
@@ -519,7 +617,7 @@ def title_tokens(t):
 
 def cluster(stories):
     """Fold stories about the same event (similar titles, close in time) into one entry."""
-    toks = [title_tokens(s["title"]) for s in stories]
+    toks = [set() if s.get("source_kind") == "4chan" else title_tokens(s["title"]) for s in stories]
     index = {}
     for i, ts in enumerate(toks):
         for w in ts:
@@ -1272,7 +1370,8 @@ class Handler(BaseHTTPRequestHandler):
                     data = {"version": VERSION, "stories": lite, "health": CACHE["health"], "subs": CACHE.get("subs", []),
                             "refreshing": REFRESHING["on"],
                             "fetched_at": CACHE["fetched_at"],
-                            "boards": [b["name"] for b in cfg.get("boards", [])]}
+                            "boards": [b["name"] for b in cfg.get("boards", [])],
+                            "gallery": [b["name"] for b in cfg.get("boards", []) if b.get("gallery")]}
                 return self._send(200, data)
             if u.path == "/api/state":
                 return self._send(200, load_json(STATE_PATH, {}))
