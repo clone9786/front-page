@@ -549,15 +549,21 @@ def fetch_fourchan(src, cfg):
     min_w = src.get("min_width", 1280)
     per_thread, total = src.get("per_thread", 25), src.get("limit", 120)
     picked = threads[:src.get("threads", 6)]
-    out, live = [], set()
+    out, live, stats = [], set(), {"threads": len(picked), "thread_errors": 0, "posts": 0, "pics": 0, "small": 0}
     for t in picked:
         live.add(f"https://a.4cdn.org/{b}/thread/{t['no']}.json")
         try:
             posts = chan_get(f"https://a.4cdn.org/{b}/thread/{t['no']}.json").get("posts", [])
-        except Exception:
+        except Exception as e:
+            stats["thread_errors"] += 1
+            stats["last_error"] = f"{type(e).__name__}: {e}"[:120]
             posts = [t] + (t.get("last_replies") or [])
+        stats["posts"] += len(posts)
         title = chan_title(posts[0] if posts else t)
-        pics = [p for p in posts if p.get("tim") and (p.get("ext") or "").lower() in CHAN_PIC and p.get("w", 0) >= min_w]
+        allpics = [p for p in posts if p.get("tim") and (p.get("ext") or "").lower() in CHAN_PIC]
+        pics = [p for p in allpics if p.get("w", 0) >= min_w]
+        stats["pics"] += len(pics)
+        stats["small"] += len(allpics) - len(pics)
         for p in sorted(pics, key=lambda p: -p.get("time", 0))[:per_thread]:
             full = f"https://i.4cdn.org/{b}/{p['tim']}{p['ext']}"
             out.append({
@@ -573,6 +579,10 @@ def fetch_fourchan(src, cfg):
     for u in [u for u in memo if u.startswith(f"https://a.4cdn.org/{b}/thread/") and u not in live]:
         memo.pop(u, None)
     out.sort(key=lambda x: -x["ts"])
+    if out:
+        stats["newest_h"] = round((time.time() - out[0]["ts"]) / 3600, 1)
+        stats["oldest_h"] = round((time.time() - out[-1]["ts"]) / 3600, 1)
+    print(f"  4chan /{b}/: {json.dumps(stats)}", flush=True)
     return out[:total]
 
 

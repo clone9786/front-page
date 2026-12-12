@@ -91,7 +91,7 @@ def build():
     ai_min_comments = int(host.get("ai_min_comments", 8))
 
     gallery = [x["name"] for x in cfg.get("boards", []) if x.get("gallery")]
-    pre = pick_prebuilt(stories, [x for x in boards if x not in gallery], int(host.get("prebuilt_per_board", 3)))
+    pre = pick_prebuilt([s for s in stories if s["boards"][0] not in gallery], [x for x in boards if x not in gallery], int(host.get("prebuilt_per_board", 3)))
 
     def disc(s):
         try:
