@@ -813,6 +813,7 @@
           "per_thread": 25,
           "limit": 120,
           "min_width": 1280,
+          "max_age_days": 45,
           "covers": [
             "wallpapers",
             "wallpaper"
