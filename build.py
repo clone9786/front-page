@@ -174,6 +174,7 @@ def build():
         f.write(page)
     shutil.copy(os.path.join(fp.HERE, "static.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "icon.png"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "sw.js"), OUT)
     fp.save_json(os.path.join(OUT, "manifest.webmanifest"),
                  {"name": "Front Page", "short_name": "Front Page", "start_url": "./", "scope": "./",
                   "display": "standalone", "background_color": "#111317", "theme_color": "#111317",
