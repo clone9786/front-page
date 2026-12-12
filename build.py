@@ -90,7 +90,8 @@ def build():
                            int(host.get("ai_takes_per_day", 40)) - day["count"]))
     ai_min_comments = int(host.get("ai_min_comments", 8))
 
-    pre = pick_prebuilt(stories, boards, int(host.get("prebuilt_per_board", 3)))
+    gallery = [x["name"] for x in cfg.get("boards", []) if x.get("gallery")]
+    pre = pick_prebuilt(stories, [x for x in boards if x not in gallery], int(host.get("prebuilt_per_board", 3)))
 
     def disc(s):
         try:
@@ -154,7 +155,7 @@ def build():
 
     ok = sum(1 for h in fp.CACHE["health"] if h["ok"])
     data = {"version": fp.VERSION, "stories": lite, "health": fp.CACHE["health"],
-            "refreshing": False, "fetched_at": fp.CACHE["fetched_at"], "boards": boards,
+            "refreshing": False, "fetched_at": fp.CACHE["fetched_at"], "boards": boards, "gallery": gallery,
             "subs": fp.CACHE.get("subs", []),
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
     if games:

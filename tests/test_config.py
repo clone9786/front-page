@@ -6,7 +6,9 @@ import unittest
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TYPES = {"rss", "news", "lemmy", "lemmy_topic", "hn_front", "hn_search", "bsky_search"}
+import sys
+sys.path.insert(0, HERE)
+TYPES = {"rss", "news", "lemmy", "lemmy_topic", "hn_front", "hn_search", "bsky_search", "fourchan"}
 
 
 class ConfigTest(unittest.TestCase):
@@ -31,6 +33,10 @@ class ConfigTest(unittest.TestCase):
                     self.assertTrue(s["url"].startswith("https://"), s)
                 if s["type"] in ("news", "lemmy_topic", "hn_search", "bsky_search"):
                     self.assertTrue(s.get("query"), s)
+                if s["type"] == "fourchan":
+                    import frontpage as fp
+                    self.assertIn(s["board"], fp.CHAN_WORKSAFE, "4chan: worksafe boards only")
+                    self.assertTrue(b.get("gallery"), "4chan pictures stay in a gallery board, off Today")
                 self.assertNotIn("reddit.com", json.dumps(s).lower(), "never pull from Reddit")
 
     def test_betting_board_covers_gambling(self):
