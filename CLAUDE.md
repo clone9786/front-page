@@ -26,7 +26,8 @@ Front Page gathers top stories from non-Reddit sources into "boards", each stand
   - Ranking is a weighted round-robin, by board and then by source (Latest).
   - Today ranks by **importance** within that fairness (PR 16, b asked: "not some rando's ramblings over actual important shit"). `frontpage.importance()` scores each story at build time (`imp` in stories.json) from free signals: how many outlets cover it (cluster + `buzz()`, which counts sources naming the same rising proper noun), a newsroom vs one person's post (`is_self_post`, `TRUSTED` domains, extendable with `trusted_domains` in config.json), real discussion (internal, never shown), and penalties for listicles/deals/"anyone else...?" titles. Today's lead and top four are the most important stories (one per board, ≤2 per section); every board still gets its front, and sections are ordered by their biggest story. Age counts less on Today (gravity 0.45) than in Latest (1.2).
   - On the front page, a section with more than 4 boards counts as 4 boards (`GROUP_CAP`).
-- **No vote counts shown.** b's ▲▼ votes only reweight sources: ×1.5 or ÷1.5, clamped to 0.15–4. Undo and reset live in Tune.
+- **No vote counts shown.** b's ▲▼ votes only reweight sources: the stored weight moves ×1.5 or ÷1.5, clamped to 0.15–4. Undo and reset live in Tune.
+  - **Votes tilt, they never take over** (b, Dec 12: don't overbalance sources because I upvote). An outlet and its website count once (`rawWeight`: the stronger boost, or the demotion if either is below 1). Boosts are eased (`ease`: 1 + ½·log2 w, so at most 2× turns); demotions keep full effect. On Today a boost counts as its square root (≤ about 1.4×), and an upvoted story's own bonus is small (0.25). `tests/test_votes.py` checks this.
 - **Mobile matters.** b reads on their phone a lot. The layout has a 900px breakpoint and a bottom nav.
 - **Iterate on your own.** b's words: "lets continue to reiterate flesh it out improve it both design and functionality and take from zero to one taking the next step and thinking beyond that to go to the next level".
   - Keep going round after round without waiting.
@@ -247,6 +248,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 25. Story page: a **Coverage** timeline (every outlet's own headline with its time, oldest first, "first" marked, 5 shown and the rest folded) replaces the folded "Also covered by" list. A plain **"Why it's here"** line gives the board, how many outlets cover the story, whether you boosted the source, a Ledger game, and whether it's new since your last visit. Related entries now carry `ts`. The News layout stacks into one column while a story is open on desktop.
 
 26. Weather on Today (Dec 12): Pittsburgh's temperature, sky, high and a rain or snow chance (when 40% or more) on Today's top line, fetched at build time from Open-Meteo (free, no key, CC BY 4.0, credited in the footer). Place is set in `config.json` → `weather`. Hidden when older than 3 hours; a failure never sinks a build.
+
+27. Votes eased (see b's rules); saved stories are kept in the browser (`localStorage.fpKept`) after they roll off the 4-day window, until unsaved; Saved now also lists News and Wallpapers stories.
 
 ## Backlog (in rough order)
 
