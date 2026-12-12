@@ -106,6 +106,10 @@
   .row-h { display:flex; justify-content:space-between; align-items:center; margin:26px 0 4px; }
   .empty { color:var(--dim); padding:18px 0; }
   .intro { color:var(--dim); font-size:14px; margin:0 0 10px; }
+  .since { display:inline-flex; align-items:center; min-height:36px; margin:0 0 14px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--dim); font:14px var(--sans); cursor:pointer; }
+  .since:hover { color:var(--text); }
+  .card .meta { flex-wrap:nowrap; overflow:hidden; white-space:nowrap; }
+  .card .meta > * { flex:none; } .card .meta > :last-child { flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; }
   .since .nd { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:7px; vertical-align:.1em; }
 
   /* reading pane */
@@ -689,7 +693,7 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const newN = LAST_LOOK ? CURRENT.filter(isNew0).length : 0;
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (newN ? `<p class="intro since"><span class="nd"></span>${newN} new since you last looked, ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})}</p>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.

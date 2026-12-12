@@ -1230,7 +1230,7 @@
         {
           "type": "news",
           "name": "Pirates Prospects",
-          "query": "site:piratesprospects.com OR \"Pirates prospect\""
+          "query": "Pirates prospects"
         },
         {
           "type": "news",
