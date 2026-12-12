@@ -188,6 +188,13 @@ def build():
     print("  only covered by their board: " + ", ".join(weak))
     for g in gallery:
         print(f"Picture board {g}: {sum(1 for s in stories if s['boards'][0] == g)} pictures")
+    news_board = next((x["name"] for x in cfg.get("boards", []) if x.get("layout") == "news"), None)
+    if news_board:
+        ns = [s for s in stories if news_board in s["boards"]]
+        reach = sorted((len({s["source"], *(r["source"] for r in s.get("related") or []), *(a["source"] for a in s.get("also") or [])}), s["title"][:80]) for s in ns)[-5:]
+        print(f"News: {len(ns)} stories; most covered:")
+        for n, t in reversed(reach):
+            print(f"  {n} outlets: {t}")
     print(f"Diamond Ledger: {len(games)} upcoming games, {len(ledger_hits)} stories matched to one")
     by_key = {s["key"]: s for s in stories}
     gname = {g["id"]: f'{g["a"]} at {g["h"]}' for g in games}
@@ -198,6 +205,8 @@ def build():
     for h in fp.CACHE["health"]:
         if not h["ok"] and not h.get("skipped"):
             print(f"  ERR {h['source']}: {h['error']}")
+        elif h["ok"] and not h["count"] and "topic" not in h["source"]:
+            print(f"  EMPTY {h['board']} / {h['source']}: worked but returned nothing")
     if ok == 0:
         print("Every source failed; not publishing an empty site.")
         sys.exit(1)
