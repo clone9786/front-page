@@ -226,6 +226,10 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - /wg/ threads run for weeks, so the source sets its own `max_age_days` (45); any source can override the global age limit this way.
     - Only boards in `CHAN_WORKSAFE` can be read (GitHub's rules); a test checks it, and that any `fourchan` source sits on a gallery board.
 
+20. News tab (b, Dec 12: "a bloomberg TOP page"): a top-level view (Today · News · Latest; on phones it takes Saved's place in the bottom bar, and Saved moves to More). It shows only the News board: about 30 feeds from major newsrooms (Reuters and AP through news searches; BBC, NYT, NPR, PBS, Axios, CBS, ABC, The Economist, Guardian, Al Jazeera, WSJ, Politico, Bloomberg, FT). Each source sets `outlet` (so one paper counts once), `desk` (top, world, us, politics, business, tech) and `max_age_days: 2`.
+    - Ranking: how many separate outlets cover a story (cluster + also), plus `imp`, over (age+2)^0.6. Page: lead with "How others have it" (other outlets' own headlines, linked), a numbered top 10, desks, then Latest with times. Near-duplicate events are folded client-side.
+    - Boards with `layout` or `gallery` are "separate" (`DATA.separate`): kept off Today, Latest, Unread and front-page search. A story that is also on a normal board still shows there. Clusters of two newsroom (rss) stories may grow to 10, not 6.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.

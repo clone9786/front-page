@@ -199,6 +199,44 @@
   .pv-m img, .pv-m video { display:block; width:100%; height:100%; max-height:85vh; object-fit:contain; }
   .pv-m.gone { display:none; }
   .pv-blur .pv-m img, .pv-blur .pv-m video { filter:blur(28px); }
+  /* News: dense, headline-led top page */
+  .nw-h { padding:4px 0 18px; border-bottom:2px solid var(--text); margin-bottom:22px; }
+  .nw-h h1 { font:700 34px/1.1 var(--serif); letter-spacing:-.02em; margin:0 0 6px; }
+  .nw-h p { color:var(--dim); font-size:14px; margin:0; max-width:640px; }
+  .nw-top { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:26px; padding-bottom:26px; border-bottom:1px solid var(--line); }
+  .nw-lead .ph { aspect-ratio:16/9; margin-bottom:14px; }
+  .nw-lead .ph img { object-fit:cover; }
+  .nw-lead .hl { font-size:34px; line-height:1.12; margin:8px 0 0; }
+  .nw-lead .dek { font-size:17px; -webkit-line-clamp:4; margin-top:10px; }
+  .nw-who { color:var(--faint); font-size:13px; margin:10px 0 0; }
+  .nw-list { list-style:none; margin:0; padding:0; border-left:1px solid var(--line); padding-left:22px; }
+  .nw-list li { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .nw-list li:first-child { border-top:none; padding-top:0; }
+  .nw-n { font:700 17px/1.25 var(--serif); color:var(--accent); min-width:18px; font-variant-numeric:tabular-nums; }
+  .nw-list .hl, .nw-item .hl, .nw-latest .hl { font-size:17px; line-height:1.25; }
+  .nw-list .meta, .nw-item .meta { margin-top:4px; }
+  .meta .reach { color:var(--dim); }
+  .nw-desks { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 26px; padding:4px 0 22px; border-bottom:1px solid var(--line); }
+  .nw-desk .group-h, .nw-latest .group-h { margin:20px 0 8px; }
+  .nw-also { margin:18px 0 0; border-top:1px solid var(--line); }
+  .nw-also ul { list-style:none; margin:0; padding:0; }
+  .nw-also a { color:var(--text); }
+  .nw-also h4 { font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:14px 0 4px; }
+  .nw-also li { padding:8px 0; border-bottom:1px solid var(--line); font:600 16px/1.3 var(--serif); }
+  .nw-also li span { display:block; font:13px var(--sans); color:var(--faint); margin-top:3px; }
+  .nw-item { padding:10px 0; border-top:1px solid var(--line); }
+  .nw-item.first { border-top:none; padding-top:4px; }
+  .nw-latest ol { list-style:none; margin:0; padding:0; columns:2 320px; column-gap:26px; }
+  .nw-latest li { display:flex; gap:12px; padding:9px 0; border-top:1px solid var(--line); break-inside:avoid; }
+  .nw-latest time { flex:none; width:64px; color:var(--faint); font-size:13px; padding-top:2px; font-variant-numeric:tabular-nums; }
+  .nw-foot { color:var(--faint); font-size:13px; margin:22px 0 0; }
+  @media (max-width: 900px) {
+    .nw-h h1 { font-size:27px; }
+    .nw-top { grid-template-columns:1fr; gap:14px; }
+    .nw-lead .hl { font-size:27px; }
+    .nw-list { border-left:none; padding-left:0; }
+    .nw-list li:first-child { border-top:1px solid var(--line); padding-top:10px; }
+  }
   .gal { columns:4 220px; column-gap:10px; }
   .gal-i { display:block; position:relative; width:100%; margin:0 0 10px; padding:0; border:none; background:var(--sunk); border-radius:8px; overflow:hidden; cursor:zoom-in; break-inside:avoid; }
   .gal-i img { display:block; width:100%; height:auto; }
@@ -293,7 +331,7 @@
     <span class="brand" data-b="Front page">Front<b>.</b>Page</span>
     <span class="dateline" id="status"></span>
     <nav class="seg" id="seg">
-      <button data-view="today">Today</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button>
+      <button data-view="today">Today</button><button data-view="news">News</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button>
     </nav>
     <div class="tools">
       <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -311,7 +349,7 @@
   </div>
   <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
   <select id="view" hidden>
-    <option value="today">Today</option><option value="feed">Latest</option><option value="unread">Unread</option>
+    <option value="today">Today</option><option value="news">News</option><option value="feed">Latest</option><option value="unread">Unread</option>
     <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option>
   </select>
 </header>
@@ -321,9 +359,9 @@
 </main>
 <nav class="bottom" id="bottomnav">
   <button data-view="today"><span class="i">&#9783;</span>Today</button>
+  <button data-view="news"><span class="i">&#9636;</span>News</button>
   <button data-view="feed"><span class="i">&#8801;</span>Latest</button>
   <button data-nav="sections"><span class="i">&#9638;</span>Sections</button>
-  <button data-view="saved"><span class="i">&#9734;</span>Saved</button>
   <button data-nav="more"><span class="i">&#8943;</span>More</button>
 </nav>
 <div id="sheet"></div>
@@ -413,7 +451,7 @@ function inBoard(s) { return board === "Front page" ? !galStory(s) : s.boards.in
 function visible() {
   const view = $("#view").value, q = $("#q").value.trim();
   let list = DATA.stories;
-  if (q) return rank(list.filter(s => matchesSearch(s, q) && !STATE.hidden[s.key] && (!galStory(s) || isGal(board))), "new", false);
+  if (q) return rank(list.filter(s => matchesSearch(s, q) && !STATE.hidden[s.key] && (!galStory(s) || s.boards.includes(board))), "new", false);
   list = list.filter(inBoard);
   if (view === "saved") return list.filter(s => STATE.saved[s.key]).sort((a, b) => STATE.saved[b.key] - STATE.saved[a.key]);
   if (view === "hidden") return list.filter(s => STATE.hidden[s.key]);
@@ -435,7 +473,9 @@ const groupOf = b => GROUP_OF[b] || "More";
 // Picture boards (config "gallery": true, e.g. Wallpapers) live only in their own tab: never on Today,
 // Latest, Unread or search from the front page, so a wall of images can't crowd out the news.
 const isGal = b => (DATA.gallery || []).includes(b);
-const galStory = s => isGal(s.boards[0]);
+// Boards with their own tab (picture boards, and News) stay out of Today, Latest, Unread and front-page search.
+const isSep = b => (DATA.separate || DATA.gallery || []).includes(b);
+const galStory = s => s.boards.every(isSep);
 // Fair share on the front page: a section with many boards (Leagues has 9) counts as at most 4 boards,
 // so splitting sports into many boards doesn't let sports take over everything else.
 const GROUP_CAP = 4;
@@ -451,24 +491,24 @@ function unreadCounts() {
 function renderBoards() {
   const unread = unreadCounts();
   const inPrivate = $("#view").value === "private";
-  const tab = b => `<button class="tab ${b === board && !inPrivate ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
-  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab ${inPrivate ? "on" : ""}" data-view="private">Private</button>` : "") + DATA.boards.map(tab).join("");
+  const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
+  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab ${inPrivate ? "on" : ""}" data-view="private">Private</button>` : "") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
-  $("#sort").style.display = v === "today" || v === "private" ? "none" : "";
+  $("#sort").style.display = v === "today" || v === "private" || v === "news" ? "none" : "";
 }
 function openSheet(kind) {
   const unread = unreadCounts(), known = new Set(GROUPS.flatMap(g => g[1]));
-  const groups = GROUPS.map(([n, bs]) => [n, bs.filter(b => DATA.boards.includes(b))]).filter(g => g[1].length);
-  const rest = DATA.boards.filter(b => !known.has(b)); if (rest.length) groups.push(["More", rest]);
+  const groups = GROUPS.map(([n, bs]) => [n, bs.filter(b => DATA.boards.includes(b) && b !== DATA.newsroom)]).filter(g => g[1].length);
+  const rest = DATA.boards.filter(b => !known.has(b) && b !== DATA.newsroom); if (rest.length) groups.push(["More", rest]);
   const btn = b => `<button class="${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
   const body = kind === "more"
-    ? `<div class="sheet-acts">${[["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
+    ? `<div class="sheet-acts">${[["saved", "Saved"], ["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
         <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
         <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
         <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
-    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}${PV.on ? `<button class="${$("#view").value === "private" ? "on" : ""}" data-view="private">Private<span class="n"></span></button>` : ""}</div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
+    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}${DATA.newsroom ? `<button class="${$("#view").value === "news" ? "on" : ""}" data-view="news">News<span class="n"></span></button>` : ""}${PV.on ? `<button class="${$("#view").value === "private" ? "on" : ""}" data-view="private">Private<span class="n"></span></button>` : ""}</div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
   $("#sheet").innerHTML = `<div class="pane"><div class="grip"></div>${body}</div>`;
   $("#sheet").classList.add("open");
 }
@@ -613,7 +653,7 @@ function todayHTML() {
     .sort((x, y) => x[2] - y[2]).forEach(([s]) => top.push(mark(s)));
   CURRENT.push(...lead, ...top);
   // Every board gets a front. Sections come in order of their most important story today, boards likewise.
-  const fronts = DATA.boards.filter(b => !isGal(b)).map(b => {
+  const fronts = DATA.boards.filter(b => !isSep(b)).map(b => {
     const bp = order(DATA.stories.filter(s => s.boards[0] === b && ok(s)));
     return {b, bp, best: bp.length ? Math.max(...bp.map(score)) : 0};
   }).filter(f => f.bp.length);
@@ -632,6 +672,72 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})} · updated ${ago(DATA.fetched_at)} ago</p>` + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div><div class="fronts">${frontsHTML}</div>`;
+}
+// News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
+// outlets are covering a story right now, then sorted into desks. Dense and headline-led.
+const DESKS = [["world", "World"], ["us", "U.S."], ["politics", "Politics"], ["business", "Business & markets"], ["tech", "Tech & science"]];
+function newsOutlets(s) {
+  const all = [s.source, ...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)];
+  return [...new Set(all.filter(Boolean))];
+}
+// The newsroom version of a story: if a community post leads the cluster, show the newsroom's headline instead.
+function newsFace(s) {
+  if (s.desk) return {title: s.title, source: s.source, body: s.body, image: s.image, desk: s.desk};
+  const r = (s.related || []).find(r => r.desk) || s;
+  return {title: r.title, source: r.source, body: "", image: s.image, desk: r.desk};
+}
+// How other newsrooms headline the lead story: their own words, each linked to their own page.
+function alsoHTML(s) {
+  const seen = new Set([newsFace(s).source]), rows = [];
+  for (const r of [{title: s.title, source: s.source, url: s.url}, ...(s.related || [])]) {
+    if (rows.length >= 4 || seen.has(r.source) || !r.url) continue;
+    seen.add(r.source); rows.push(r);
+  }
+  return rows.length ? `<div class="nw-also"><h4>How others have it</h4><ul>${rows.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" data-act="link">${esc(r.title)}</a><span>${esc(r.source)}</span></li>`).join("")}</ul></div>` : "";
+}
+function outletLine(list, max) {
+  const n = list.length, shown = list.slice(0, max).map(esc).join(", ");
+  return n > max ? `${shown} and ${n - max} more` : shown;
+}
+function newsHTML() {
+  const nb = DATA.newsroom, now = Date.now()/1000;
+  if (!nb) return `<div class="empty">No News board yet.</div>`;
+  const pool = DATA.stories.filter(s => s.boards.includes(nb) && !STATE.hidden[s.key] && !isMuted(s) && STATE.votes[s.key] !== -1 && now - s.ts < 36 * 3600);
+  const cover = new Map(pool.map(s => [s.key, newsOutlets(s).length]));
+  const score = s => (cover.get(s.key) + (s.imp || 1)) / Math.pow((now - s.ts)/3600 + 2, 0.6);
+  const ranked = pool.slice().sort((a, b) => score(b) - score(a));
+  if (!ranked.length) return `<div class="empty">No news yet. It comes in with the next update.</div>`;
+  // The same event can arrive as two clusters; keep the bigger one only.
+  const words = t => new Set(t.toLowerCase().match(/[a-z0-9']{4,}/g) || []);
+  const overlap = (w, o) => { let n = 0; w.forEach(x => o.has(x) && n++); return n >= 3 && n / Math.min(w.size, o.size) >= 0.6; };
+  const used = new Set(), seenW = [];
+  ranked.forEach(s => { const w = words(newsFace(s).title); if (seenW.some(o => overlap(w, o))) used.add(s.key); else seenW.push(w); });
+  const take = s => { used.add(s.key); return s; };
+  // Lead: the biggest story, or the next one down if it has a photo and nearly the same reach.
+  const lead = take(ranked.slice(0, 3).find(s => s.image && score(s) >= 0.8 * score(ranked[0])) || ranked[0]);
+  const top = ranked.filter(s => !used.has(s.key)).slice(0, 10).map(take);
+  const desks = DESKS.map(([d, label]) => [label, ranked.filter(s => !used.has(s.key) && (newsFace(s).desk === d || (s.related || []).some(r => r.desk === d))).slice(0, 5).map(take)]).filter(x => x[1].length);
+  const latest = pool.filter(s => !used.has(s.key)).sort((a, b) => b.ts - a.ts).slice(0, 14);
+  CURRENT = [lead, ...top, ...desks.flatMap(d => d[1]), ...latest];
+  const reach = s => { const n = cover.get(s.key); return n > 1 ? `<span class="dot reach">${n} outlets</span>` : ""; };
+  const meta = s => { const f = newsFace(s); return `<div class="meta"><span class="src">${esc(f.source)}</span><span class="dot">${ago(s.ts)}</span>${reach(s)}</div>`; };
+  const L = newsFace(lead), others = newsOutlets(lead);
+  const time = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  return `<header class="nw-h"><h1>News</h1><p>The day's biggest stories from major newsrooms, ranked by how many of them are covering each one. Updated ${ago(DATA.fetched_at)} ago.</p></header>
+  <div class="nw-top">
+    <article class="${cls(lead)} nw-lead" data-k="${esc(lead.key)}" data-act="open">
+      ${L.image ? `<div class="ph" data-act="open"><img src="${esc(L.image)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}
+      <span class="kicker">Top story${others.length > 1 ? ` · ${others.length} outlets` : ""}</span>
+      <h2 class="hl">${esc(L.title)}</h2>
+      ${(L.body || "").length > 60 ? `<p class="dek">${esc(L.body.slice(0, 300))}</p>` : ""}
+      <p class="nw-who">${outletLine(others, 5)} · ${ago(lead.ts)} ago</p>
+      ${alsoHTML(lead)}
+    </article>
+    <ol class="nw-list">${top.map((s, i) => `<li class="${cls(s)}" data-k="${esc(s.key)}" data-act="open"><span class="nw-n">${i + 2}</span><div><h3 class="hl">${esc(newsFace(s).title)}</h3>${meta(s)}</div></li>`).join("")}</ol>
+  </div>
+  ${desks.length ? `<div class="nw-desks">${desks.map(([label, list]) => `<section class="nw-desk"><h2 class="group-h">${esc(label)}</h2>${list.map((s, i) => `<article class="${cls(s)} nw-item ${i ? "" : "first"}" data-k="${esc(s.key)}" data-act="open"><h3 class="hl">${esc(newsFace(s).title)}</h3>${meta(s)}</article>`).join("")}</section>`).join("")}</div>` : ""}
+  ${latest.length ? `<section class="nw-latest"><h2 class="group-h">Latest</h2><ol>${latest.map(s => `<li class="${cls(s)}" data-k="${esc(s.key)}" data-act="open"><time>${time(s.ts)}</time><div><h3 class="hl">${esc(newsFace(s).title)}</h3><div class="meta"><span class="src">${esc(newsFace(s).source)}</span></div></div></li>`).join("")}</ol></section>` : ""}
+  <p class="nw-foot">Sources: ${esc([...new Set(pool.map(s => s.source))].sort().join(", "))}. Headlines link to the original reporting.</p>`;
 }
 // A picture board: whole pictures (never cropped) in columns, newest first; tap one for full size.
 let GAL = [];
@@ -654,7 +760,8 @@ function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
-  if (isGal(board) && !q && view !== "saved" && view !== "hidden") html = galleryHTML();
+  if (view === "news" && !q) html = newsHTML();
+  else if (isGal(board) && !q && view !== "saved" && view !== "hidden") html = galleryHTML();
   else if (view === "today" && !q) html = todayHTML();
   else {
     CURRENT = visible().slice(0, 200);
@@ -832,7 +939,7 @@ document.addEventListener("click", async e => {
     closeSheet(); if (selected) closeStory();
     if (b.closest(".modal")) { e.preventDefault(); b.closest(".modal").remove(); }
     board = b.dataset.b; localStorage.fpBoard = board;
-    if (["saved", "hidden", "private"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
+    if (["saved", "hidden", "private", "news"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
   }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }

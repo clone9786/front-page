@@ -156,6 +156,8 @@ def build():
     ok = sum(1 for h in fp.CACHE["health"] if h["ok"])
     data = {"version": fp.VERSION, "stories": lite, "health": fp.CACHE["health"],
             "refreshing": False, "fetched_at": fp.CACHE["fetched_at"], "boards": boards, "gallery": gallery,
+            "separate": [x["name"] for x in cfg.get("boards", []) if x.get("gallery") or x.get("layout")],
+            "newsroom": next((x["name"] for x in cfg.get("boards", []) if x.get("layout") == "news"), None),
             "subs": fp.CACHE.get("subs", []),
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
     if games:
