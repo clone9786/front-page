@@ -52,6 +52,7 @@ class BuildTest(unittest.TestCase):
         game = {"id": "nfl:1", "sp": "nfl", "t": int(time.time()) + 86400, "h": "Pittsburgh Steelers",
                 "a": "Baltimore Ravens", "hp": 0.55, "hs": 21.0, "as": 19.5, "url": "https://example.com/nfl.html"}
         orig_fetch = build.ledger.fetch
+        build.weather.fetch = lambda cfg, get: {"place": "Pittsburgh", "now": 34, "sky": "cloudy", "hi": 41, "lo": 30, "day_sky": "rain", "rain": 60, "at": time.time()}
         build.ledger.fetch = lambda cfg, get: ([game], [])
         self.addCleanup(setattr, build.ledger, "fetch", orig_fetch)
         fake = fp.FETCHERS[steel["type"]]
@@ -69,6 +70,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(set(data["boards"]), set(boards))
         pre = [s for s in data["stories"] if s.get("pre")]
         self.assertIn("Wallpapers", data["gallery"])
+        self.assertEqual(data["weather"]["now"], 34)
         self.assertFalse([s for s in pre if s["boards"][0] in data["gallery"]], "no discussions pre-built for picture boards")
         self.assertGreater(len(pre), len(boards))
         d = json.load(open(os.path.join(site, "data", "d", pre[0]["pre"] + ".json")))

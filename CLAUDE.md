@@ -160,6 +160,7 @@ Rules for color:
 | `frontpage.py` | Stdlib-only fetchers and the local server (PC version). See the notes below the table. |
 | `build.py` | The hosted build. Runs every fetcher, writes the static site to `FP_OUT`, pre-builds discussions for the top 3 stories per board into `data/d/<hash>.json`, and writes `data/stories.json` (stories, health, `subs` coverage). Exits 1 if every source fails. |
 | `frontpage.html` | The whole UI, one file, used by both versions. See the notes below the table. |
+| `weather.py` | Build-time weather from Open-Meteo for the place in `config.json` → `weather`; written to `stories.json` as `weather`. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `sw.js` | Offline reading (network-first service worker, hosted copy only). |
 | `static.js` | The hosted shim. Fakes `/api/*` in the browser (`window.FP_SHIM`), keeps state in localStorage (`fpState`), and runs Sync links (`#sync=` gzip/base64url, merged by union). Fetches live HN, Lemmy and Bluesky threads from the browser. Also the hosted Settings modal. |
@@ -244,6 +245,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 24. Lighter app: the paused Private section's code moved to `private.js`, which loads only when Private is opened (the PC server serves it too). Main page plus shim went from about 147 KB to about 113 KB. The build log prints the size of stories.json.
 
 25. Story page: a **Coverage** timeline (every outlet's own headline with its time, oldest first, "first" marked, 5 shown and the rest folded) replaces the folded "Also covered by" list. A plain **"Why it's here"** line gives the board, how many outlets cover the story, whether you boosted the source, a Ledger game, and whether it's new since your last visit. Related entries now carry `ts`. The News layout stacks into one column while a story is open on desktop.
+
+26. Weather on Today (Dec 12): Pittsburgh's temperature, sky, high and a rain or snow chance (when 40% or more) on Today's top line, fetched at build time from Open-Meteo (free, no key, CC BY 4.0, credited in the footer). Place is set in `config.json` → `weather`. Hidden when older than 3 hours; a failure never sinks a build.
 
 ## Backlog (in rough order)
 
