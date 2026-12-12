@@ -236,6 +236,9 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - `xml_repair()` retries a broken feed after fixing bare `&`, HTML-only entities and control characters (fixes Partially Examined Life). Pirates Prospects, Cardiac Hill and National Parks Traveler searches came back empty and were replaced with broader news searches.
     - Tests now `node --check` the inline script in frontpage.html, because a syntax error there blanks the whole app.
 
+22. Today polish: the "N new since" line is a pill that opens Unread, and card meta lines stay on one line.
+23. "Your teams" on Today: the Pittsburgh teams' next games (Steelers, Penguins, Pitt, Penn State) from the Ledger, across sports, below the top four.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
@@ -247,7 +250,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
    - Riverhounds has only news searches; look for a better source.
    - Also confirm the build got faster with Lemmy home servers. It took about 414 seconds before.
 2. ~~**A Gambling / Sports betting board**~~ Done as Betting & Odds (PR 11). b followed r/gambling. Possible sources: Action Network, Covers, VSiN, Lemmy, and news searches on lines and odds.
-3. ~~**Tie it to Diamond Ledger**~~ Done in PR 12. Next steps: a Ledger card on Today; college basketball (`cbb.json` has a different shape); MLB in season (`desk.json`). The live Ledger is built by the engine's `tools/cloud_refresh.py`; the viewer repo's `preview/` folder is a stale October copy, so never read it.
+3. ~~**Tie it to Diamond Ledger**~~ Done in PR 12. Next steps: ~~a Ledger card on Today~~ (PR 27, "Your teams"); college basketball (`cbb.json` has a different shape); MLB in season (`desk.json`). The live Ledger is built by the engine's `tools/cloud_refresh.py`; the viewer repo's `preview/` folder is a stale October copy, so never read it.
    Original notes:
    - Viewer repo: `clone9786/diamond-ledger`, on GitHub Pages, refreshed about every 30 minutes from `clone9786/diamond-ledger-engine`.
    - The viewer publishes static JSON under `preview/data/`, for example `nfl.json`, `nba.json`, `college-football.json`, `joint-nfl.json`/`joint-nhl.json`, `headlines-*.json`, `home-summary.json`, `desk.json` and `mlb-results.json`. Check the exact published Pages paths before using them.
