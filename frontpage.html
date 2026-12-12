@@ -382,19 +382,40 @@ $("#sort").value = localStorage.fpSort || "hot";
 
 async function api(path, opts) { if (window.FP_SHIM) return window.FP_SHIM(path, opts); const r = await fetch(path, opts); return r.json(); }
 function patch(ops) { return api("/api/state", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ops})}); }
+// Saved stories outlive the 4-day window: a copy of each one stays in this browser until you unsave it.
+const KEPT = (() => { try { return JSON.parse(localStorage.fpKept || "{}"); } catch (e) { return {}; } })();
+function keepSaved(key, on) {
+  if (on) { const s = DATA.stories.find(x => x.key === key); if (!s) return; const c = Object.assign({}, s); delete c.also; if (c.body) c.body = c.body.slice(0, 600); KEPT[key] = c; }
+  else delete KEPT[key];
+  try { localStorage.fpKept = JSON.stringify(KEPT); } catch (e) {}
+}
+function addKept() {
+  const have = new Set(DATA.stories.map(s => s.key));
+  for (const k of Object.keys(STATE.saved)) {
+    if (have.has(k)) { if (!KEPT[k]) keepSaved(k, true); }
+    else if (KEPT[k]) DATA.stories.push(Object.assign({}, KEPT[k], {kept: true}));
+  }
+  for (const k of Object.keys(KEPT)) if (!STATE.saved[k]) keepSaved(k, false);
+}
 function setKey(section, key, value) {
+  if (section === "saved") keepSaved(key, value != null);
   if (value == null) delete STATE[section][key]; else STATE[section][key] = value;
   return patch([{section, key, value: value ?? null}]);
 }
 function setList(section, value) { STATE[section] = value; return patch([{section, key:null, value}]); }
 
 /* ---------------- ranking ---------------- */
-function weight(s) {
-  const w = STATE.weights; let x = 1;
-  x *= (w["src:" + s.source] ?? 1); x *= (w["dom:" + s.domain] ?? 1);
-  s.boards.forEach(b => x *= (w["board:" + b] ?? 1));
+// Your votes tilt, they don't take over. An outlet and its website are one choice, so they count once
+// (the stronger of the two; a demotion wins over a boost). Boosts give diminishing returns: the
+// most a source can get is 2x its turns, while a demotion keeps its full effect so "less of this" works.
+const ease = x => x > 1 ? 1 + 0.5 * Math.log2(x) : x;
+function rawWeight(s) {
+  const w = STATE.weights, a = w["src:" + s.source] ?? 1, b = w["dom:" + s.domain] ?? 1;
+  let x = Math.min(a, b) < 1 ? Math.min(a, b) : Math.max(a, b);
+  s.boards.forEach(bd => x *= (w["board:" + bd] ?? 1));
   return x;
 }
+const weight = s => ease(rawWeight(s));
 function isMuted(s) {
   const t = (s.title + " " + (s.body || "")).toLowerCase();
   if (STATE.mutedWords.some(w => w && t.includes(w.toLowerCase()))) return true;
@@ -418,13 +439,14 @@ function roundRobin(groups, weights) {
 const imp = s => s.imp ?? (0.6 + 0.4 * Math.log2(1 + (s.norm || 0)) + 0.15 * (s.related?.length || 0));
 // Today is a daily edition, so age counts for less there than in Latest: a story everyone is covering
 // from this morning still beats a quiet one from ten minutes ago.
-const edition = (s, now) => (imp(s) * weight(s) + (STATE.votes[s.key] === 1 ? 1 : 0)) / Math.pow((now - s.ts)/3600 + 2, 0.45);
-const srcWeight = s => STATE.weights["src:" + s.source] ?? 1;
+// On Today importance leads: a boost counts only half as much there (at most about 1.4x).
+const edition = (s, now) => { const w = weight(s); return (imp(s) * (w > 1 ? Math.sqrt(w) : w) + (STATE.votes[s.key] === 1 ? 0.25 : 0)) / Math.pow((now - s.ts)/3600 + 2, 0.45); };
+const srcWeight = s => weight(s);
 const ORDER = {}; const boardOrder = b => ORDER[b] ?? (ORDER[b] = Math.random());
 function groupBy(list, keyFn) { const m = new Map(); list.forEach(s => { const k = keyFn(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s); }); return [...m.values()]; }
 function rank(list, sort, frontPage) {
   const now = Date.now()/1000;
-  const fresh = s => (imp(s) * weight(s) + (STATE.votes[s.key] === 1 ? 1 : 0)) / Math.pow((now - s.ts)/3600 + 2, 1.2);
+  const fresh = s => (imp(s) * weight(s) + (STATE.votes[s.key] === 1 ? 0.25 : 0)) / Math.pow((now - s.ts)/3600 + 2, 1.2);
   if (sort === "new") return list.sort((a, b) => b.ts - a.ts);
   if (sort === "discussed") return list.sort((a, b) => b.comments - a.comments);
   const maxAge = sort === "top" ? 86400 : sort === "topw" ? 7 * 86400 : Infinity;
@@ -449,9 +471,11 @@ function visible() {
   const view = $("#view").value, q = $("#q").value.trim();
   let list = DATA.stories;
   if (q) return rank(list.filter(s => matchesSearch(s, q) && !STATE.hidden[s.key] && (!galStory(s) || s.boards.includes(board))), "new", false);
+  // Saved shows everything you saved, News and Wallpapers included.
+  if (view === "saved") return list.filter(s => STATE.saved[s.key] && (board === "Front page" || s.boards.includes(board))).sort((a, b) => STATE.saved[b.key] - STATE.saved[a.key]);
   list = list.filter(inBoard);
-  if (view === "saved") return list.filter(s => STATE.saved[s.key]).sort((a, b) => STATE.saved[b.key] - STATE.saved[a.key]);
   if (view === "hidden") return list.filter(s => STATE.hidden[s.key]);
+  list = list.filter(s => !s.kept);
   list = list.filter(s => !STATE.hidden[s.key] && !isMuted(s) && STATE.votes[s.key] !== -1);
   if (view === "unread") list = list.filter(s => !STATE.seen[s.key]);
   return rank(list, $("#sort").value, board === "Front page");
@@ -483,7 +507,7 @@ function boardShare(b) {
 const COLORS = ["#c2410c", "#0f766e", "#7c3aed", "#b45309", "#be123c", "#1d4ed8", "#4d7c0f", "#a21caf"];
 const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 function unreadCounts() {
-  const u = {}; DATA.stories.forEach(s => { if (!STATE.seen[s.key] && !STATE.hidden[s.key] && !galStory(s)) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
+  const u = {}; DATA.stories.forEach(s => { if (!s.kept && !STATE.seen[s.key] && !STATE.hidden[s.key] && !galStory(s)) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
 }
 function renderBoards() {
   const unread = unreadCounts();
@@ -780,7 +804,7 @@ function renderList() {
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
-  const unreadAll = DATA.stories.filter(s => !STATE.seen[s.key] && !galStory(s)).length;
+  const unreadAll = DATA.stories.filter(s => !s.kept && !STATE.seen[s.key] && !galStory(s)).length;
   const day = new Date().toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"});
   $("#status").title = $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
     DATA.fetched_at ? `${day} · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
@@ -923,7 +947,7 @@ function jumpNextThread() {
 }
 
 /* ---------------- actions ---------------- */
-// A vote multiplies how often that source (and site) comes up: x1.5 per upvote, /1.5 per downvote.
+// A vote moves the stored weight x1.5 (up) or /1.5 (down), clamped 0.15-4; weight()/ease() turn it into turns.
 function nudge(s, steps) {
   const ops = [];
   ["src:" + s.source, "dom:" + s.domain].forEach(k => {
@@ -948,13 +972,13 @@ async function storyAction(a, s) {
   if (a === "link") { if (!STATE.seen[s.key]) setKey("seen", s.key, Date.now()); setTimeout(renderList, 50); return; }
   if (a === "up") {
     const was = STATE.votes[s.key]; setKey("votes", s.key, was === 1 ? null : 1); nudge(s, was === 1 ? -1 : 1);
-    toast(was === 1 ? `Vote removed · ${s.source} back to ${levelText(srcWeight(s))}` : `▲ You'll see ${levelText(srcWeight(s))} from ${s.source}`);
+    toast(was === 1 ? `Vote removed · ${s.source} back to ${levelText(rawWeight(s))}` : `▲ You'll see ${levelText(rawWeight(s))} from ${s.source}`);
   }
   if (a === "down") {
     const was = STATE.votes[s.key];
     if (was === -1) return;
     setKey("votes", s.key, -1); nudge(s, -1);
-    toast(`Hidden · ${levelText(srcWeight(s))} from ${s.source}`, () => { setKey("votes", s.key, was ?? null); nudge(s, 1); renderList(); });
+    toast(`Hidden · ${levelText(rawWeight(s))} from ${s.source}`, () => { setKey("votes", s.key, was ?? null); nudge(s, 1); renderList(); });
   }
   if (a === "save") setKey("saved", s.key, STATE.saved[s.key] ? null : Date.now());
   if (a === "hide") setKey("hidden", s.key, STATE.hidden[s.key] ? null : Date.now());
@@ -1023,7 +1047,7 @@ function openPrefs() {
   const dom = Object.keys(STATE.weights).filter(k => k.startsWith("dom:")).length;
   document.querySelector(".modal")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Tune your feed</h3>
-    <p>▲ shows you more from that source, ▼ hides the story and shows less from its source. Each vote changes how often the source gets a turn by about half. Everything here stays in this browser (Sync copies it to your other devices).</p>
+    <p>▲ shows you more from that source, ▼ hides the story and shows less from its source. Boosts add up slowly: however many times you upvote, a source gets at most twice its usual turns, and on Today the biggest stories still lead. Your vote also never raises a whole board. Everything here stays in this browser (Sync copies it to your other devices).</p>
     ${ws.length ? `<table class="prefs">${ws.map(row).join("")}</table>` : `<p class="empty">No votes yet. Every source gets an equal turn.</p>`}
     ${ws.length || dom ? `<p><button class="btn" id="resetAll">Reset all source preferences</button></p>` : ""}
     ${subsHTML()}
@@ -1111,6 +1135,7 @@ async function load() {
     document.body.insertAdjacentHTML("afterbegin", `<div class="banner" style="background:#5a1d1d">An older copy of Front Page is still running. Close every Front Page window, then double-click Open Front Page.cmd again.</div>`);
   }
   STATE = Object.assign(STATE, await api("/api/state"));
+  addKept();
   if (board !== "Front page" && !DATA.boards.includes(board)) board = "Front page";
   renderAll();
   if (DATA.refreshing) setTimeout(pollRefresh, 4000);
