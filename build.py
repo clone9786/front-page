@@ -141,6 +141,22 @@ def build():
     for it in fp.CACHE.get("rss_items", []):
         for l in it.get("links", []):
             by_link.setdefault(l, []).append(it)
+    def slim(d):
+        # Smaller stories.json for phones: no empty fields, whole-second times, thread_url only
+        # when it differs from url (the page fills it back in), short decimals.
+        out = {}
+        for k, v in d.items():
+            if v is None or v == "" or (k == "thread_url" and v == d.get("url")):
+                continue
+            if k == "ts" and isinstance(v, float):
+                v = int(v)
+            elif isinstance(v, float):
+                v = round(v, 3)
+            elif k in ("related", "also", "takes") and isinstance(v, list):
+                v = [slim(x) if isinstance(x, dict) else x for x in v]
+            out[k] = v
+        return out
+
     lite = []
     for s in stories:
         row = dict(s, body=(s.get("body") or "")[:400])
@@ -154,7 +170,7 @@ def build():
             row["pre"] = prebuilt[s["key"]]
         if s["key"] in ledger_hits:
             row["lg"] = ledger_hits[s["key"]]
-        lite.append(row)
+        lite.append(slim(row))
 
     # trim the AI cache to stories still in the feed
     live = {s["key"] for s in stories}

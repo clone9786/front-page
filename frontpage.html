@@ -1131,6 +1131,9 @@ async function pollRefresh() {
 async function load() {
   api("/api/info").then(i => INFO = i);
   DATA = await api("/api/stories");
+  // The hosted build leaves out thread_url when it's the same as url; put it back.
+  const fill = x => { if (x && !x.thread_url) x.thread_url = x.url; };
+  (DATA.stories || []).forEach(s => { fill(s); (s.related || []).forEach(fill); (s.also || []).forEach(fill); (s.takes || []).forEach(fill); });
   if (DATA.version !== VERSION && !document.querySelector(".banner")) {
     document.body.insertAdjacentHTML("afterbegin", `<div class="banner" style="background:#5a1d1d">An older copy of Front Page is still running. Close every Front Page window, then double-click Open Front Page.cmd again.</div>`);
   }
