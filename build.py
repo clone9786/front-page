@@ -190,6 +190,18 @@ def build():
     if games:
         data["ledger"] = {"games": games, "boards": lcfg.get("boards") or {}, "teams": lcfg.get("teams") or {},
                           "base": lcfg["base"].rstrip("/") + "/"}
+    # Faster first load: stories.json carries the first 200 characters of each story's text, enough for
+    # the cards; the rest (up to 400) comes in bodies.json, which the page reads after it has drawn.
+    bodies = {}
+    for row in lite:
+        b = row.get("body") or ""
+        if len(b) > 200:
+            bodies[row["key"]] = b
+            row["body"] = b[:200]
+    if bodies:
+        data["bodies"] = "data/bodies.json"
+        with open(os.path.join(OUT, "data", "bodies.json"), "w", encoding="utf-8") as f:
+            json.dump(bodies, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(OUT, "data", "stories.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -216,6 +228,9 @@ def build():
         import gzip
         raw = open(sj, "rb").read()
         print(f"stories.json: {len(raw) / 1e6:.2f} MB ({len(gzip.compress(raw)) / 1e6:.2f} MB gzipped)")
+        bj = os.path.join(OUT, "data", "bodies.json")
+        if os.path.exists(bj):
+            print(f"bodies.json (loaded after first draw): {os.path.getsize(bj) / 1e6:.2f} MB")
     subs = fp.CACHE.get("subs", [])
     weak = [r["sub"] for r in subs if r["status"] != "direct"]
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")

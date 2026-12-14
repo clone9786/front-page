@@ -47,10 +47,12 @@
         "cfb"
       ],
       "Pitt": [
-        "cfb"
+        "cfb",
+        "cbb"
       ],
       "Penn State": [
-        "cfb"
+        "cfb",
+        "cbb"
       ],
       "NBA": [
         "nba"
@@ -65,7 +67,11 @@
         "nfl",
         "cfb",
         "nba",
-        "nhl"
+        "nhl",
+        "cbb"
+      ],
+      "College Basketball": [
+        "cbb"
       ]
     },
     "teams": {
@@ -73,6 +79,15 @@
       "Penguins": "Pittsburgh Penguins",
       "Pitt": "Pittsburgh Panthers",
       "Penn State": "Penn State Nittany Lions"
+    },
+    "short_names": {
+      "_help": "Per sport, the Ledger's short school names mapped to the full names in teams.",
+      "cbb": {
+        "Pittsburgh": "Pittsburgh Panthers",
+        "Pitt": "Pittsburgh Panthers",
+        "Penn St": "Penn State Nittany Lions",
+        "Penn State": "Penn State Nittany Lions"
+      }
     }
   },
   "boards": [

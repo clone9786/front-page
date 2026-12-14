@@ -171,6 +171,9 @@
   .gcol .game { flex:none; }
   .gt li { padding:4px 2px; }
   .gt a { font-size:14px; font-family:var(--sans); font-weight:400; color:var(--dim); line-height:1.4; min-height:24px; }
+  .c.quip .who { display:inline-flex; margin-right:6px; }
+  .c.quip .who > span:not(.av), .c.quip .tog { display:none; }
+  .c.quip .txt { display:inline; margin:0; color:var(--dim); }
   .cov .nw { color:var(--accent); font-weight:600; }
   .watchq { margin-left:8px; font-size:13px; min-height:32px; padding:4px 12px; }
   .fol .meta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -569,7 +572,8 @@ function LG() {
 }
 const TWO_WORD = ["Red Wings", "Maple Leafs", "Blue Jackets", "Golden Knights", "Trail Blazers", "Red Sox", "White Sox"];
 function shortTeam(t, sp) {
-  if (sp === "cfb") return t.replace(/ (Nittany Lions|Black Knights|Crimson Tide|Fighting Irish|Golden Gophers|Blue Devils|Tar Heels|Yellow Jackets|Red Raiders|Sun Devils|Horned Frogs|Demon Deacons|Scarlet Knights|Golden Bears|Mean Green|Green Wave|Golden Flashes|Rainbow Warriors|Ragin' Cajuns|Red Wolves|Golden Eagles|Blue Raiders|Thundering Herd|Nittany Lions|[A-Z][a-z]+)$/, "");
+  if (sp === "cbb" && !Object.values((DATA.ledger || {}).teams || {}).includes(t)) return t;  // short school names already
+  if (sp === "cfb" || sp === "cbb") return t.replace(/ (Nittany Lions|Black Knights|Crimson Tide|Fighting Irish|Golden Gophers|Blue Devils|Tar Heels|Yellow Jackets|Red Raiders|Sun Devils|Horned Frogs|Demon Deacons|Scarlet Knights|Golden Bears|Mean Green|Green Wave|Golden Flashes|Rainbow Warriors|Ragin' Cajuns|Red Wolves|Golden Eagles|Blue Raiders|Thundering Herd|Nittany Lions|[A-Z][a-z]+)$/, "");
   const two = TWO_WORD.find(n => t.endsWith(" " + n));
   return two || t.split(" ").pop();
 }
@@ -583,7 +587,7 @@ function gameWhen(g) {
   if (g.t * 1000 < Date.now()) return "Underway";
   return (days === 0 ? "Today" : days === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, {weekday: "short"})) + " " + time;
 }
-const SPORT_LABEL = {nfl: "NFL", cfb: "College", nba: "NBA", nhl: "NHL"};
+const SPORT_LABEL = {nfl: "NFL", cfb: "College", nba: "NBA", nhl: "NHL", cbb: "Hoops"};
 function gameHTML(g, showSport) {
   const f = fav(g), a = shortTeam(g.a, g.sp), h = shortTeam(g.h, g.sp);
   // Hockey scores are small, so keep a decimal; otherwise a 3.2 to 2.8 forecast reads as a 3-3 tie.
@@ -841,17 +845,26 @@ function renderAll() { renderList(); }
 
 /* ---------------- discussion ---------------- */
 let DTAB = "source", DISC = null, CSORT = localStorage.fpCsort || "best";
-function sortTree(nodes) {
-  const f = CSORT === "new" ? (a, b) => (b.ts || 0) - (a.ts || 0) : CSORT === "old" ? (a, b) => (a.ts || 0) - (b.ts || 0) : null;
+// "Best" puts substance first, not applause: real length, the conversation it started, and links to
+// evidence count most; votes count a little. One-liners with no replies sink and show on one line.
+function substance(c) {
+  const words = (c.text || "").split(/\s+/).filter(Boolean).length;
+  const v = Math.min(words, 150) / 30 + 1.5 * Math.log2(1 + countTree(c.replies || [])) + (/https?:\/\//.test(c.text || "") ? 0.7 : 0) + 0.3 * Math.log2(1 + Math.max(c.score || 0, 0));
+  return isQuip(c) ? v * 0.3 : v;
+}
+function isQuip(c) { return (c.text || "").length < 70 && !(c.replies || []).length; }
+function sortTree(nodes, depth = 0) {
+  const f = CSORT === "new" ? (a, b) => (b.ts || 0) - (a.ts || 0) : CSORT === "old" ? (a, b) => (a.ts || 0) - (b.ts || 0)
+    : depth === 0 ? (a, b) => substance(b) - substance(a) : null;
   const copy = nodes.slice(); if (f) copy.sort(f);
-  return copy.map(n => ({...n, replies: sortTree(n.replies || [])}));
+  return copy.map(n => ({...n, replies: sortTree(n.replies || [], depth + 1)}));
 }
 function countTree(nodes) { return nodes.reduce((n, c) => n + 1 + countTree(c.replies || []), 0); }
 function commentHTML(c, depth) {
   if (STATE.mutedAuthors.includes(c.author)) return "";
   const fresh = c.author_since && (Date.now()/1000 - c.author_since) < 14 * 86400;
   const long = (c.text || "").length > 900;
-  return `<div class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""}">
+  return `<div class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""} ${depth === 0 && CSORT === "best" && isQuip(c) ? "quip" : ""}">
     <div class="who"><span class="av" style="background:${hue(c.author)}">${esc((c.author || "?").replace(/^@/, "")[0].toUpperCase())}</span><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
       <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}</span><button class="tog" title="Collapse">&#8211;</button></div>
     <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
@@ -1227,6 +1240,14 @@ async function load() {
   }
   STATE = Object.assign(STATE, await api("/api/state"));
   addKept();
+  if (DATA.bodies) {  // the rest of each story's text, after the page has drawn
+    const D = DATA;
+    fetch(D.bodies + "?t=" + (D.fetched_at || 0)).then(r => r.ok ? r.json() : {}).then(b => {
+      if (DATA !== D) return;
+      for (const s of D.stories) if (b[s.key]) s.body = b[s.key];
+      if (selected && DISC) renderDetail();
+    }).catch(() => {});
+  }
   if (board !== "Front page" && !DATA.boards.includes(board)) board = "Front page";
   renderAll();
   if (DATA.refreshing) setTimeout(pollRefresh, 4000);

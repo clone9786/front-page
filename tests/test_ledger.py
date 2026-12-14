@@ -32,6 +32,19 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual((g["hp"], g["hs"], g["as"]), (0.6, 24.0, 20.0))
         self.assertEqual(g["url"], "nfl.html?view=prices&game=1&market=moneyline&period=upcoming")
 
+    def test_college_hoops_short_names_map_to_bs_teams(self):
+        data = {"games": [game(401, "Penn St", "Pittsburgh", 10), game(402, "Kentucky", "Louisville", 12)]}
+        cfg = {"ledger": {"base": "https://x.test/dl", "sports": ["cbb"],
+                          "short_names": {"cbb": {"Penn St": "Penn State Nittany Lions", "Pittsburgh": "Pittsburgh Panthers"}}}}
+        games, errs = ledger.fetch(cfg, lambda url: data, now=NOW)
+        self.assertEqual(errs, [])
+        self.assertEqual((games[0]["h"], games[0]["a"], games[0]["url"]), ("Penn State Nittany Lions", "Pittsburgh Panthers", "cbb.html"))
+        hits = ledger.match([story("Pitt falls at Penn State in overtime", "College Basketball"),
+                             story("Kentucky hosts Louisville in rivalry game", "College Basketball")],
+                            games, {"College Basketball": ["cbb"]})
+        self.assertEqual(hits, {"Pitt falls at Penn State in overtime": "cbb:401",
+                                "Kentucky hosts Louisville in rivalry game": "cbb:402"})
+
     def test_fetch_survives_a_failing_sport(self):
         def get(url):
             if "nhl" in url:
