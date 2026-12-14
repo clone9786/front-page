@@ -685,8 +685,13 @@ const TEAM_BOARDS = ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "
 const RESULT = /\b(beat|beats|tops|routs?|edges|edged|falls? (to|at|in)|fell (to|at|in)|loses|lost to|loss to|wins|win (over|against|at)|won|defeats?|downs|blanks?|shuts? out|rall(y|ies) past|holds? off|sinks|stuns?|cruises? past|outlasts?)\b/i;
 // A result counts only when the headline names the team, and isn't a preview, a minor-league or a roundup piece.
 const TEAM_WORDS = {Steelers: /steelers/i, Penguins: /penguins|\bpens\b/i, Pirates: /pirates|\bbucs\b/i, Riverhounds: /riverhounds|\bhounds\b/i, Pitt: /\bpitt\b|panthers/i, "Penn State": /penn state|nittany lions|\bpsu\b/i};
-const NOT_RESULT = /minor league|\bahl\b|\bechl\b|wilkes|preview|predict|odds|picks?\b|how to watch|playoff picture|power rank|year in review|mailbag|\b(if|could|would|can|will|must|need to|keys?|ways)\b|\?/i;
-const isResult = (b, t) => RESULT.test(t) && (TEAM_WORDS[b] || /./).test(t) && !NOT_RESULT.test(t);
+const NOT_RESULT = /minor league|\bahl\b|\bechl\b|wilkes|preview|predict|odds|picks?\b|how to watch|playoff picture|power rank|year in review|mailbag|to beat|\b(if|could|would|can|will|must|need to|keys?|ways)\b|\?/i;
+// The team and the result word must sit close together ("Steelers beat", "rout of Penn State").
+function isResult(b, t) {
+  if (!TEAM_WORDS[b] || !RESULT.test(t) || NOT_RESULT.test(t) || !TEAM_WORDS[b].test(t)) return false;
+  const a = t.search(TEAM_WORDS[b]), r = t.search(RESULT);
+  return t.slice(Math.min(a, r), Math.max(a, r)).trim().split(/\s+/).length - 1 <= 4;
+}
 // Two headlines about the same event: three or more shared longer words, most of the shorter one.
 function sameStory(a, b) {
   const w = t => new Set(t.toLowerCase().match(/[a-z0-9']{4,}/g) || []), x = w(a), y = w(b);

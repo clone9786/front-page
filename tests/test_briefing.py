@@ -9,7 +9,7 @@ HTML = open(os.path.join(HERE, "..", "frontpage.html"), encoding="utf-8").read()
 @unittest.skipUnless(shutil.which("node"), "node not installed")
 class Briefing(unittest.TestCase):
     def run_js(self, body):
-        code = re.search(r"const RESULT = .*?\nconst isResult = [^\n]*\n", HTML, re.S).group(0) + re.search(r"function sameStory\(a, b\) \{.*?\n\}\n", HTML, re.S).group(0)
+        code = re.search(r"const RESULT = .*?\nfunction isResult\(b, t\) \{.*?\n\}\n", HTML, re.S).group(0) + re.search(r"function sameStory\(a, b\) \{.*?\n\}\n", HTML, re.S).group(0)
         return json.loads(subprocess.run(["node", "-e", code + body], capture_output=True, text=True, check=True).stdout)
 
     def test_results_from_headlines(self):
@@ -23,9 +23,11 @@ class Briefing(unittest.TestCase):
                  ("Pirates", "Bucs Dugout community year in review: The top commenters of 2026", False),
                  ("Pitt", "10-1 Panthers Ready For Bounce Back Opportunity Tuesday", False),
                  ("Steelers", "Rapoport: Chargers Releasing Former Steelers Edge Rusher Bud Dupree", False),
-                 ("Pitt", "Pitt Falls Out of AP Top-25 Following Blowout Loss to WVU", True),
+                 ("Pitt", "Pitt Falls Out of AP Top-25 Following Blowout Loss to WVU", False),
                  ("Penguins", "Penguins host the Lightning after shootout win", False),
-                 ("Steelers", "Yes, the Steelers really could be the AFC's No. 2 seed if they beat Jacksonville", False)]
+                 ("Steelers", "Yes, the Steelers really could be the AFC's No. 2 seed if they beat Jacksonville", False),
+                 ("Steelers", "Ex-Steelers coach sees Bengals as team to beat in AFC", False),
+                 ("Pitt", "WVU routs Pitt in Backyard Brawl", True)]
         got = self.run_js(f"console.log(JSON.stringify({json.dumps([[b, h] for b, h, _ in cases])}.map(([b, h]) => isResult(b, h))))")
         self.assertEqual(got, [w for _, _, w in cases])
 
