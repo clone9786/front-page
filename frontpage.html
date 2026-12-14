@@ -682,11 +682,15 @@ function storyHTML(s) {
 // away until 4 AM the next day.
 const TEAM_BOARDS = ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"];
 // Headlines that report a finished game: a score, or a verb that says who won.
-const RESULT = /\b\d{1,3}\s?[-–]\s?\d{1,3}\b|\b(beat|beats|tops?|routs?|edges?|falls?|fell|loses?|lost|wins?|won|defeats?|downs?|blanks?|shuts? out|rall(y|ies) past|holds? off|sinks?|stuns?|cruises? past|outlasts?|clinch(es)?|eliminated)\b/i;
+const RESULT = /\b(beat|beats|tops|routs?|edges?|falls?|fell|loses?|lost|wins?|won|defeats?|downs?|blanks?|shuts? out|rall(y|ies) past|holds? off|sinks?|stuns?|cruises? past|outlasts?)\b/i;
+// A result counts only when the headline names the team, and isn't a preview, a minor-league or a roundup piece.
+const TEAM_WORDS = {Steelers: /steelers/i, Penguins: /penguins|\bpens\b/i, Pirates: /pirates|\bbucs\b/i, Riverhounds: /riverhounds|\bhounds\b/i, Pitt: /\bpitt\b|panthers/i, "Penn State": /penn state|nittany lions|\bpsu\b/i};
+const NOT_RESULT = /minor league|\bahl\b|\bechl\b|wilkes|preview|predict|odds|picks?\b|how to watch|playoff picture|power rank|year in review|mailbag|\bvs\.? .*\?$/i;
+const isResult = (b, t) => RESULT.test(t) && (TEAM_WORDS[b] || /./).test(t) && !NOT_RESULT.test(t);
 // Two headlines about the same event: three or more shared longer words, most of the shorter one.
 function sameStory(a, b) {
   const w = t => new Set(t.toLowerCase().match(/[a-z0-9']{4,}/g) || []), x = w(a), y = w(b);
-  let n = 0; x.forEach(v => y.has(v) && n++); return n >= 3 && n / Math.min(x.size, y.size) >= 0.6;
+  let n = 0; x.forEach(v => y.has(v) && n++); return n >= 3 && n / Math.min(x.size, y.size) >= 0.45;
 }
 function briefDone() { const until = +localStorage.fpBriefDone || 0; return Date.now() < until; }
 function briefHide() {
@@ -722,14 +726,14 @@ function briefingHTML(used, ok, score) {
   const boardsSeen = new Set();
   for (const s of pool.filter(s => !galStory(s) && !used.has(s.key) && !TEAM_BOARDS.includes(s.boards[0])).sort((a, b) => score(b) - score(a))) {
     if (rows.length >= 4) break;
-    if (boardsSeen.has(s.boards[0]) || rows.some(r => sameStory(r.s.title, s.title))) continue;
+    if (boardsSeen.has(s.boards[0]) || s.boards[0] === nb || rows.some(r => sameStory(r.s.title, s.title) || storyLinks(r.s).some(u => storyLinks(s).includes(u)))) continue;
     boardsSeen.add(s.boards[0]); rows.push({s, kick: s.boards[0], note: s.source});
   }
   // Your teams: the latest result in a headline (last 20 hours), and any game today.
   const teams = [];
   for (const b of TEAM_BOARDS) {
     if (!DATA.boards.includes(b)) continue;
-    const res = DATA.stories.filter(s => s.boards.includes(b) && ok(s) && now - s.ts < 20 * 3600 && RESULT.test(s.title)).sort((x, y) => imp(y) - imp(x))[0];
+    const res = DATA.stories.filter(s => s.boards.includes(b) && ok(s) && now - s.ts < 20 * 3600 && isResult(b, s.title)).sort((x, y) => imp(y) - imp(x))[0];
     const team = ((DATA.ledger || {}).teams || {})[b];
     const g = team && myGames().find(g => (g.h === team || g.a === team) && new Date(g.t * 1000).toDateString() === new Date().toDateString() && g.t > now - 3 * 3600);
     if (!res && !g) continue;
