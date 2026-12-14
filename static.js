@@ -68,10 +68,11 @@
     else if (kind !== "j") throw new Error("not a Front Page sync code");
     return JSON.parse(new TextDecoder().decode(bytes));
   }
+  let pvIn = false;  // did the last imported link carry a Private list or relay?
   async function importCode(code) {
     const incoming = await decode(code);
     if (!incoming || typeof incoming !== "object" || !incoming.seen) throw new Error("not a Front Page sync code");
-    const pv = incoming.private; delete incoming.private;
+    const pv = incoming.private; delete incoming.private; pvIn = !!pv;
     saveState(merge(loadState(), incoming));
     if (pv && Array.isArray(pv.sources)) {  // the Private section's list: union, like everything else
       let mine = {}; try { mine = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {}
@@ -280,7 +281,7 @@ january february march april may june july august september october november dec
     const code = location.hash;
     history.replaceState(null, "", location.pathname + location.search);
     // reload once so a newly turned-on Private section (and its synced list) shows straight away
-    importCode(code).then(() => { window.FP_SYNCED = true; let pv = {}; try { pv = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {} if (pv.on && !document.querySelector(".pv-on:not([hidden])")) location.reload(); }).catch(e => alert("That sync link didn't work: " + e.message));
+    importCode(code).then(() => { window.FP_SYNCED = true; let pv = {}; try { pv = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {} if (pvIn) location.reload(); }).catch(e => alert("That sync link didn't work: " + e.message));
   }
 
   // ------------------------------------------------- hosted-only buttons

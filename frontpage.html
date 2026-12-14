@@ -1155,9 +1155,7 @@ function openPrefs() {
     <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
     <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
     <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p>
-    <h4>Private section</h4><p>A section for communities you add yourself. It lives only in this browser (Sync doesn't copy it), never shows on Today, and keeps pictures blurred until you tap.</p>
-    <p><button class="btn" id="pvToggle">${PV.on ? "Turn off and forget sources" : "Turn on"}</button></p></div></div>`);
-  $("#pvToggle").onclick = () => { document.querySelector(".modal")?.remove(); pvSet(!PV.on); };
+    </div></div>`);
   document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
     const k = b.dataset.reset; delete STATE.weights[k]; await patch([{section:"weights", key:k, value:null}]); renderList(); openPrefs(); });
   const ra = $("#resetAll"); if (ra) ra.onclick = async () => { await setList("weights", {}); renderList(); openPrefs(); };
@@ -1261,8 +1259,8 @@ const PV = (() => {
   try {
     const v = JSON.parse(localStorage.fpPrivate || "{}");
     const sources = (Array.isArray(v.sources) ? v.sources : []).map(x => typeof x === "string" ? x : x && x.url ? x.url : x && x.inst ? `https://${x.inst}/c/${x.name}` : null).filter(Boolean);
-    return {on: !!v.on, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], updated: +v.updated || 0};
-  } catch (e) { return {on: false, sources: [], relay: "", fav: [], updated: 0}; }
+    return {on: true, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], updated: +v.updated || 0};
+  } catch (e) { return {on: true, sources: [], relay: "", fav: [], updated: 0}; }
 })();
 let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
 // pulled: the list just came from the relay, so don't stamp it as a new change or send it back.

@@ -482,7 +482,7 @@ function pvManageHTML() {
     ${PV_BROWSE ? (PV_BROWSE.list === null ? `<p>Loading…</p>` : PV_BROWSE.err ? `<p class="pv-bad">${esc(PV_BROWSE.err)}</p>` :
       `<ul class="pv-list" style="margin-top:8px">${PV_BROWSE.list.map(c => { const on = lem.has(`lemmy:${c.name.toLowerCase()}@${PV_BROWSE.inst}`);
         return `<li><span class="t">${esc(c.title)}<small>${esc(c.name)}</small></span>${on ? `<span class="meta" style="margin:0">Added</span>` : `<button class="btn" data-pv-add="${esc(c.name)}">Add</button>`}</li>`; }).join("") || "<li>No communities found.</li>"}</ul>`) : ""}
-    <h4>Turn off</h4><p>Hides this section and forgets your sources in this browser.</p><button class="btn" data-pv="off">Turn off the Private section</button>
+
   </div>`;
 }
 function pvMediaHTML(p, i) {
@@ -580,7 +580,6 @@ document.addEventListener("click", async e => {
     if (k === "manage") { PV_MANAGE = !PV_MANAGE; pvRender(); }
     else if (k === "blur") { PV_BLUR = !PV_BLUR; pvRender(); }
     else if (k === "reload") { PV_ITEMS = null; window.scrollTo(0, 0); pvRender(); }
-    else if (k === "off") pvSet(false);
     else if (k === "paste") { const bad = pvAddLines($("#pvPaste").value); if (bad.length && $("#pvPaste")) $("#pvPaste").value = bad.join("\n"); }
     else if (k === "export") pvExport();
     else if (k === "relay") { const v = $("#pvRelay").value.trim(); if (v && !/^https:\/\/[^\s]+$/.test(v)) return toast("The relay address should start with https://"); PV.relay = v; pvSave(); PV_ITEMS = null; pvRender(); toast(v ? "Relay saved" : "Relay removed"); }
