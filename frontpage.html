@@ -682,7 +682,7 @@ function storyHTML(s) {
 // away until 4 AM the next day.
 const TEAM_BOARDS = ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"];
 // Headlines that report a finished game: a score, or a verb that says who won.
-const RESULT = /\b(beat|beats|tops|routs?|edges?|falls?|fell|loses?|lost|wins?|won|defeats?|downs?|blanks?|shuts? out|rall(y|ies) past|holds? off|sinks?|stuns?|cruises? past|outlasts?)\b/i;
+const RESULT = /\b(beat|beats|tops|routs?|edges|edged|falls? (to|at|in)|fell (to|at|in)|loses|lost to|loss to|wins|win (over|against|at)|won|defeats?|downs|blanks?|shuts? out|rall(y|ies) past|holds? off|sinks|stuns?|cruises? past|outlasts?)\b/i;
 // A result counts only when the headline names the team, and isn't a preview, a minor-league or a roundup piece.
 const TEAM_WORDS = {Steelers: /steelers/i, Penguins: /penguins|\bpens\b/i, Pirates: /pirates|\bbucs\b/i, Riverhounds: /riverhounds|\bhounds\b/i, Pitt: /\bpitt\b|panthers/i, "Penn State": /penn state|nittany lions|\bpsu\b/i};
 const NOT_RESULT = /minor league|\bahl\b|\bechl\b|wilkes|preview|predict|odds|picks?\b|how to watch|playoff picture|power rank|year in review|mailbag|\bvs\.? .*\?$/i;
