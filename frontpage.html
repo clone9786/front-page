@@ -738,9 +738,10 @@ function briefingHTML(used, ok, score) {
   const teams = [];
   for (const b of TEAM_BOARDS) {
     if (!DATA.boards.includes(b)) continue;
-    const res = DATA.stories.filter(s => s.boards.includes(b) && ok(s) && now - s.ts < 20 * 3600 && isResult(b, s.title)).sort((x, y) => imp(y) - imp(x))[0];
     const team = ((DATA.ledger || {}).teams || {})[b];
     const g = team && myGames().find(g => (g.h === team || g.a === team) && new Date(g.t * 1000).toDateString() === new Date().toDateString() && g.t > now - 3 * 3600);
+    // On game day, "win over" headlines are previews of tonight, not results: show the game instead.
+    const res = !g && DATA.stories.filter(s => s.boards.includes(b) && ok(s) && now - s.ts < 20 * 3600 && isResult(b, s.title)).sort((x, y) => imp(y) - imp(x))[0];
     if (!res && !g) continue;
     let game = "";
     if (g) { const home = g.h === team, opp = shortTeam(home ? g.a : g.h, g.sp); game = `${g.t < now ? "Playing now" : (hr >= 17 || new Date(g.t * 1000).getHours() >= 17 ? "Tonight" : "Today")} ${home ? "vs" : "at"} ${esc(opp)}${g.t > now ? ", " + new Date(g.t * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}`; }
