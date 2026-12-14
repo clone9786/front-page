@@ -358,25 +358,38 @@ async function pvLoad(more) {
   if (!more) PV_NEXT = {};
   PV_LOADING = true;
   const lines = more ? PV.sources.filter(l => PV_NEXT[l]) : PV.sources;
-  const lists = await Promise.all(lines.map(async line => {
+  // Show what has arrived as sources finish (slow or rate-limited sites don't hold up the rest);
+  // later arrivals are added at the end, so nothing jumps under your thumb.
+  let pend = [], timer = 0, shown = !!more;
+  const flush = () => {
+    clearTimeout(timer); timer = 0;
+    if (gen !== PV_GEN || !pend.length) return;
+    const fresh = roundRobin(pend); pend = [];  // every source gets a turn, like the rest of Front Page
+    const seen = new Set((PV_ITEMS || []).map(pvKey)), uniq = fresh.filter(x => { const k = pvKey(x); if (seen.has(k)) return false; seen.add(k); return true; });
+    PV_ITEMS = (shown && PV_ITEMS ? PV_ITEMS : []).concat(uniq); PV_STATUS = status;
+    if ($("#view").value === "private") pvRender(shown);
+    shown = true;
+  };
+  if (!more) PV_ITEMS = null;
+  await Promise.all(lines.map(async line => {
     const s = pvDetect(line);
-    if (!s) { status[line] = {err: "not a link this can read"}; return []; }
+    if (!s) { status[line] = {err: "not a link this can read"}; return; }
     try {
       const r = await PV_FETCH[s.kind](s, more ? PV_NEXT[line] : null);
       const items = (await pvResolve(r.items)).filter(x => x.title || x.thumb || x.src).map(x => ({...x, from: pvName(line)}));
       PV_NEXT[line] = items.length ? r.next : null;
       const old = more && status[line] && !status[line].err ? status[line] : {n: 0, kinds: []};
       status[line] = {n: old.n + items.length, kinds: [...new Set([...old.kinds, ...items.map(x => pvGroup(x.kind))])]};
-      return items;
-    } catch (e) { PV_NEXT[line] = null; if (!more) status[line] = {err: e.message, blocked: e instanceof PvBlocked}; return []; }
+      if (gen !== PV_GEN) return;
+      pend.push(items); if (!more && !timer) timer = setTimeout(flush, shown ? 2500 : 1200);
+    } catch (e) { PV_NEXT[line] = null; if (!more) status[line] = {err: e.message, blocked: e instanceof PvBlocked}; }
   }));
   PV_LOADING = false;
   if (gen !== PV_GEN) return;
-  const fresh = roundRobin(lists);  // every source gets a turn, like the rest of Front Page
   PV_STATUS = status;
-  const seen = new Set(more ? PV_ITEMS.map(pvKey) : []), uniq = fresh.filter(x => { const k = pvKey(x); if (seen.has(k)) return false; seen.add(k); return true; });
-  PV_ITEMS = more ? PV_ITEMS.concat(uniq) : uniq;
-  if ($("#view").value === "private") pvRender(more);
+  if (pend.length) flush();
+  else if (!shown) { PV_ITEMS = PV_ITEMS || []; if ($("#view").value === "private") pvRender(); }
+  else if ($("#view").value === "private" && !more) pvRender(true);  // final statuses (Sources count, open-directly links)
 }
 // Sources that refuse to be read here still get a one-tap link that opens them in the browser.
 function pvDirectHTML() {
@@ -514,10 +527,16 @@ function pvRender(appended) {
   const froms = [...new Set(all.map(x => x.from))].sort((a, b) => a.localeCompare(b));
   if (PV_SRC && !froms.includes(PV_SRC)) PV_SRC = "";
   PV_LIST = PV_FILTER === "saved" ? PV.fav.slice() : all.filter(x => (PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER) && (!PV_SRC || x.from === PV_SRC));
-  const more = Object.values(PV_NEXT).some(Boolean);
+  const more = PV_LOADING || Object.values(PV_NEXT).some(Boolean);
   const stream = () => PV_LIST.map(pvPostHTML).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : PV_LIST.length ? `<div class="empty">That's everything from your sources for now.</div>` : "");
   // Loading more only adds to the end, so what you're watching doesn't jump.
   if (appended && $(".pv-stream")) { const box = $(".pv-stream"), have = box.querySelectorAll(".pv-post").length;
+    // keep the header current without redrawing the stream: Sources count, open-directly links, source picker
+    const nbad = Object.values(PV_STATUS).filter(s => s.err).length, mb = $('[data-pv="manage"]');
+    if (mb && !showManage) mb.textContent = `Sources${nbad ? ` (${nbad} can't load)` : ""}`;
+    const dir = $(".pv-direct"), dh = showManage ? "" : pvDirectHTML();
+    if (dir) dir.outerHTML = dh || "<span hidden></span>"; else if (dh) $(".pv-h")?.insertAdjacentHTML("afterend", dh);
+    const ps = $("#pvSrc"); if (ps && ps.options.length - 1 < froms.length) ps.innerHTML = `<option value="">All ${froms.length} sources</option>` + froms.map(f => `<option${f === PV_SRC ? " selected" : ""}>${esc(f)}</option>`).join("");
     $("#pvMore")?.remove(); box.querySelector(":scope > .empty")?.remove();
     box.insertAdjacentHTML("beforeend", PV_LIST.slice(have).map((p, j) => pvPostHTML(p, have + j)).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : `<div class="empty">That's everything from your sources for now.</div>`));
     return pvWatch(); }
