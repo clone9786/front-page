@@ -685,7 +685,7 @@ const TEAM_BOARDS = ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "
 const RESULT = /\b(beat|beats|tops|routs?|edges|edged|falls? (to|at|in)|fell (to|at|in)|loses|lost to|loss to|wins|win (over|against|at)|won|defeats?|downs|blanks?|shuts? out|rall(y|ies) past|holds? off|sinks|stuns?|cruises? past|outlasts?)\b/i;
 // A result counts only when the headline names the team, and isn't a preview, a minor-league or a roundup piece.
 const TEAM_WORDS = {Steelers: /steelers/i, Penguins: /penguins|\bpens\b/i, Pirates: /pirates|\bbucs\b/i, Riverhounds: /riverhounds|\bhounds\b/i, Pitt: /\bpitt\b|panthers/i, "Penn State": /penn state|nittany lions|\bpsu\b/i};
-const NOT_RESULT = /minor league|\bahl\b|\bechl\b|wilkes|preview|predict|odds|picks?\b|how to watch|playoff picture|power rank|year in review|mailbag|\bvs\.? .*\?$/i;
+const NOT_RESULT = /minor league|\bahl\b|\bechl\b|wilkes|preview|predict|odds|picks?\b|how to watch|playoff picture|power rank|year in review|mailbag|\b(if|could|would|can|will|must|need to|keys?|ways)\b|\?/i;
 const isResult = (b, t) => RESULT.test(t) && (TEAM_WORDS[b] || /./).test(t) && !NOT_RESULT.test(t);
 // Two headlines about the same event: three or more shared longer words, most of the shorter one.
 function sameStory(a, b) {

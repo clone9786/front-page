@@ -24,7 +24,8 @@ class Briefing(unittest.TestCase):
                  ("Pitt", "10-1 Panthers Ready For Bounce Back Opportunity Tuesday", False),
                  ("Steelers", "Rapoport: Chargers Releasing Former Steelers Edge Rusher Bud Dupree", False),
                  ("Pitt", "Pitt Falls Out of AP Top-25 Following Blowout Loss to WVU", True),
-                 ("Penguins", "Penguins host the Lightning after shootout win", False)]
+                 ("Penguins", "Penguins host the Lightning after shootout win", False),
+                 ("Steelers", "Yes, the Steelers really could be the AFC's No. 2 seed if they beat Jacksonville", False)]
         got = self.run_js(f"console.log(JSON.stringify({json.dumps([[b, h] for b, h, _ in cases])}.map(([b, h]) => isResult(b, h))))")
         self.assertEqual(got, [w for _, _, w in cases])
 
