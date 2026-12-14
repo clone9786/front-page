@@ -76,8 +76,8 @@ def _host_sem(url):
         return HOST_LIMITS[host]
 
 
-def http_get(url, timeout=20, accept="application/json", tries=5):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
+def http_get(url, timeout=20, accept="application/json", tries=5, extra=None):
+    req = urllib.request.Request(url, headers=dict({"User-Agent": UA, "Accept": accept}, **(extra or {})))
     for attempt in range(tries):
         with _host_sem(url):
             try:
@@ -446,7 +446,14 @@ def xml_repair(raw):
 
 
 def fetch_rss(src, cfg):
-    raw = http_get(src["url"], accept="application/rss+xml, application/atom+xml, application/xml, text/xml")
+    try:
+        raw = http_get(src["url"], accept="application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5")
+    except urllib.error.HTTPError as e:
+        # Some WordPress firewalls answer feed readers with 406/415; ask the way a browser would (same honest UA).
+        if e.code not in (403, 406, 415):
+            raise
+        raw = http_get(src["url"], accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", tries=1,
+                       extra={"Accept-Language": "en-US,en;q=0.9"})
     try:
         root = ET.fromstring(raw)
     except ET.ParseError:

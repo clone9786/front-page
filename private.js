@@ -60,6 +60,7 @@ function pvDetect(line) {
   }
   if (host === "redgifs.com" && (p[0] === "users" || p[0] === "niches") && p[1]) return {kind: "redgifs", label: "RedGifs", mode: p[0], name: p[1], key: `redgifs:${p[0]}/${p[1]}`};
   if (host === "redgifs.com" && p[0] === "browse" && u.searchParams.get("tags")) return {kind: "redgifs", label: "RedGifs", mode: "tags", name: u.searchParams.get("tags"), key: `redgifs:tags/${u.searchParams.get("tags")}`};
+  if (/^boards\.4chan(nel)?\.org$/.test(host) && /^[a-z0-9]{1,6}$/i.test(p[0] || "")) return {kind: "chan", label: "4chan board", board: p[0].toLowerCase(), key: `chan:${p[0].toLowerCase()}`};
   if (p.length === 1 && /^@[a-z0-9_.]+$/i.test(p[0])) return {kind: "masto", label: "Mastodon", inst: host, user: p[0].slice(1), key: `masto:${p[0]}@${host}`};
   if (p[0] === "tags" && p[1] && p.length === 2) return {kind: "masto-tag", label: "Mastodon tag", inst: host, tag: p[1], key: `masto-tag:${p[1]}@${host}`};
   return {kind: "web", label: "Feed or page", url: u.href, key: "web:" + u.href};
@@ -82,7 +83,8 @@ async function pvFetch(url, as, headers) {
     try { const r = await fetch(u, {signal: c.signal, referrerPolicy: "no-referrer", headers: h || {}}); if (!r.ok) throw new Error("the site answered " + r.status); return as === "json" ? await r.json() : await r.text(); }
     finally { clearTimeout(t); }
   };
-  try { return await go(url, headers); }
+  const relayOnly = /^https:\/\/a\.4cdn\.org\//.test(url);  // 4chan's API only lets 4chan itself read it from a browser
+  try { if (relayOnly) throw new TypeError("relay only"); return await go(url, headers); }
   catch (e) {
     if (e.name === "AbortError") throw new Error("timed out");
     if (!(e instanceof TypeError)) throw e;  // a CORS block shows up as a TypeError
@@ -131,11 +133,43 @@ const PV_FETCH = {
     const list = await pvFetch(`https://${s.inst}/api/v1/timelines/tag/${encodeURIComponent(s.tag)}?only_media=true&limit=40${cur ? "&max_id=" + cur : ""}`, "json");
     return pvPage(list.length ? list[list.length - 1].id : null, pvMastoPosts(list));
   },
+  // A 4chan board: every picture and clip from its most active threads, newest threads first, a few
+  // threads per page. 4chan's API allows only its own site to read it from a browser, so this goes
+  // through b's relay. Its rules: at most one request a second, and credit with a link (each item links
+  // to its thread).
+  async chan(s, cur) {
+    const b = s.board, i = cur || 0, per = 4;
+    s = PV_CHAN[b] || (PV_CHAN[b] = {});
+    if (!i || !s.threads) {
+      const cat = await pvChanGet(`https://a.4cdn.org/${b}/catalog.json`);
+      s.threads = cat.flatMap(pg => pg.threads || []).filter(t => !t.sticky && !t.closed && (t.images || t.tim))
+        .sort((x, y) => (y.last_modified || 0) - (x.last_modified || 0)).map(t => ({no: t.no, sub: pvText(t.sub || t.com || "")}));
+    }
+    const batch = s.threads.slice(i, i + per), out = [];
+    for (const t of batch) {
+      let d; try { d = await pvChanGet(`https://a.4cdn.org/${b}/thread/${t.no}.json`); } catch (e) { if (e instanceof PvBlocked) throw e; continue; }
+      for (const p of d.posts || []) {
+        if (!p.tim || p.filedeleted) continue;
+        const ext = (p.ext || "").toLowerCase(), kind = ext === ".gif" ? "gif" : ext === ".webm" || ext === ".mp4" ? "video" : "image";
+        out.push({title: t.sub.slice(0, 140), kind, thumb: `https://i.4cdn.org/${b}/${p.tim}s.jpg`, src: `https://i.4cdn.org/${b}/${p.tim}${ext}`,
+                  link: `https://boards.4chan.org/${b}/thread/${t.no}#p${p.no}`, ts: p.time || 0, snippet: "", w: p.w, h: p.h});
+      }
+    }
+    return pvPage(i + per < s.threads.length ? i + per : null, out);
+  },
   async web(s) {
     const text = await pvFetch(s.url, "text");
     return pvPage(null, /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<(rss|feed|rdf:RDF)\b/i.test(text) ? pvFeedItems(text, s.url) : pvPageItems(text, s.url));
   },
 };
+const PV_CHAN = {};
+// One 4chan request at a time, at least 1.1 s apart, across every board (4chan's API rule).
+let PV_CHAN_Q = Promise.resolve();
+function pvChanGet(url) {
+  const run = PV_CHAN_Q.then(() => pvFetch(url, "json"));
+  PV_CHAN_Q = run.catch(() => {}).then(() => new Promise(r => setTimeout(r, 1100)));
+  return run;
+}
 function pvPage(next, items) { return {next, items}; }
 let PV_RG_TOKEN = null;
 async function pvRedgifsToken() { return PV_RG_TOKEN || (PV_RG_TOKEN = (await pvFetch("https://api.redgifs.com/v2/auth/temporary", "json")).token); }
@@ -243,7 +277,7 @@ async function pvLoad(more) {
 function pvName(line) {
   const s = pvDetect(line); if (!s) return line;
   return s.kind === "lemmy" ? `${s.name}@${s.inst}` : s.kind === "bsky" ? "@" + s.actor : s.kind === "bsky-feed" ? `${s.actor} · ${s.rkey}` : s.kind === "redgifs" ? `${s.mode} · ${s.name}` :
-    s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
+    s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : s.kind === "chan" ? `4chan /${s.board}/` : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
 }
 function pvAddLines(text) {
   const lines = String(text || "").split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
@@ -295,7 +329,7 @@ function pvManageHTML() {
     <h4>Your sources</h4>
     ${PV.sources.length ? `<ul class="pv-list">${PV.sources.map(row).join("")}</ul>` : `<p>None yet. Nothing shows here until you add a source.</p>`}
     <h4>Add sources</h4>
-    <p>Paste links, one per line: a site's feed or "what's new" page, a Bluesky or Mastodon profile, a RedGifs user or tag page, or a Lemmy community (<b>name@server</b>). Each link is sorted into pictures, clips or stories on its own.</p>
+    <p>Paste links, one per line: a site's feed or "what's new" page, a Bluesky or Mastodon profile, a RedGifs user or tag page, a 4chan board (its address, such as boards.4chan.org/<i>board</i>/; needs your relay), or a Lemmy community (<b>name@server</b>). Each link is sorted into pictures, clips or stories on its own.</p>
     <textarea id="pvPaste" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="One link per line" aria-label="Links to add, one per line"></textarea>
     <div class="pv-form" style="margin-top:8px"><button class="btn" data-pv="paste">Add these</button>
       <label class="btn" style="display:inline-flex;align-items:center">Import a list<input type="file" id="pvFile" accept=".txt,text/plain" hidden></label>
