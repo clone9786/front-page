@@ -36,6 +36,13 @@ def short_id(key):
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
 
 
+def board_slug(name):
+    """A file name for a board: lowercase letters and digits, plus a short hash so two names never collide."""
+    import re
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "board"
+    return base + "-" + short_id(name)[:4]
+
+
 def pick_prebuilt(stories, boards, per_board, max_age_h=24):
     """The stories most likely to be opened: the top few per board from the last day."""
     now = time.time()
@@ -190,18 +197,48 @@ def build():
     if games:
         data["ledger"] = {"games": games, "boards": lcfg.get("boards") or {}, "teams": lcfg.get("teams") or {},
                           "base": lcfg["base"].rstrip("/") + "/"}
-    # Faster first load: stories.json carries the first 200 characters of each story's text, enough for
-    # the cards; the rest (up to 400) comes in bodies.json, which the page reads after it has drawn.
-    bodies = {}
+    # Faster phone load. stories.json is only the edition: the last day and a half of stories (what Today,
+    # News and the board fronts show), each with the first 200 characters of its text. Everything else is
+    # split by board and read only when it's looked at:
+    #   data/b/<board>.json  older stories (and all of a picture board), for Latest, Unread, search, Saved
+    #   data/x/<board>.json  the rest of each story's text and its published takes, read when one is opened
+    edition_s = float(host.get("edition_hours", 36)) * 3600
+    now = time.time()
+    main, older, extras = [], {}, {}
     for row in lite:
-        b = row.get("body") or ""
-        if len(b) > 200:
-            bodies[row["key"]] = b
-            row["body"] = b[:200]
-    if bodies:
-        data["bodies"] = "data/bodies.json"
-        with open(os.path.join(OUT, "data", "bodies.json"), "w", encoding="utf-8") as f:
-            json.dump(bodies, f, ensure_ascii=False, separators=(",", ":"))
+        b0 = row["boards"][0]
+        extra = {}
+        body = row.get("body") or ""
+        if len(body) > 200:
+            extra["body"] = body
+            row["body"] = body[:200]
+        if row.get("takes"):
+            extra["takes"] = row.pop("takes")
+        if extra:
+            extras.setdefault(b0, {})[row["key"]] = extra
+            row["x"] = 1
+        if b0 in gallery or now - row["ts"] > edition_s:
+            older.setdefault(b0, []).append(row)
+        else:
+            main.append(row)
+    slug = {b: board_slug(b) for b in boards}
+    parts = {}  # board -> the older-story files a full view of it needs (a story can sit on several boards)
+    for b0, rows in older.items():
+        for r in rows:
+            for b in r["boards"]:
+                parts.setdefault(b, set()).add(slug.get(b0, board_slug(b0)))
+    os.makedirs(os.path.join(OUT, "data", "b"))
+    os.makedirs(os.path.join(OUT, "data", "x"))
+    for b0, rows in older.items():
+        with open(os.path.join(OUT, "data", "b", slug.get(b0, board_slug(b0)) + ".json"), "w", encoding="utf-8") as f:
+            json.dump(rows, f, ensure_ascii=False, separators=(",", ":"))
+    for b0, rows in extras.items():
+        with open(os.path.join(OUT, "data", "x", slug.get(b0, board_slug(b0)) + ".json"), "w", encoding="utf-8") as f:
+            json.dump(rows, f, ensure_ascii=False, separators=(",", ":"))
+    data["stories"] = main
+    data["parts"] = {b: sorted(v) for b, v in parts.items()}
+    data["slugs"] = slug
+    data["edition_hours"] = edition_s / 3600
     with open(os.path.join(OUT, "data", "stories.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -228,9 +265,11 @@ def build():
         import gzip
         raw = open(sj, "rb").read()
         print(f"stories.json: {len(raw) / 1e6:.2f} MB ({len(gzip.compress(raw)) / 1e6:.2f} MB gzipped)")
-        bj = os.path.join(OUT, "data", "bodies.json")
-        if os.path.exists(bj):
-            print(f"bodies.json (loaded after first draw): {os.path.getsize(bj) / 1e6:.2f} MB")
+        def size(sub):
+            d = os.path.join(OUT, "data", sub)
+            return sum(os.path.getsize(os.path.join(d, n)) for n in os.listdir(d)) / 1e6
+        print(f"  {len(main)} stories in the edition; older stories by board {size('b'):.2f} MB, "
+              f"full text and takes by board {size('x'):.2f} MB (both read only when looked at)")
     subs = fp.CACHE.get("subs", [])
     weak = [r["sub"] for r in subs if r["status"] != "direct"]
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")

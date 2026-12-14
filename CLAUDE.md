@@ -126,7 +126,7 @@ Rules for color:
 - **Accessibility:** semantic elements (buttons are `<button>`, headings in order), visible focus, `alt`/aria labels on icon buttons, works with `prefers-reduced-motion`, contrast as above.
 - **Performance budgets:**
   - `index.html` plus `static.js` under 150 KB.
-  - `stories.json` under about 3 MB. Trim bodies and drop stories older than `max_age_days`.
+  - `stories.json` (the edition, loaded first) under about 1.5 MB. Older stories and full text live in per-board files (see 39).
   - First render under 1 second on a mid-range phone after the data arrives.
   - Load no third-party scripts or fonts.
   - The build should finish in under 10 minutes; the timeout is 20.
@@ -265,6 +265,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 36. Private loads progressively: items show as soon as the first sources answer (about 1 second), and slower or rate-limited sources are added at the end as they finish, without redrawing. b's relay now has its `LIST` KV binding (namespace `fp-list`), so list sync is on.
 37. Private is always on (b, Dec 14: "remove the turn on functionality… just keep private to the private tab"): no switch in Tune or in the section. A sync link that carries a Private list or relay reloads the page once, and import never stamps the list newer than the relay's copy, so the relay's list wins.
 38. An empty Private shows **Already set up on another device?**: paste the relay address and Connect, and the list and ♥ Saved load from the relay (the sync link didn't stick in b's iPhone Safari). A device with an empty list always takes the relay's list, never pushes an empty list over it, and saving or connecting a relay never stamps the list as new. Pull errors are shown in plain words.
+
+39. **Faster phone load** (b, Dec 14, PR 46). `stories.json` is only the edition: stories from the last `hosted.edition_hours` (36) on normal boards, body cut to 200 characters, no takes. Older stories and whole picture boards go in `data/b/<slug>.json` per primary board; full text and takes in `data/x/<slug>.json`. `DATA.parts` maps each board to the files a full view needs (a story can sit on several boards); `DATA.slugs` maps board to file. The page (`partsFor`, `needMore`, `storyExtras`) reads board files for Latest, Unread, Saved, Hidden, search and picture boards, and a board's extras when a story is opened. Today and News never wait on them. `bodies.json` is gone. The PC server still sends everything, so none of this runs there.
 
 ## Backlog (in rough order)
 

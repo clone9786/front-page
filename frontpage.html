@@ -800,6 +800,7 @@ function galleryHTML() {
   CURRENT = GAL;
   const srcs = [...new Map(GAL.map(s => [s.source, s.thread_url.replace(/\/thread\/.*$/, "/")])).entries()];
   const credit = srcs.length ? `Pictures from ${srcs.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} &#8599;</a>`).join(", ")}, shared by anonymous posters. ` : "";
+  if (!GAL.length && MORE_WAIT) return `<p class="intro">${esc(board)}</p><div class="empty" role="status">Loading pictures…</div>`;
   if (!GAL.length) return `<p class="intro">${esc(board)}</p><div class="empty">No pictures right now. They come in with the next update.</div>`;
   return `<p class="intro">${esc(board)} · ${credit}Tap one to see it full size.</p><div class="gal">` + GAL.map((s, i) => {
     const r = s.w && s.h ? `aspect-ratio:${s.w}/${s.h}` : "";
@@ -819,6 +820,7 @@ function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
+  const waiting = loadMoreFor(view, q) || !!MORE_WAIT;
   if (view === "news" && !q) html = newsHTML();
   else if (isGal(board) && !q && view !== "saved" && view !== "hidden") html = galleryHTML();
   else if (view === "today" && !q) html = todayHTML();
@@ -827,7 +829,7 @@ function renderList() {
     const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
     const watching = q && WATCH.some(w => w.toLowerCase() === q.toLowerCase());
     html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
-      (CURRENT.length ? CURRENT.map(storyHTML).join("") :
+      (CURRENT.length ? CURRENT.map(storyHTML).join("") + (waiting ? `<p class="empty" role="status">Loading older stories…</p>` : "") : waiting ? `<div class="empty" role="status">Loading…</div>` :
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
@@ -881,7 +883,9 @@ async function openStory(key) {
   DTAB = "source";
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><div class="reader">${s.image ? `<div class="ph hero"><img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}<span class="kicker">${esc(s.boards[0])}</span><h2>${esc(s.title)}</h2><div class="empty">Loading the discussion...</div></div>`;
   $("#detail").scrollTop = 0;
-  DISC = await api("/api/discussion?key=" + encodeURIComponent(key));
+  const [d] = await Promise.all([api("/api/discussion?key=" + encodeURIComponent(key)), storyExtras(s)]);
+  DISC = d;
+  if (DISC && !DISC.error && s && s.takes && !(DISC.takes || []).length) DISC.takes = s.takes;
   if (selected === key) renderDetail();
 }
 function closeStory(fromPop) {
@@ -1231,24 +1235,60 @@ async function load() {
   api("/api/info").then(i => INFO = i);
   DATA = await api("/api/stories");
   // The hosted build leaves out thread_url when it's the same as url; put it back.
-  const fill = x => { if (x && !x.thread_url) x.thread_url = x.url; };
-  (DATA.stories || []).forEach(s => { fill(s); (s.related || []).forEach(fill); (s.also || []).forEach(fill); (s.takes || []).forEach(fill); });
+  (DATA.stories || []).forEach(s => { fillUrl(s); (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl); (s.takes || []).forEach(fillUrl); });
   if (DATA.version !== VERSION && !document.querySelector(".banner")) {
     document.body.insertAdjacentHTML("afterbegin", `<div class="banner" style="background:#5a1d1d">An older copy of Front Page is still running. Close every Front Page window, then double-click Open Front Page.cmd again.</div>`);
   }
   STATE = Object.assign(STATE, await api("/api/state"));
   addKept();
-  if (DATA.bodies) {  // the rest of each story's text, after the page has drawn
-    const D = DATA;
-    fetch(D.bodies + "?t=" + (D.fetched_at || 0)).then(r => r.ok ? r.json() : {}).then(b => {
-      if (DATA !== D) return;
-      for (const s of D.stories) if (b[s.key]) s.body = b[s.key];
-      if (selected && DISC) renderDetail();
-    }).catch(() => {});
-  }
   if (board !== "Front page" && !DATA.boards.includes(board)) board = "Front page";
   renderAll();
   if (DATA.refreshing) setTimeout(pollRefresh, 4000);
+}
+// Faster phone load: the hosted build sends only the last day and a half up front (stories.json).
+// Older stories come in per board (data/b/) when you open Latest, Unread, Saved, a search or a picture
+// board; a story's full text and takes come in per board (data/x/) when you open it. The PC version
+// sends everything at once, so none of this runs there. A file that fails (offline) isn't retried until
+// the next edition loads, so the list doesn't keep redrawing.
+const fillUrl = x => { if (x && !x.thread_url) x.thread_url = x.url; };
+function partsFor(view, q) {
+  const P = DATA.parts; if (!P) return [];
+  const all = () => [...new Set(Object.entries(P).filter(([b]) => !isSep(b)).flatMap(([, f]) => f))];
+  if (q) return board === "Front page" ? all() : P[board] || [];
+  if (isGal(board) && view !== "saved" && view !== "hidden") return P[board] || [];
+  if (view === "today" || view === "news" || view === "private") return [];
+  if (view === "saved") return [...new Set(Object.values(P).flat())];
+  return board === "Front page" ? all() : P[board] || [];
+}
+function needMore(files) {
+  const D = DATA; D._got = D._got || {};
+  const want = files.filter(f => !D._got[f]); if (!want.length) return null;
+  const t = "?t=" + Math.floor(D.fetched_at || 0);
+  return Promise.all(want.map(f => D._got[f] = D._got[f] || fetch("data/b/" + f + ".json" + t).then(r => r.ok ? r.json() : []).catch(() => [])
+    .then(rows => {
+      if (DATA !== D || !Array.isArray(rows)) return;
+      const at = new Map(D.stories.map((s, i) => [s.key, i]));
+      for (const s of rows) { fillUrl(s); (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl);
+        if (at.has(s.key)) { const i = at.get(s.key); if (D.stories[i].kept) D.stories[i] = s; } else { at.set(s.key, D.stories.length); D.stories.push(s); } }
+      NEW_FOR = null;
+    })));
+}
+let MORE_WAIT = null;
+function loadMoreFor(view, q) {
+  const p = needMore(partsFor(view, q)); if (!p) return false;
+  const D = DATA; MORE_WAIT = p;
+  p.then(() => { if (MORE_WAIT === p) MORE_WAIT = null; if (DATA === D && !selected) renderList(); });
+  return true;
+}
+// A story's full text and published takes, from its board's file, the first time one is opened.
+function storyExtras(s) {
+  if (!s || !s.x || !DATA.slugs) return Promise.resolve();
+  const D = DATA, f = DATA.slugs[s.boards[0]]; if (!f) return Promise.resolve();
+  D._x = D._x || {};
+  D._x[f] = D._x[f] || fetch("data/x/" + f + ".json?t=" + Math.floor(D.fetched_at || 0)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  return D._x[f].then(x => {
+    for (const st of D.stories) { const e = x[st.key]; if (!e || st._xd) continue; st._xd = 1; if (e.body) st.body = e.body; if (e.takes) { e.takes.forEach(fillUrl); st.takes = e.takes; } }
+  });
 }
 // ---- Private section ----------------------------------------------------------------------
 // Sources b adds on their own devices. The browser reads them straight from each site (or through
