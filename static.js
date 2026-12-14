@@ -78,7 +78,7 @@
       const srcs = [...(mine.sources || [])]; for (const x of pv.sources) if (!srcs.includes(x)) srcs.push(x);
       const fav = [...(mine.fav || [])], have = new Set(fav.map(x => x.src || x.link));
       for (const x of pv.fav || []) if (!have.has(x.src || x.link)) fav.push(x);
-      localStorage.fpPrivate = JSON.stringify({on: !!(mine.on || pv.on), sources: srcs, relay: mine.relay || pv.relay || "", fav, updated: Date.now()});
+      localStorage.fpPrivate = JSON.stringify({on: !!(mine.on || pv.on), sources: srcs, relay: mine.relay || pv.relay || "", fav, updated: Math.max(+mine.updated || 0, +pv.updated || 0)});  // never newer than the relay copy, so a link can't overwrite it
     }
   }
 
