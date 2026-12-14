@@ -24,10 +24,19 @@ def fetch(cfg, get_json):
     q = urllib.parse.urlencode({
         "latitude": w["lat"], "longitude": w["lon"], "current": "temperature_2m,weather_code",
         "daily": "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max",
-        "temperature_unit": "fahrenheit", "timezone": w.get("tz", "America/New_York"), "forecast_days": 1})
+        "temperature_unit": "fahrenheit", "timezone": w.get("tz", "America/New_York"), "forecast_days": 2})
     d = get_json("https://api.open-meteo.com/v1/forecast?" + q)
     cur, day = d["current"], d["daily"]
     return {"place": w.get("place", ""), "now": round(cur["temperature_2m"]), "sky": word(cur["weather_code"]),
             "hi": round(day["temperature_2m_max"][0]), "lo": round(day["temperature_2m_min"][0]),
             "day_sky": word(day["weather_code"][0]), "rain": day.get("precipitation_probability_max", [None])[0],
-            "at": time.time()}
+            "tm": tomorrow(day), "at": time.time()}
+
+
+def tomorrow(day):
+    """Tomorrow's high, low, sky and rain chance, for the evening briefing. None if the answer lacks it."""
+    try:
+        return {"hi": round(day["temperature_2m_max"][1]), "lo": round(day["temperature_2m_min"][1]),
+                "sky": word(day["weather_code"][1]), "rain": (day.get("precipitation_probability_max") or [None, None])[1]}
+    except (IndexError, KeyError, TypeError):
+        return None
