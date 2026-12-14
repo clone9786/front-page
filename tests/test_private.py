@@ -62,8 +62,9 @@ class PrivateTest(unittest.TestCase):
         self.assertEqual(got, ["https://r.example/?key=k&url=https%3A%2F%2Fa.example%2Fx%3Fy%3D1",
                                "https://r.example/?url=https%3A%2F%2Fa.example%2F", ""])
 
-    def test_off_by_default_and_not_remembered_as_start_view(self):
-        self.assertIn('return {on: !!v.on', HTML)
+    def test_always_on_and_not_remembered_as_start_view(self):
+        # b asked (Dec 14) for Private to always be there, with no switch.
+        self.assertIn('return {on: true', HTML)
         self.assertIn('private: "today"})[localStorage.fpView]', HTML)
         self.assertIn('class="pv-on" hidden>Private', HTML)
 
