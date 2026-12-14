@@ -259,6 +259,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 31. **College basketball from the Ledger** (`cbb.json`, sport `cbb`): Pitt and Penn State hoops games in Your teams and on their boards, the College Basketball board and Betting & Odds. The file uses short school names, so `config.json` → `ledger.short_names.cbb` maps them to the full team names; its page link is plain `cbb.html`. **Faster first load:** stories.json carries the first 200 characters of each story's text; the rest goes in `data/bodies.json`, read after the page draws (`DATA.bodies`). **Discussion:** "best" now ranks top-level comments by substance (length, replies, links; votes count a little) and shows one-liners with no replies on one line at the bottom (`substance`, `isQuip`; tested in `tests/test_votes.py`).
 
 32. Private: a source that can't be read here (the site blocks readers, even through the relay) shows as a one-tap "open in browser" link at the top of Private (`pvDirectHTML`). b dropped the /d/ and /aco/ page (Dec 14): 4chan's API refuses the relay, and adult boards never go on the public site.
+33. Private: picture-board ("booru") links are sources. A Gelbooru-style list page (`index.php?page=post&s=list&tags=…`) reads the site's public API for full-size files, or its list page's thumbnails when the API is off (`gbooru`); a Danbooru-style `/posts?tags=…` page reads `posts.json` (`dbooru`). Detection is by address shape only, so no site names are in the repo.
 
 ## Backlog (in rough order)
 

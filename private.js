@@ -63,6 +63,11 @@ function pvDetect(line) {
   if (host === "redgifs.com" && (p[0] === "users" || p[0] === "niches") && p[1]) return {kind: "redgifs", label: "RedGifs", mode: p[0], name: p[1], key: `redgifs:${p[0]}/${p[1]}`};
   if (host === "redgifs.com" && p[0] === "browse" && u.searchParams.get("tags")) return {kind: "redgifs", label: "RedGifs", mode: "tags", name: u.searchParams.get("tags"), key: `redgifs:tags/${u.searchParams.get("tags")}`};
   if (/^boards\.4chan(nel)?\.org$/.test(host) && /^[a-z0-9]{1,6}$/i.test(p[0] || "")) return {kind: "chan", label: "4chan board", board: p[0].toLowerCase(), key: `chan:${p[0].toLowerCase()}`};
+  // Picture boards ("boorus"): the common list-page addresses map onto each kind's public API.
+  const tags = (u.searchParams.get("tags") || "").trim().replace(/^all$/i, "");
+  if (/index\.php$/i.test(u.pathname) && u.searchParams.get("page") === "post" && u.searchParams.get("s") === "list")
+    return {kind: "gbooru", label: "Picture board", base: u.origin + u.pathname, host, tags, key: `gbooru:${u.origin + u.pathname}|${tags}`};
+  if (p.length === 1 && p[0] === "posts") return {kind: "dbooru", label: "Picture board", origin: u.origin, host, tags, key: `dbooru:${u.origin}|${tags}`};
   if (p.length === 1 && /^@[a-z0-9_.]+$/i.test(p[0])) return {kind: "masto", label: "Mastodon", inst: host, user: p[0].slice(1), key: `masto:${p[0]}@${host}`};
   if (p[0] === "tags" && p[1] && p.length === 2) return {kind: "masto-tag", label: "Mastodon tag", inst: host, tag: p[1], key: `masto-tag:${p[1]}@${host}`};
   return {kind: "web", label: "Feed or page", url: u.href, key: "web:" + u.href};
@@ -125,6 +130,37 @@ const PV_FETCH = {
       : `gifs/search?search_text=${encodeURIComponent(s.name)}&order=trending&count=40`;
     const d = await pvFetch("https://api.redgifs.com/v2/" + q + "&page=" + page, "json", {Authorization: "Bearer " + tok});
     return pvPage(page < (d.pages || 0) ? page + 1 : null, (d.gifs || []).map(pvRedgif));
+  },
+  // Gelbooru-style board: its public API (XML), full-size files. Some hosts switch the API off; then
+  // the ordinary list page is read instead (thumbnails, each linking to its post).
+  async gbooru(s, cur) {
+    const pid = cur || 0, t = encodeURIComponent(s.tags);
+    const x = await pvFetch(`${s.base}?page=dapi&s=post&q=index&limit=40&pid=${pid}&tags=${t}`, "text");
+    if (/^\s*(<\?xml|<posts)/i.test(x)) {
+      const posts = [...new DOMParser().parseFromString(x, "text/xml").querySelectorAll("post")];
+      return pvPage(posts.length ? pid + 1 : null, posts.map(e => { const a = k => e.getAttribute(k) || "", m = pvMedia(a("file_url"));
+        return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: a("preview_url"), src: m.src, w: +a("width") || 0, h: +a("height") || 0,
+          link: `${s.base}?page=post&s=view&id=${a("id")}`, ts: pvTime(a("created_at")), snippet: ""}; }).filter(Boolean));
+    }
+    const off = pid * 20, d = new DOMParser().parseFromString(await pvFetch(`${s.base}?page=post&s=list&tags=${t}&pid=${off}`, "text"), "text/html");
+    const seen = new Set(), items = [];
+    for (const a of d.querySelectorAll('a[href*="s=view"]')) {
+      const img = a.querySelector("img"), id = (a.getAttribute("href").match(/[?&]id=(\d+)/) || [])[1];
+      if (!img || !id || seen.has(id)) continue; seen.add(id);
+      const src = new URL(img.getAttribute("src"), s.base).href;
+      items.push({title: "", kind: "image", thumb: src, src, link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: ""});
+    }
+    return pvPage(items.length ? pid + 1 : null, items);
+  },
+  // Danbooru-style board (/posts?tags=…): its public posts.json, in either of the two common shapes.
+  async dbooru(s, cur) {
+    const page = cur || 1, d = await pvFetch(`${s.origin}/posts.json?limit=40&page=${page}&tags=${encodeURIComponent(s.tags)}`, "json");
+    const list = Array.isArray(d) ? d : d.posts || [];
+    return pvPage(list.length ? page + 1 : null, list.map(q => {
+      const m = pvMedia(q.file?.url || q.file_url || q.large_file_url || "");
+      return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: q.preview?.url || q.preview_file_url || "", src: m.src,
+        w: q.file?.width || q.image_width || 0, h: q.file?.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: ""};
+    }).filter(Boolean));
   },
   async masto(s, cur) {
     s.id = s.id || (await pvFetch(`https://${s.inst}/api/v1/accounts/lookup?acct=${encodeURIComponent(s.user)}`, "json")).id;
@@ -286,7 +322,8 @@ function pvDirectHTML() {
 function pvName(line) {
   const s = pvDetect(line); if (!s) return line;
   return s.kind === "lemmy" ? `${s.name}@${s.inst}` : s.kind === "bsky" ? "@" + s.actor : s.kind === "bsky-feed" ? `${s.actor} · ${s.rkey}` : s.kind === "redgifs" ? `${s.mode} · ${s.name}` :
-    s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : s.kind === "chan" ? `4chan /${s.board}/` : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
+    s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : s.kind === "chan" ? `4chan /${s.board}/` :
+    s.kind === "gbooru" || s.kind === "dbooru" ? s.host + (s.tags ? " · " + s.tags.replace(/_/g, " ") : "") : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
 }
 function pvAddLines(text) {
   const lines = String(text || "").split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));

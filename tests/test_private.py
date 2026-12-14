@@ -45,6 +45,17 @@ class PrivateTest(unittest.TestCase):
         self.assertEqual(got, ["lemmy", "bsky", "bsky-feed", "redgifs", "redgifs", "masto", "masto-tag", "web", "web",
                                None, None, None, None, None])
 
+    def test_picture_boards(self):
+        got = self.run_js("""console.log(JSON.stringify([
+          "https://pics.example/index.php?page=post&s=list&tags=a_b", "https://host.example/sub/index.php?page=post&s=list",
+          "https://pics.example/index.php?page=post&s=list&tags=all", "https://other.example/posts?tags=c",
+          "https://other.example/posts", "https://pics.example/index.php?page=post&s=view&id=1"].map(pvDetect)))""")
+        self.assertEqual([g["kind"] for g in got], ["gbooru", "gbooru", "gbooru", "dbooru", "dbooru", "web"])
+        self.assertEqual((got[0]["base"], got[0]["tags"]), ("https://pics.example/index.php", "a_b"))
+        self.assertEqual(got[1]["base"], "https://host.example/sub/index.php")
+        self.assertEqual(got[2]["tags"], "")
+        self.assertEqual((got[3]["origin"], got[3]["tags"]), ("https://other.example", "c"))
+
     def test_relay_url(self):
         got = self.run_js("""console.log(JSON.stringify([pvRelayURL("https://r.example/?key=k", "https://a.example/x?y=1"),
           pvRelayURL("https://r.example/", "https://a.example/"), pvRelayURL("", "https://a.example/")]))""")
