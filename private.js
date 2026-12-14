@@ -157,9 +157,9 @@ const PV_FETCH = {
     const page = cur || 1, d = await pvFetch(`${s.origin}/posts.json?limit=40&page=${page}&tags=${encodeURIComponent(s.tags)}`, "json");
     const list = Array.isArray(d) ? d : d.posts || [];
     return pvPage(list.length ? page + 1 : null, list.map(q => {
-      const m = pvMedia(q.file?.url || q.file_url || q.large_file_url || "");
-      return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: q.preview?.url || q.preview_file_url || "", src: m.src,
-        w: q.file?.width || q.image_width || 0, h: q.file?.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: ""};
+      const f = q.files?.original || q.file || {}, m = pvMedia(f.url || q.file_url || q.large_file_url || "");
+      return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: q.files?.preview?.jpg || q.preview?.url || q.preview_file_url || "", src: m.src,
+        w: f.width || q.image_width || 0, h: f.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: ""};
     }).filter(Boolean));
   },
   async masto(s, cur) {
