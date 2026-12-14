@@ -4,6 +4,8 @@
 (() => { const st = document.createElement("style"); st.textContent = `
 .pv-h { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin:18px 0 14px; }
 .pv-h .note { color:var(--faint); font-size:13px; margin:6px 0 0; }
+.pv-direct { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 14px; }
+.pv-direct .note { color:var(--faint); font-size:13px; width:100%; }
 .pv-h .btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
 .pv-manage { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 18px; margin:0 0 22px; }
 .pv-manage h4 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); }
@@ -274,6 +276,13 @@ async function pvLoad(more) {
   else PV_ITEMS = fresh;
   if ($("#view").value === "private") pvRender(more);
 }
+// Sources that refuse to be read here still get a one-tap link that opens them in the browser.
+function pvDirectHTML() {
+  const bad = PV.sources.filter(l => PV_STATUS[l]?.err);
+  if (!bad.length) return "";
+  const href = l => /^https?:\/\//i.test(l) ? l : "https://" + l.replace(/^\/+/, "");
+  return `<div class="pv-direct"><span class="note">Can't be shown here. Tap to open:</span>${bad.map(l => `<a class="btn" href="${esc(href(l))}" target="_blank" rel="noopener noreferrer">${esc(pvName(l))} ↗</a>`).join("")}</div>`;
+}
 function pvName(line) {
   const s = pvDetect(line); if (!s) return line;
   return s.kind === "lemmy" ? `${s.name}@${s.inst}` : s.kind === "bsky" ? "@" + s.actor : s.kind === "bsky-feed" ? `${s.actor} · ${s.rkey}` : s.kind === "redgifs" ? `${s.mode} · ${s.name}` :
@@ -396,12 +405,12 @@ function pvRender(appended) {
     box.insertAdjacentHTML("beforeend", PV_LIST.slice(have).map((p, j) => pvPostHTML(p, have + j)).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : `<div class="empty">That's everything from your sources for now.</div>`));
     return pvWatch(); }
   const bad = Object.values(PV_STATUS).filter(s => s.err).length;
-  const body = none ? "" : PV_ITEMS === null ? `<div class="empty">Loading your sources…</div>` : !PV_LIST.length ? `<div class="empty">Nothing new from your sources${bad ? ". Open Sources to see which ones can't load" : ""}.</div>` :
+  const body = none ? "" : PV_ITEMS === null ? `<div class="empty">Loading your sources…</div>` : !PV_LIST.length ? `<div class="empty">Nothing new from your sources${bad ? " that can be shown here" : ""}.</div>` :
     `<div class="pv-stream">${stream()}</div>`;
   $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Everything from the sources you added, in one stream. Never on Today.</p></div>
     <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_BLUR ? "Unblur" : "Blur"}</button><button class="btn" data-pv="reload">Refresh</button>`}
     <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : `Sources${bad ? ` (${bad} can't load)` : ""}`}</button></div></div>
-    ${showManage ? pvManageHTML() : ""}
+    ${showManage ? pvManageHTML() : pvDirectHTML()}
     ${groups.length > 1 ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div>` : ""}
     <div class="${PV_BLUR ? "pv-blur" : ""}">${body}</div>`;
   $("#health").innerHTML = "";
