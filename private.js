@@ -84,12 +84,27 @@ const pvGroup = k => k === "text" ? "stories" : k === "video" || k === "gif" ? "
 function pvRelayURL(relay, url) { return relay ? relay + (relay.includes("?") ? "&" : "?") + "url=" + encodeURIComponent(url) : ""; }
 class PvBlocked extends Error {}
 // Read a URL: straight from the site, or through b's relay when the site doesn't allow direct reading.
+// At most two requests at a time to any one site, so a long list of links on one site doesn't trip its
+// rate limit; a "slow down" (429) answer waits and tries again, up to three times.
+const PV_HOST = {}, PV_API = {};
+async function pvSlot(host, job) {
+  const q = PV_HOST[host] = PV_HOST[host] || {n: 0, wait: []};
+  if (q.n >= 2) await new Promise(r => q.wait.push(r));
+  q.n++;
+  try { return await job(); } finally { q.n--; q.wait.shift()?.(); }
+}
 async function pvFetch(url, as, headers) {
-  const go = async (u, h) => {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-    try { const r = await fetch(u, {signal: c.signal, referrerPolicy: "no-referrer", headers: h || {}}); if (!r.ok) throw new Error("the site answered " + r.status); return as === "json" ? await r.json() : await r.text(); }
-    finally { clearTimeout(t); }
-  };
+  const host = new URL(url).hostname;
+  const go = (u, h) => pvSlot(host, async () => {
+    for (let i = 0; ; i++) {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+      try {
+        const r = await fetch(u, {signal: c.signal, referrerPolicy: "no-referrer", headers: h || {}});
+        if (r.status === 429 && i < 3) { await new Promise(w => setTimeout(w, (+r.headers.get("retry-after") || 2 * (i + 1)) * 1000)); continue; }
+        if (!r.ok) throw new Error("the site answered " + r.status); return as === "json" ? await r.json() : await r.text();
+      } finally { clearTimeout(t); }
+    }
+  });
   const relayOnly = /^https:\/\/a\.4cdn\.org\//.test(url);  // 4chan's API only lets 4chan itself read it from a browser
   try { if (relayOnly) throw new TypeError("relay only"); return await go(url, headers); }
   catch (e) {
@@ -135,7 +150,9 @@ const PV_FETCH = {
   // the ordinary list page is read instead (thumbnails, each linking to its post).
   async gbooru(s, cur) {
     const pid = cur || 0, t = encodeURIComponent(s.tags);
-    const x = await pvFetch(`${s.base}?page=dapi&s=post&q=index&limit=40&pid=${pid}&tags=${t}`, "text");
+    // Ask each site once per visit whether its API is on; with it off, read the list page instead.
+    PV_API[s.base] = PV_API[s.base] || pvFetch(`${s.base}?page=dapi&s=post&q=index&limit=1`, "text").then(v => /^\s*(<\?xml|<posts)/i.test(v), () => false);
+    const x = !(await PV_API[s.base]) ? "" : await pvFetch(`${s.base}?page=dapi&s=post&q=index&limit=40&pid=${pid}&tags=${t}`, "text");
     if (/^\s*(<\?xml|<posts)/i.test(x)) {
       const posts = [...new DOMParser().parseFromString(x, "text/xml").querySelectorAll("post")];
       return pvPage(posts.length ? pid + 1 : null, posts.map(e => { const a = k => e.getAttribute(k) || "", m = pvMedia(a("file_url"));
