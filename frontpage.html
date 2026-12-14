@@ -1261,11 +1261,12 @@ const PV = (() => {
   try {
     const v = JSON.parse(localStorage.fpPrivate || "{}");
     const sources = (Array.isArray(v.sources) ? v.sources : []).map(x => typeof x === "string" ? x : x && x.url ? x.url : x && x.inst ? `https://${x.inst}/c/${x.name}` : null).filter(Boolean);
-    return {on: !!v.on, sources, relay: typeof v.relay === "string" ? v.relay : ""};
-  } catch (e) { return {on: false, sources: [], relay: ""}; }
+    return {on: !!v.on, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], updated: +v.updated || 0};
+  } catch (e) { return {on: false, sources: [], relay: "", fav: [], updated: 0}; }
 })();
 let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
-function pvSave() { localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay}); }
+// pulled: the list just came from the relay, so don't stamp it as a new change or send it back.
+function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
 function pvSet(on) {
   PV.on = on; if (!on) { PV.sources = []; PV.relay = ""; PV_ITEMS = null; localStorage.removeItem("fpPrivate"); } else pvSave();
   document.querySelectorAll(".pv-on").forEach(x => x.hidden = !on);
@@ -1299,6 +1300,7 @@ function pvViewer(i) {
     if (PV_OPEN !== i || !$("#pvRead")) return;
     $("#pvRead").innerHTML = r.paras.map(x => `<p>${esc(x)}</p>`).join("") + (r.next ? `<p><a href="${esc(r.next)}" target="_blank" rel="noopener noreferrer">Next part &#8599;</a></p>` : "");
   }).catch(e => { if ($("#pvRead")) $("#pvRead").innerHTML = `<p class="pv-bad">Couldn't load the story here: ${esc(e.message)}</p><p><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Open it on its site &#8599;</a></p>`; });
+  window.pvFull?.(p, i);  // a preview-only picture fetches its full size when opened
 }
 function pvClose() { document.querySelector(".pv-view")?.remove(); PV_OPEN = -1; }
 document.addEventListener("click", e => {
@@ -1310,6 +1312,14 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopImmediatePropagation(); pvClose(); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") pvViewer(Math.max(0, Math.min(PV_LIST.length - 1, PV_OPEN + (e.key === "ArrowRight" ? 1 : -1))));
 }, true);
+// Swipe left or right in the full-screen viewer for the next or previous item.
+let PV_TX = null;
+document.addEventListener("touchstart", e => { PV_TX = PV_OPEN >= 0 && e.touches.length === 1 && e.target.closest(".pv-view") ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
+document.addEventListener("touchend", e => {
+  if (!PV_TX || PV_OPEN < 0 || e.target.closest(".pv-read")) return;
+  const dx = e.changedTouches[0].clientX - PV_TX[0], dy = e.changedTouches[0].clientY - PV_TX[1]; PV_TX = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { const j = PV_OPEN + (dx < 0 ? 1 : -1); if (j >= 0 && j < PV_LIST.length) pvViewer(j); }
+}, {passive: true});
 // Clips stop when the app goes to the background.
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) document.querySelectorAll(".pv-view video, .pv-stream video").forEach(v => v.pause());

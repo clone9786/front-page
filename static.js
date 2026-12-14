@@ -76,7 +76,9 @@
     if (pv && Array.isArray(pv.sources)) {  // the Private section's list: union, like everything else
       let mine = {}; try { mine = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {}
       const srcs = [...(mine.sources || [])]; for (const x of pv.sources) if (!srcs.includes(x)) srcs.push(x);
-      localStorage.fpPrivate = JSON.stringify({on: !!(mine.on || pv.on), sources: srcs, relay: mine.relay || pv.relay || ""});
+      const fav = [...(mine.fav || [])], have = new Set(fav.map(x => x.src || x.link));
+      for (const x of pv.fav || []) if (!have.has(x.src || x.link)) fav.push(x);
+      localStorage.fpPrivate = JSON.stringify({on: !!(mine.on || pv.on), sources: srcs, relay: mine.relay || pv.relay || "", fav, updated: Date.now()});
     }
   }
 

@@ -4,6 +4,10 @@
 (() => { const st = document.createElement("style"); st.textContent = `
 .pv-h { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin:18px 0 14px; }
 .pv-h .note { color:var(--faint); font-size:13px; margin:6px 0 0; }
+.pv-fav { border:0; background:none; color:var(--faint); font-size:18px; min-width:40px; min-height:40px; cursor:pointer; }
+.pv-fav.on { color:var(--accent); }
+.pv-src { display:flex; align-items:center; gap:8px; margin:0 0 14px; font-size:13px; color:var(--dim); }
+.pv-src select { font:inherit; font-size:14px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:8px 14px; max-width:100%; min-height:40px; }
 .pv-direct { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 14px; }
 .pv-direct .note { color:var(--faint); font-size:13px; width:100%; }
 .pv-h .btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
@@ -165,7 +169,7 @@ const PV_FETCH = {
       const img = a.querySelector("img"), id = (a.getAttribute("href").match(/[?&]id=(\d+)/) || [])[1];
       if (!img || !id || seen.has(id)) continue; seen.add(id);
       const src = new URL(img.getAttribute("src"), s.base).href;
-      items.push({title: "", kind: "image", thumb: src, src, link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: ""});
+      items.push({title: "", kind: "image", thumb: src, src, full: "post", link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: ""});
     }
     return pvPage(items.length ? pid + 1 : null, items);
   },
@@ -303,6 +307,51 @@ function pvPageItems(html, base) {
   return out;
 }
 let PV_NEXT = {}, PV_LOADING = false;
+// --- your list on every device: kept in your relay when it has list storage (newest change wins) ---
+let PV_SYNC = "", PV_PUSH_T = 0, PV_SRC = "";  // "", "on", "off" (relay has no list storage yet) or "error"
+const pvListURL = () => PV.relay ? PV.relay + (PV.relay.includes("?") ? "&" : "?") + "list=1" : "";
+async function pvPull() {
+  if (!PV.relay) return;
+  try {
+    const r = await fetch(pvListURL(), {cache: "no-store"});
+    if (r.status === 501) { PV_SYNC = "off"; return; }
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json(); PV_SYNC = "on";
+    if ((+d.updated || 0) > PV.updated && Array.isArray(d.sources)) {
+      const changed = d.sources.join("\n") !== PV.sources.join("\n");
+      PV.sources = d.sources; PV.fav = Array.isArray(d.fav) ? d.fav : PV.fav; PV.updated = +d.updated; pvSave(true);
+      if (changed) { PV_ITEMS = null; if ($("#view").value === "private") pvRender(); }
+    } else if (PV.updated > (+d.updated || 0)) pvPush(true);
+  } catch (e) { PV_SYNC = "error"; }
+}
+function pvPush(now) {
+  if (!PV.relay || PV_SYNC === "off") return;
+  clearTimeout(PV_PUSH_T);
+  PV_PUSH_T = setTimeout(() => fetch(pvListURL(), {method: "PUT", body: JSON.stringify({sources: PV.sources, fav: PV.fav, updated: PV.updated})})
+    .then(r => { PV_SYNC = r.ok ? "on" : r.status === 501 ? "off" : "error"; }).catch(() => { PV_SYNC = "error"; }), now ? 0 : 1500);
+}
+window.pvPush = pvPush;
+// The same picture often sits under several tags or sites: show it once.
+const pvKey = x => { const f = String(x.src || x.link || "").split(/[?#]/)[0].split("/").pop().replace(/^(thumbnail|sample)_/, "").replace(/\.[a-z0-9]+$/i, ""); return f.length >= 16 ? f : x.link + "|" + x.src; };
+const pvFavKey = x => x.src || x.link;
+const pvIsFav = x => PV.fav.some(f => pvFavKey(f) === pvFavKey(x));
+function pvToggleFav(x) {
+  const k = pvFavKey(x), had = pvIsFav(x);
+  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, w: x.w, h: x.h, full: x.full, saved: Date.now()}, ...PV.fav].slice(0, 1000);
+  pvSave(); return !had;
+}
+// Preview-only pictures (a board whose API is off): opening one reads its post page for the full file.
+window.pvFull = async (p, i) => {
+  if (p.full !== "post") return;
+  try {
+    const d = new DOMParser().parseFromString(await pvFetch(p.link, "text"), "text/html");
+    const el = d.querySelector("#image, video source, #gelcom_img, img[src*='/images/']"), raw = el?.getAttribute("src") || d.querySelector('meta[property="og:image"]')?.content;
+    if (!raw) return;
+    const m = pvMedia(new URL(raw, p.link).href); if (m.kind === "link") return;
+    Object.assign(p, {src: m.src, kind: m.kind, full: ""});
+    if (PV_OPEN === i && PV_LIST[i] === p) pvViewer(i);
+  } catch (e) {}
+};
 async function pvLoad(more) {
   if (more && (PV_LOADING || !Object.values(PV_NEXT).some(Boolean))) return;
   const gen = more ? PV_GEN : ++PV_GEN, status = more ? PV_STATUS : {};
@@ -325,8 +374,8 @@ async function pvLoad(more) {
   if (gen !== PV_GEN) return;
   const fresh = roundRobin(lists);  // every source gets a turn, like the rest of Front Page
   PV_STATUS = status;
-  if (more) { const seen = new Set(PV_ITEMS.map(x => x.link + x.src)); PV_ITEMS = PV_ITEMS.concat(fresh.filter(x => !seen.has(x.link + x.src))); }
-  else PV_ITEMS = fresh;
+  const seen = new Set(more ? PV_ITEMS.map(pvKey) : []), uniq = fresh.filter(x => { const k = pvKey(x); if (seen.has(k)) return false; seen.add(k); return true; });
+  PV_ITEMS = more ? PV_ITEMS.concat(uniq) : uniq;
   if ($("#view").value === "private") pvRender(more);
 }
 // Sources that refuse to be read here still get a one-tap link that opens them in the browser.
@@ -368,12 +417,19 @@ const PV_RELAY_CODE = `// Front Page private relay: a Cloudflare Worker that rea
 // Change KEY to a long random word, deploy, then paste the address shown in Front Page as
 //   https://<your-worker>.workers.dev/?key=<KEY>
 const KEY = "change-me-to-a-long-random-word";
+// Optional: keep your source list here too, so every device shares it. Add a KV namespace binding
+// named LIST to this Worker (Settings, Bindings), then deploy this code.
 export default {
-  async fetch(req) {
-    const cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"};
+  async fetch(req, env) {
+    const cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET, PUT, OPTIONS"};
     if (req.method === "OPTIONS") return new Response(null, {headers: cors});
     const u = new URL(req.url), target = u.searchParams.get("url") || "";
     if (u.searchParams.get("key") !== KEY) return new Response("wrong key", {status: 403, headers: cors});
+    if (u.searchParams.has("list")) {
+      if (!env || !env.LIST) return new Response("no list storage", {status: 501, headers: cors});
+      if (req.method === "PUT") { const t = await req.text(); if (t.length > 4000000) return new Response("too big", {status: 413, headers: cors}); await env.LIST.put("list", t); return new Response("saved", {headers: cors}); }
+      return new Response((await env.LIST.get("list")) || "{}", {headers: {...cors, "Content-Type": "application/json", "Cache-Control": "no-store"}});
+    }
     if (!/^https?:\\/\\//.test(target)) return new Response("bad address", {status: 400, headers: cors});
     const h = {"User-Agent": "FrontPage/0.9 (private reader)", "Accept": req.headers.get("Accept") || "*/*"};
     const auth = req.headers.get("Authorization"); if (auth) h.Authorization = auth;
@@ -398,13 +454,16 @@ function pvManageHTML() {
       <label class="btn" style="display:inline-flex;align-items:center">Import a list<input type="file" id="pvFile" accept=".txt,text/plain" hidden></label>
       ${PV.sources.length ? `<button class="btn" data-pv="export">Save my list as a file</button>` : ""}</div>
     <h4>Same list on your phone and PC</h4>
-    <p>Sync (under More, or the Sync button on a computer) now carries this list and your relay too. Send yourself the sync link and open it on the other device.</p>
+    <p>${PV_SYNC === "on" ? "<b>Syncing through your relay.</b> Every device with your relay address shares this list and your saved items, automatically." :
+      PV_SYNC === "off" ? "Your relay can also keep this list so every device shares it: add list storage to it (steps under Private relay below), then reopen Private." :
+      "Sync (under More, or the Sync button on a computer) carries this list and your relay. Open the sync link once on the other device."}</p>
     <h4>Private relay</h4>
     <p>Many sites don't let another site read them directly. Your own free relay reads them for your browser only. Without one, those links show "Can't load" above.</p>
     <div class="pv-form"><input id="pvRelay" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://your-relay.workers.dev/?key=…" aria-label="Relay address" value="${esc(PV.relay)}"><button class="btn" data-pv="relay">Save</button></div>
     <details style="margin-top:8px"><summary>How to set one up (about 5 minutes, free)</summary>
       <ol style="padding-left:20px;font-size:14px;color:var(--dim)"><li>Make a free Cloudflare account and open Workers &amp; Pages, then Create, then Worker.</li><li>Replace its code with the code below, change the KEY line to your own long random word, and Deploy.</li><li>Paste its address here with <b>?key=</b> and your word on the end.</li></ol>
-      <button class="btn" data-pv="copycode">Copy the relay code</button></details>
+      <button class="btn" data-pv="copycode">Copy the relay code</button>
+      <p style="font-size:14px;color:var(--dim)">To share your list across devices: in Cloudflare, open Storage &amp; Databases, then KV, and create a namespace (any name). Open your relay Worker, then Settings, then Bindings, and add a KV namespace binding named <b>LIST</b> that points to it. Deploy the code above (it already handles the list).</p></details>
     <h4>Browse a Lemmy server</h4>
     <form class="pv-form" id="pvBrowseForm"><input id="pvBrowseIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="server address" aria-label="Server address" value="${esc(PV_BROWSE?.inst || "")}"><button class="btn">Show communities</button></form>
     ${PV_BROWSE ? (PV_BROWSE.list === null ? `<p>Loading…</p>` : PV_BROWSE.err ? `<p class="pv-bad">${esc(PV_BROWSE.err)}</p>` :
@@ -424,7 +483,7 @@ function pvMediaHTML(p, i) {
 function pvPostHTML(p, i) {
   const text = p.kind === "text";
   return `<article class="pv-post ${text ? "is-text" : ""}">
-    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></div>
+    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><button class="pv-fav${pvIsFav(p) ? " on" : ""}" data-pv-fav="${i}" aria-pressed="${pvIsFav(p)}" aria-label="Save">&#9829;</button><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></div>
     ${p.title ? (text ? `<h3 class="hl"><button data-pv-open="${i}">${esc(p.title)}</button></h3>` : `<p class="pv-t">${esc(p.title)}</p>`) : ""}
     ${pvMediaHTML(p, i)}
     ${text ? `${p.snippet ? `<p class="dek">${esc(p.snippet)}</p>` : ""}<button class="btn" data-pv-open="${i}">Read</button>` : ""}
@@ -447,10 +506,14 @@ function pvWatch() {
 function pvRender(appended) {
   CURRENT = [];
   const none = !PV.sources.length, showManage = PV_MANAGE || none;
+  if (!PV_SYNC && PV.relay) { PV_SYNC = "checking"; pvPull(); }  // once per visit
   if (!none && PV_ITEMS === null) pvLoad();
   const all = PV_ITEMS || [], groups = ["pictures", "clips", "stories", "links"].filter(g => all.some(x => pvGroup(x.kind) === g));
+  if (PV.fav.length) groups.push("saved");
   if (PV_FILTER !== "all" && !groups.includes(PV_FILTER)) PV_FILTER = "all";
-  PV_LIST = all.filter(x => PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER);
+  const froms = [...new Set(all.map(x => x.from))].sort((a, b) => a.localeCompare(b));
+  if (PV_SRC && !froms.includes(PV_SRC)) PV_SRC = "";
+  PV_LIST = PV_FILTER === "saved" ? PV.fav.slice() : all.filter(x => (PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER) && (!PV_SRC || x.from === PV_SRC));
   const more = Object.values(PV_NEXT).some(Boolean);
   const stream = () => PV_LIST.map(pvPostHTML).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : PV_LIST.length ? `<div class="empty">That's everything from your sources for now.</div>` : "");
   // Loading more only adds to the end, so what you're watching doesn't jump.
@@ -465,11 +528,13 @@ function pvRender(appended) {
     <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_BLUR ? "Unblur" : "Blur"}</button><button class="btn" data-pv="reload">Refresh</button>`}
     <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : `Sources${bad ? ` (${bad} can't load)` : ""}`}</button></div></div>
     ${showManage ? pvManageHTML() : pvDirectHTML()}
-    ${groups.length > 1 ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div>` : ""}
+    ${groups.length > 1 ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g === "saved" ? "&#9829; Saved" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div>` : ""}
+    ${froms.length > 1 && PV_FILTER !== "saved" ? `<label class="pv-src"><span>Source</span><select id="pvSrc"><option value="">All ${froms.length} sources</option>${froms.map(f => `<option${f === PV_SRC ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label>` : ""}
     <div class="${PV_BLUR ? "pv-blur" : ""}">${body}</div>`;
   $("#health").innerHTML = "";
   renderBoards(); pvWatch();
   const bf = $("#pvBrowseForm"); if (bf) bf.onsubmit = e => { e.preventDefault(); const v = $("#pvBrowseIn").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase(); if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(v)) pvBrowse(v); else toast("Type a server address, like example.social"); };
+  const ps = $("#pvSrc"); if (ps) ps.onchange = () => { PV_SRC = ps.value; window.scrollTo(0, 0); pvRender(); };
   const fi = $("#pvFile"); if (fi) fi.onchange = async () => { const f = fi.files[0]; if (f) pvAddLines(await f.text()); };
 }
 async function pvStoryText(url) {
@@ -506,6 +571,10 @@ document.addEventListener("click", async e => {
   const ad = t.closest("[data-pv-add]"); if (ad) { pvAddLines(`${ad.dataset.pvAdd}@${PV_BROWSE.inst}`); return; }
   const dl = t.closest("[data-pv-del]"); if (dl) { const x = PV.sources.splice(+dl.dataset.pvDel, 1)[0]; pvSave(); PV_ITEMS = null; pvRender();
     return toast(`Removed ${pvName(x)}`, () => { PV.sources.push(x); pvSave(); PV_ITEMS = null; pvRender(); }); }
+  const fv = t.closest("[data-pv-fav]"); if (fv) { const x = PV_LIST[+fv.dataset.pvFav]; if (!x) return;
+    const on = pvToggleFav(x); fv.classList.toggle("on", on); fv.setAttribute("aria-pressed", on);
+    if (PV_FILTER === "saved" && !on) pvRender();
+    return toast(on ? "Saved to \u2665 Saved" : "Removed from Saved", () => { pvToggleFav(x); pvRender(); }); }
   const op = t.closest("[data-pv-open]"); if (op) return pvViewer(+op.dataset.pvOpen);
 });
 window.pvRender = pvRender;
