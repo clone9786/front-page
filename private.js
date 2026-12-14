@@ -8,6 +8,8 @@
 .pv-fav.on { color:var(--accent); }
 .pv-src { display:flex; align-items:center; gap:8px; margin:0 0 14px; font-size:13px; color:var(--dim); }
 .pv-src select { font:inherit; font-size:14px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:8px 14px; max-width:100%; min-height:40px; }
+.pv-connect { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 18px; margin:0 0 18px; }
+.pv-connect h4 { margin:0 0 6px; }
 .pv-direct { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 14px; }
 .pv-direct .note { color:var(--faint); font-size:13px; width:100%; }
 .pv-h .btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
@@ -308,24 +310,26 @@ function pvPageItems(html, base) {
 }
 let PV_NEXT = {}, PV_LOADING = false;
 // --- your list on every device: kept in your relay when it has list storage (newest change wins) ---
-let PV_SYNC = "", PV_PUSH_T = 0, PV_SRC = "";  // "", "on", "off" (relay has no list storage yet) or "error"
+let PV_SYNC = "", PV_PUSH_T = 0, PV_SRC = "", PV_SYNC_ERR = "";  // "", "on", "off" (relay has no list storage yet) or "error"
 const pvListURL = () => PV.relay ? PV.relay + (PV.relay.includes("?") ? "&" : "?") + "list=1" : "";
 async function pvPull() {
   if (!PV.relay) return;
   try {
     const r = await fetch(pvListURL(), {cache: "no-store"});
     if (r.status === 501) { PV_SYNC = "off"; return; }
-    if (!r.ok) throw new Error(r.status);
-    const d = await r.json(); PV_SYNC = "on";
-    if ((+d.updated || 0) > PV.updated && Array.isArray(d.sources)) {
+    if (!r.ok) throw new Error(r.status === 403 ? "the relay key in that address is wrong" : "the relay answered " + r.status);
+    const d = await r.json(); PV_SYNC = "on"; PV_SYNC_ERR = "";
+    // A device with an empty list always takes the relay's copy, so a fresh phone can never wipe it.
+    if (Array.isArray(d.sources) && d.sources.length && ((+d.updated || 0) > PV.updated || !PV.sources.length)) {
       const changed = d.sources.join("\n") !== PV.sources.join("\n");
       PV.sources = d.sources; PV.fav = Array.isArray(d.fav) ? d.fav : PV.fav; PV.updated = +d.updated; pvSave(true);
       if (changed) { PV_ITEMS = null; if ($("#view").value === "private") pvRender(); }
-    } else if (PV.updated > (+d.updated || 0)) pvPush(true);
-  } catch (e) { PV_SYNC = "error"; }
+    } else if (PV.updated > (+d.updated || 0) && PV.sources.length) pvPush(true);
+    else if (!PV.sources.length && $("#view").value === "private") pvRender();
+  } catch (e) { PV_SYNC = "error"; PV_SYNC_ERR = e.message || String(e); if ($("#view").value === "private") pvRender(); }
 }
 function pvPush(now) {
-  if (!PV.relay || PV_SYNC === "off") return;
+  if (!PV.relay || PV_SYNC === "off" || !PV.sources.length) return;  // never send an empty list over the saved one
   clearTimeout(PV_PUSH_T);
   PV_PUSH_T = setTimeout(() => fetch(pvListURL(), {method: "PUT", body: JSON.stringify({sources: PV.sources, fav: PV.fav, updated: PV.updated})})
     .then(r => { PV_SYNC = r.ok ? "on" : r.status === 501 ? "off" : "error"; }).catch(() => { PV_SYNC = "error"; }), now ? 0 : 1500);
@@ -457,7 +461,12 @@ function pvManageHTML() {
   const row = (line, i) => { const s = pvDetect(line), st = PV_STATUS[line];
     const state = !st ? (PV_ITEMS === null ? "checking…" : "") : st.err ? `<span class="pv-bad">Can't load: ${esc(st.err)}</span>` : st.n ? `${st.n} item${st.n === 1 ? "" : "s"} · ${st.kinds.join(", ")}` : `<span class="pv-bad">Loaded, but found nothing to show. If it's a page, try its feed or "what's new" page instead.</span>`;
     return `<li><span class="t">${esc(pvName(line))}<small>${esc(s ? s.label : "?")}</small><span class="st">${state}</span></span><button class="btn" data-pv-del="${i}" aria-label="Remove ${esc(pvName(line))}">Remove</button></li>`; };
-  return `<div class="pv-manage">
+  const connect = PV.sources.length ? "" : `<div class="pv-connect">
+    <h4>Already set up on another device?</h4>
+    <p>Paste your relay address (it starts with https:// and ends with your key) and your sources and ♥ Saved load from it.</p>
+    <div class="pv-form"><input id="pvConnect" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…workers.dev/?key=…" aria-label="Relay address" value="${esc(PV.relay)}"><button class="btn" data-pv="connect">Connect</button></div>
+    ${PV.relay ? `<p class="${PV_SYNC === "error" || PV_SYNC === "off" ? "pv-bad" : "note"}">${PV_SYNC === "checking" ? "Checking your relay…" : PV_SYNC === "error" ? "Couldn't load your list: " + esc(PV_SYNC_ERR) + "." : PV_SYNC === "off" ? "Your relay doesn't keep a list yet." : PV_SYNC === "on" ? "Connected, but your relay has no saved list yet." : ""}</p>` : ""}</div>`;
+  return `${connect}<div class="pv-manage">
     <h4>Your sources</h4>
     ${PV.sources.length ? `<ul class="pv-list">${PV.sources.map(row).join("")}</ul>` : `<p>None yet. Nothing shows here until you add a source.</p>`}
     <h4>Add sources</h4>
@@ -582,7 +591,7 @@ document.addEventListener("click", async e => {
     else if (k === "reload") { PV_ITEMS = null; window.scrollTo(0, 0); pvRender(); }
     else if (k === "paste") { const bad = pvAddLines($("#pvPaste").value); if (bad.length && $("#pvPaste")) $("#pvPaste").value = bad.join("\n"); }
     else if (k === "export") pvExport();
-    else if (k === "relay") { const v = $("#pvRelay").value.trim(); if (v && !/^https:\/\/[^\s]+$/.test(v)) return toast("The relay address should start with https://"); PV.relay = v; pvSave(); PV_ITEMS = null; pvRender(); toast(v ? "Relay saved" : "Relay removed"); }
+    else if (k === "relay" || k === "connect") { const v = $(k === "relay" ? "#pvRelay" : "#pvConnect").value.trim(); if (v && !/^https:\/\/[^\s]+$/.test(v)) return toast("The relay address should start with https://"); PV.relay = v; pvSave(true); PV_SYNC = ""; PV_ITEMS = null; pvRender(); toast(v ? (k === "connect" ? "Connecting…" : "Relay saved") : "Relay removed"); }
     else if (k === "copycode") pvCopy(PV_RELAY_CODE, "Relay code copied");
     return; }
   const f = t.closest("[data-pv-f]"); if (f) { PV_FILTER = f.dataset.pvF; pvRender(); return; }
