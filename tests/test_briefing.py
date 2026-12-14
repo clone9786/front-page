@@ -38,3 +38,11 @@ class TomorrowWeather(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadLater(unittest.TestCase):
+    """Saved stories keep an offline copy (Dec 14); the service worker must never clear it."""
+    def test_service_worker_keeps_offline_copies(self):
+        sw = open(os.path.join(HERE, "..", "sw.js"), encoding="utf-8").read()
+        self.assertIn('!k.startsWith("fp-read")', sw)
+        self.assertIn('const RL = "fp-read-v1"', HTML)

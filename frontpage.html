@@ -117,6 +117,13 @@
   main.split #detail { display:block; position:sticky; top:96px; height:calc(100vh - 96px); overflow:auto; padding:20px 4px 90px 24px; border-left:1px solid var(--line); }
   .dtop { display:flex; gap:8px; align-items:center; padding-bottom:12px; }
   .dtop .sp { flex:1; }
+  .art { font:19px/1.6 var(--serif); margin:6px 0 22px; }
+  .art p { margin:0 0 14px; }
+  .art h3 { font:700 19px/1.3 var(--serif); margin:22px 0 8px; }
+  .art blockquote { margin:0 0 14px; padding-left:14px; border-left:3px solid var(--line); color:var(--dim); }
+  .art-h { font:13px var(--sans); color:var(--dim); margin:0 0 14px; }
+  .rlb { margin:2px 0 4px; font-size:13px; color:var(--dim); }
+  .rlb.ok { color:var(--accent); }
   .reader { max-width:700px; }
   .reader .hero { margin:6px 0 16px; }
   .reader .hero img { height:auto; max-height:80vh; object-fit:contain; }
@@ -436,7 +443,7 @@ function addKept() {
   for (const k of Object.keys(KEPT)) if (!STATE.saved[k]) keepSaved(k, false);
 }
 function setKey(section, key, value) {
-  if (section === "saved") keepSaved(key, value != null);
+  if (section === "saved") { keepSaved(key, value != null); if (value != null) setTimeout(() => rlSave(DATA.stories.find(x => x.key === key)), 0); else rlDrop(key); }
   if (value == null) delete STATE[section][key]; else STATE[section][key] = value;
   return patch([{section, key, value: value ?? null}]);
 }
@@ -663,7 +670,7 @@ function miniHTML(s) {
 function storyHTML(s) {
   const v = STATE.votes[s.key] || 0, showBoard = board === "Front page" || !!$("#q").value;
   return `<article class="${cls(s)} row" data-k="${esc(s.key)}">
-    <div class="txt" data-act="open"><h3 class="hl">${esc(s.title)}</h3>
+    <div class="txt" data-act="open"><h3 class="hl">${esc(s.title)}</h3>${$("#view").value === "saved" ? rlBadge(s) : ""}
       ${!STATE.seen[s.key] && s.body && s.source_kind !== "rss" ? `<p class="dek">${esc(s.body.slice(0, 220))}</p>` : ""}
       <div class="meta" style="flex-wrap:nowrap">${metaInner(s, showBoard)}
         <span class="acts"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More from this source">&#9650;</button><button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Hide, and less from this source">&#9660;</button>
@@ -915,9 +922,9 @@ function renderList() {
     CURRENT = visible().slice(0, 200);
     const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
     const watching = q && WATCH.some(w => w.toLowerCase() === q.toLowerCase());
-    html = `<p class="intro">${title}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
+    html = `<p class="intro">${title}${view === "saved" && !q ? " · kept in this browser, ready to read with no signal" : ""}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
       (CURRENT.length ? CURRENT.map(storyHTML).join("") + (waiting ? `<p class="empty" role="status">Loading older stories…</p>` : "") : waiting ? `<div class="empty" role="status">Loading…</div>` :
-      `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story." : "Nothing here yet."}</div>`);
+      `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
   const unreadAll = DATA.stories.filter(s => !s.kept && !STATE.seen[s.key] && !galStory(s)).length;
@@ -973,6 +980,15 @@ async function openStory(key) {
   const [d] = await Promise.all([api("/api/discussion?key=" + encodeURIComponent(key)), storyExtras(s)]);
   DISC = d;
   if (DISC && !DISC.error && s && s.takes && !(DISC.takes || []).length) DISC.takes = s.takes;
+  if (STATE.saved[key]) {  // a saved story opens from its offline copy when the network can't help
+    const c = await rlGet(key);
+    if (c) {
+      if (!DISC || DISC.error) DISC = Object.assign({story: Object.assign({}, c.story, s || {}), threads: [], elsewhere: [], takes: [], errors: []}, c.disc || {});
+      else if (c.disc && !DISC.threads.some(t => t.comments.length) && c.disc.threads.some(t => t.comments.length)) Object.assign(DISC, c.disc);
+      DISC.art = c.art;
+      if (c.art && selected === key) DTAB = "article";
+    }
+  }
   if (selected === key) renderDetail();
 }
 function closeStory(fromPop) {
@@ -986,11 +1002,13 @@ function renderDetail() {
   const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
   const tabs = [["source", `Discussion ${nThreads || ""}`], ["elsewhere", `Elsewhere ${d.elsewhere.length || ""}`],
                 ["takes", `Takes ${d.takes.length || ""}`]];
+  if (d.art) tabs.unshift(["article", "Article"]); else if (DTAB === "article") DTAB = "source";
   // Only show the AI tab when there is a take to read or one can be made; no dead "set it up" tab.
   if ((d.ai && d.ai.status === "ok") || d.ai_ready) tabs.push(["ai", "AI take"]);
   else if (DTAB === "ai") DTAB = "source";
   let inner = "";
-  if (DTAB === "source") {
+  if (DTAB === "article") inner = articleHTML(d.art, s);
+  else if (DTAB === "source") {
     inner = nThreads ? `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
       d.threads.filter(t => t.comments.length).map(t =>
       `<div class="thread-h">From <a href="${esc(t.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a> · ${countTree(t.comments)} comments</div>` +
@@ -1041,6 +1059,70 @@ function renderDetail() {
     ${inner}
     ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}</div>`;
   $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none";
+}
+// ---- Read later, offline ----------------------------------------------------------------
+// Saving a story also keeps a copy in this browser: its discussion and, where the site allows it, the
+// article's text (read straight from the site, or through your relay if you set one up in Private).
+// Saved stories then open with no signal. Copies live in the browser's own storage, never on a server.
+const RL = "fp-read-v1", RL_STATE = {}; let RL_INIT = false;  // key -> "busy" | "full" (article + discussion) | "disc" | "fail"
+const rlURL = k => location.origin + "/__read/" + encodeURIComponent(k);
+const rlRelay = () => { try { return JSON.parse(localStorage.fpPrivate || "{}").relay || ""; } catch (e) { return ""; } };
+async function rlGet(k) { try { const r = await (await caches.open(RL)).match(rlURL(k)); return r ? await r.json() : null; } catch (e) { return null; } }
+async function rlFetchPage(url) {
+  const get = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try { const r = await fetch(u, {signal: c.signal, referrerPolicy: "no-referrer"}); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); } };
+  try { return await get(url); } catch (e) {
+    const relay = rlRelay(); if (!relay) throw e;
+    return await get(relay + (relay.includes("?") ? "&" : "?") + "url=" + encodeURIComponent(url));
+  }
+}
+// The article's own words: the block of the page with the most paragraph text, as plain paragraphs.
+function rlExtract(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script,style,noscript,nav,header,footer,aside,form,iframe,svg,button,figure figcaption,[aria-hidden=true],.ad,.ads,.newsletter,.related").forEach(n => n.remove());
+  let best = doc.querySelector("article") || doc.body, top = 0;
+  const score = el => [...el.querySelectorAll("p")].reduce((n, p) => n + ((p.textContent || "").trim().length > 60 ? p.textContent.length : 0), 0);
+  if (!doc.querySelector("article") || score(best) < 800) for (const el of doc.querySelectorAll("main,div,section")) { const n = score(el) - (el.querySelectorAll("p").length > 200 ? 1e9 : 0); if (n > top * 1.25) { top = n; best = el; } }
+  const out = [];
+  for (const el of best.querySelectorAll("p,h2,h3,blockquote,li")) {
+    if (el.closest("blockquote") && el.tagName !== "BLOCKQUOTE") continue;
+    const x = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (/^H/.test(el.tagName) ? x.length < 4 || x.length > 160 : x.length < (el.tagName === "LI" ? 30 : 40)) continue;
+    if (out.length && out[out.length - 1].x === x) continue;
+    out.push({t: /^H/.test(el.tagName) ? "h" : el.tagName === "BLOCKQUOTE" ? "q" : "p", x});
+  }
+  const words = out.reduce((n, p) => n + p.x.split(" ").length, 0);
+  return words >= 150 ? {paras: out.slice(0, 400), words} : null;
+}
+async function rlSave(s) {
+  if (!s || !window.caches || RL_STATE[s.key] === "busy") return;
+  RL_STATE[s.key] = "busy";
+  let art = null, disc = null;
+  await Promise.all([
+    api("/api/discussion?key=" + encodeURIComponent(s.key)).then(d => { if (d && !d.error) disc = {threads: d.threads, elsewhere: d.elsewhere || [], takes: d.takes || []}; }).catch(() => {}),
+    s.url && !/\.(pdf|jpe?g|png|gif|mp4|webm)(\?|$)/i.test(s.url) ? rlFetchPage(s.url).then(rlExtract).then(a => art = a).catch(() => {}) : null]);
+  const story = Object.assign({}, s); delete story.also;
+  try { await (await caches.open(RL)).put(rlURL(s.key), new Response(JSON.stringify({story, art, disc, at: Date.now()}), {headers: {"content-type": "application/json"}})); RL_STATE[s.key] = art ? "full" : disc ? "disc" : "fail"; if (art) RL_MIN[s.key] = Math.max(1, Math.round(art.words / 230)); }
+  catch (e) { RL_STATE[s.key] = "fail"; }
+  if ($("#view").value === "saved" && !selected) renderList();
+  if (selected === s.key && DISC && !DISC.error) { DISC.art = art; renderDetail(); }
+}
+async function rlDrop(k) { delete RL_STATE[k]; try { await (await caches.open(RL)).delete(rlURL(k)); } catch (e) {} }
+// On start: which saved stories already have a copy, and catch up any that don't (saved on another device).
+async function rlInit() {
+  if (!window.caches) return;
+  try { for (const r of await (await caches.open(RL)).keys()) { const k = decodeURIComponent(r.url.split("/__read/")[1] || ""); if (!STATE.saved[k]) rlDrop(k); else if (!RL_STATE[k]) { const c = await rlGet(k); RL_STATE[k] = c && c.art ? "full" : c && c.disc ? "disc" : "fail"; if (c && c.art) RL_MIN[k] = Math.max(1, Math.round(c.art.words / 230)); } } } catch (e) {}
+  if ($("#view").value === "saved" && !selected) renderList();
+  if (!navigator.onLine) return;
+  const todo = Object.keys(STATE.saved).filter(k => !RL_STATE[k]).map(k => DATA.stories.find(x => x.key === k)).filter(Boolean).slice(0, 20);
+  for (const s of todo) await rlSave(s);
+}
+const RL_MIN = {};
+const rlBadge = s => { const st = RL_STATE[s.key]; return !STATE.saved[s.key] || !st || st === "fail" ? "" : `<p class="rlb ${st === "full" ? "ok" : ""}">${st === "busy" ? "Saving for offline…" : st === "full" ? `&#10003; Ready offline${RL_MIN[s.key] ? ` · ${RL_MIN[s.key]} min read` : ""}` : "&#10003; Discussion ready offline (the site doesn't share its text)"}</p>`; };
+function articleHTML(a, s) {
+  const min = Math.max(1, Math.round(a.words / 230));
+  return `<div class="art"><div class="art-h">${min} min read · saved in this browser · <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">original &#8599;</a></div>` +
+    a.paras.map(p => p.t === "h" ? `<h3>${esc(p.x)}</h3>` : p.t === "q" ? `<blockquote>${esc(p.x)}</blockquote>` : `<p>${esc(p.x)}</p>`).join("") + `</div>`;
 }
 // Every outlet's own headline for this story, oldest first, so you can see how it developed.
 // ---- Follow a developing story ----------------------------------------------------------
@@ -1329,6 +1411,7 @@ async function load() {
   }
   STATE = Object.assign(STATE, await api("/api/state"));
   addKept();
+  if (!RL_INIT) { RL_INIT = true; setTimeout(rlInit, 4000); }
   if (board !== "Front page" && !DATA.boards.includes(board)) board = "Front page";
   renderAll();
   if (DATA.refreshing) setTimeout(pollRefresh, 4000);
