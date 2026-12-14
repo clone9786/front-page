@@ -279,7 +279,8 @@ january february march april may june july august september october november dec
   if (location.hash.startsWith("#sync=")) {
     const code = location.hash;
     history.replaceState(null, "", location.pathname + location.search);
-    importCode(code).then(() => { window.FP_SYNCED = true; }).catch(e => alert("That sync link didn't work: " + e.message));
+    // reload once so a newly turned-on Private section (and its synced list) shows straight away
+    importCode(code).then(() => { window.FP_SYNCED = true; let pv = {}; try { pv = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {} if (pv.on && !document.querySelector(".pv-on:not([hidden])")) location.reload(); }).catch(e => alert("That sync link didn't work: " + e.message));
   }
 
   // ------------------------------------------------- hosted-only buttons
