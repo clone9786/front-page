@@ -256,6 +256,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 30. Private: a 4chan board address (`boards.4chan.org/<board>/`) is a Private source (b, Dec 14). Pictures and clips from the board's most active threads (newest activity first, 4 threads per page), linked from 4chan's image server with each item linking to its thread. 4chan's API only allows browser reads from 4chan itself, so these go **only through b's relay** (`pvFetch` sends a.4cdn.org straight to it); `pvChanGet` keeps every 4chan request at least 1.1 s apart across boards. Board names are b's own input and never go in the repo. Feed reader now offers `*/*` and retries 403/406/415 once with a browser-style Accept (WordPress firewalls).
 
+31. **College basketball from the Ledger** (`cbb.json`, sport `cbb`): Pitt and Penn State hoops games in Your teams and on their boards, the College Basketball board and Betting & Odds. The file uses short school names, so `config.json` → `ledger.short_names.cbb` maps them to the full team names; its page link is plain `cbb.html`. **Faster first load:** stories.json carries the first 200 characters of each story's text; the rest goes in `data/bodies.json`, read after the page draws (`DATA.bodies`). **Discussion:** "best" now ranks top-level comments by substance (length, replies, links; votes count a little) and shows one-liners with no replies on one line at the bottom (`substance`, `isQuip`; tested in `tests/test_votes.py`).
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
@@ -267,7 +269,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
    - Riverhounds has only news searches; look for a better source.
    - Also confirm the build got faster with Lemmy home servers. It took about 414 seconds before.
 2. ~~**A Gambling / Sports betting board**~~ Done as Betting & Odds (PR 11). b followed r/gambling. Possible sources: Action Network, Covers, VSiN, Lemmy, and news searches on lines and odds.
-3. ~~**Tie it to Diamond Ledger**~~ Done in PR 12. Next steps: ~~a Ledger card on Today~~ (PR 27, "Your teams"); college basketball (`cbb.json` has a different shape); MLB in season (`desk.json`). The live Ledger is built by the engine's `tools/cloud_refresh.py`; the viewer repo's `preview/` folder is a stale October copy, so never read it.
+3. ~~**Tie it to Diamond Ledger**~~ Done in PR 12. Next steps: ~~a Ledger card on Today~~ (PR 27, "Your teams"); ~~college basketball~~ (PR 35); MLB in season (`desk.json`). The live Ledger is built by the engine's `tools/cloud_refresh.py`; the viewer repo's `preview/` folder is a stale October copy, so never read it.
    Original notes:
    - Viewer repo: `clone9786/diamond-ledger`, on GitHub Pages, refreshed about every 30 minutes from `clone9786/diamond-ledger-engine`.
    - The viewer publishes static JSON under `preview/data/`, for example `nfl.json`, `nba.json`, `college-football.json`, `joint-nfl.json`/`joint-nhl.json`, `headlines-*.json`, `home-summary.json`, `desk.json` and `mlb-results.json`. Check the exact published Pages paths before using them.
@@ -289,8 +291,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
   - ~~Show "what's new since you last looked" for developing stories~~ (Follow, PR 33).
 - **A morning edition.** An optional daily digest page (or a PWA notification, with no accounts) built from the boards b reads most. b has to say yes to notifications.
 - **Better discussion.**
-  - Rank comment threads by substance (length, replies, links), not by score.
-  - Collapse jokes into one line.
+  - ~~Rank comment threads by substance; collapse jokes into one line~~ (PR 35).
   - Show where the same link is being discussed across platforms side by side.
 - **Personal signal without a feed algorithm.**
   - "More like this" and "less like this" at the topic level, not only the source level.

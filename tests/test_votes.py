@@ -34,3 +34,16 @@ class VoteWeights(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class CommentOrder(unittest.TestCase):
+    """Best comments first by substance, not applause (Dec 14)."""
+    def test_substance_beats_score(self):
+        code = re.search(r"function countTree.*?\n", HTML).group(0) + re.search(r"function isQuip.*?\n", HTML).group(0) + re.search(r"function substance\(c\) \{.*?\n\}\n", HTML, re.S).group(0)
+        js = code + """
+const quip = {text: "lol same", score: 500, replies: []};
+const real = {text: "The deal only covers two years and the renewal depends on a vote nobody has scheduled yet, see https://x.gov/f.pdf", score: 3, replies: [{text: "good catch", replies: []}]};
+console.log(substance(real) > substance(quip));"""
+        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(out, "true")

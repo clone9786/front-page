@@ -17,8 +17,10 @@ SPORTS = {  # sport key -> (Ledger data file, Ledger page)
     "cfb": ("college-football.json", "football.html"),
     "nba": ("nba.json", "nba.html"),
     "nhl": ("nhl.json", "nhl.html"),
+    "cbb": ("cbb.json", "cbb.html"),
 }
-LABEL = {"nfl": "NFL", "cfb": "College football", "nba": "NBA", "nhl": "NHL"}
+LABEL = {"nfl": "NFL", "cfb": "College football", "nba": "NBA", "nhl": "NHL", "cbb": "College basketball"}
+COLLEGE = ("cfb", "cbb")
 
 # City and school words that name more than one team. Nicknames stay: a story only
 # matches when it names both teams of one game in the same sport, so "Heat" and
@@ -39,7 +41,7 @@ def _ts(s):
         return None
 
 
-def compact(sport, data, base, now=None, days=4):
+def compact(sport, data, base, now=None, days=4, names=None):
     """The Ledger's games that haven't finished and start within `days`, in a small form.
 
     `url` is relative to the Ledger's base address, which goes out once in stories.json.
@@ -55,11 +57,12 @@ def compact(sport, data, base, now=None, days=4):
         if t < now - 4 * 3600 or t > now + days * 86400:
             continue
         gid = str(g.get("game_pk") or "")
+        nm = names or {}  # the college hoops file uses short school names ("Penn St"); map b's teams to full names
         out.append({
-            "id": f"{sport}:{gid}", "sp": sport, "t": int(t), "h": g.get("home"), "a": g.get("away"),
+            "id": f"{sport}:{gid}", "sp": sport, "t": int(t), "h": nm.get(g.get("home"), g.get("home")), "a": nm.get(g.get("away"), g.get("away")),
             "hp": round(float(p["home_probability"]), 3),
             "hs": round(float(p.get("home_runs") or 0), 1), "as": round(float(p.get("away_runs") or 0), 1),
-            "url": f"{page}?view=prices&game={gid}&market=moneyline&period=upcoming" if gid.isdigit() else page,
+            "url": f"{page}?view=prices&game={gid}&market=moneyline&period=upcoming" if gid.isdigit() and sport != "cbb" else page,
         })
     out.sort(key=lambda g: g["t"])
     return out
@@ -75,7 +78,7 @@ def fetch(cfg, get_json, now=None):
     for sport in lc.get("sports") or list(SPORTS):
         try:
             data = get_json(base + "data/" + SPORTS[sport][0])
-            games += compact(sport, data, base, now, int(lc.get("days", 4)))
+            games += compact(sport, data, base, now, int(lc.get("days", 4)), (lc.get("short_names") or {}).get(sport))
         except Exception as e:  # the Ledger being down must never sink a Front Page build
             errors.append(f"Diamond Ledger {LABEL.get(sport, sport)}: {type(e).__name__}: {e}")
     games.sort(key=lambda g: g["t"])
@@ -90,7 +93,7 @@ def aliases(team, sport):
         return out
     out.add(team.lower())
     out |= EXTRA.get(team, set())
-    if sport == "cfb":
+    if sport in COLLEGE:
         # "Penn State Nittany Lions": the school is everything before the mascot.
         for k in (1, 2):
             if len(words) > k:
