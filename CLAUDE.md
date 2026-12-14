@@ -260,6 +260,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 32. Private: a source that can't be read here (the site blocks readers, even through the relay) shows as a one-tap "open in browser" link at the top of Private (`pvDirectHTML`). b dropped the /d/ and /aco/ page (Dec 14): 4chan's API refuses the relay, and adult boards never go on the public site.
 33. Private: picture-board ("booru") links are sources. A Gelbooru-style list page (`index.php?page=post&s=list&tags=…`) reads the site's public API for full-size files, or its list page's thumbnails when the API is off (`gbooru`); a Danbooru-style `/posts?tags=…` page reads `posts.json` (`dbooru`). Detection is by address shape only, so no site names are in the repo.
+34. Private requests are paced: at most two at a time per site (`pvSlot`), 429 answers wait and retry up to three times, and a picture board's API is probed once per visit (`PV_API`). Fixes 38 links on one booru host all failing with 429.
 
 ## Backlog (in rough order)
 
