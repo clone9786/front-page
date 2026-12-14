@@ -22,7 +22,7 @@ def fake_items(board, src):
         url = f"https://example.com/{base}/{i}"
         out.append({"id": f"hn:{base}{i}", "title": f"{board} story {i} about thing{base} topic{i}",
                     "url": url, "source": "Fake " + src["type"], "source_kind": "hn" if i % 2 else "rss",
-                    "feed": "fake", "author": "someone", "ts": now - i * 3600, "score": 10 + i,
+                    "feed": "fake", "author": "someone", "ts": now - (48 if i == 3 else i) * 3600, "score": 10 + i,
                     "comments": 5, "thread_url": url + "#c", "body": "body " * 50,
                     "_links": ["example.com/0/0"]})
     return out
@@ -77,6 +77,22 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(d["threads"][0]["comments"][0]["text"], "real comment")
         self.assertEqual(data["ledger"]["games"][0]["id"], "nfl:1")
         self.assertIn("nfl:1", [s.get("lg") for s in data["stories"]])
+        # Faster phone load: the edition holds only the last day and a half; older stories, picture boards
+        # and each story's full text and takes sit in per-board files read when they're looked at.
+        cutoff = time.time() - data["edition_hours"] * 3600 - 60
+        self.assertTrue(all(s["ts"] > cutoff for s in data["stories"]))
+        self.assertFalse([s for s in data["stories"] if s["boards"][0] in data["gallery"]])
+        self.assertTrue(all(len(s.get("body") or "") <= 200 and "takes" not in s for s in data["stories"]))
+        older = []
+        for b, files in data["parts"].items():
+            for f in files:
+                older += json.load(open(os.path.join(site, "data", "b", f + ".json")))
+        self.assertTrue(older and all(s["ts"] <= cutoff + 120 or s["boards"][0] in data["gallery"] for s in older))
+        self.assertIn(data["slugs"]["Wallpapers"], data["parts"]["Wallpapers"])
+        x = [s for s in data["stories"] if s.get("x")][0]
+        extra = json.load(open(os.path.join(site, "data", "x", data["slugs"][x["boards"][0]] + ".json")))
+        self.assertGreater(len(extra[x["key"]]["body"]), 200)
+        self.assertEqual(len({*data["slugs"].values()}), len(data["slugs"]))
         page = open(os.path.join(site, "index.html")).read()
         self.assertIn('<script src="static.js"></script>', page)
         self.assertNotIn('href="/icon.png"', page)
