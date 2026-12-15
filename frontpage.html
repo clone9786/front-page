@@ -353,6 +353,7 @@
     main.split ~ nav.bottom { display:none; }
   }
 </style>
+<link rel="stylesheet" href="moods.css">
 </head>
 <body>
 <header class="top">
@@ -537,6 +538,8 @@ const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Anime & Manga", "Screenwrit
   ["Play", ["Gaming", "Game Franchises", "Pokémon Cards", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, bs]) => bs.map(b => [b, g])));
 const groupOf = b => GROUP_OF[b] || "More";
+// Each section has its own mood (moods.css): colors and a masthead that fit it. Only looks, never ranking.
+const moodOf = b => groupOf(b).toLowerCase().replace(/[^a-z]+/g, "-"), kick = b => `<span class="kicker" data-mood="${moodOf(b)}">${esc(b)}</span>`;
 // Picture boards (config "gallery": true, e.g. Wallpapers) live only in their own tab: never on Today,
 // Latest, Unread or search from the front page, so a wall of images can't crowd out the news.
 const isGal = b => (DATA.gallery || []).includes(b);
@@ -587,7 +590,7 @@ function metaHTML(s, showBoard) { return `<div class="meta">${metaInner(s, showB
 function metaInner(s, showBoard) {
   const others = [...new Set([...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)])].filter(x => x !== s.source);
   const g = s.lg && LG()[s.lg];
-  return `${showBoard ? `<span class="kicker">${esc(s.boards[0])}</span>` : ""}<span class="src ${showBoard ? "dot" : ""}">${esc(s.source)}</span>
+  return `${showBoard ? kick(s.boards[0]) : ""}<span class="src ${showBoard ? "dot" : ""}">${esc(s.source)}</span>
     <span class="dot">${ago(s.ts)}</span>${s.comments ? `<span class="dot">${s.comments} comment${s.comments === 1 ? "" : "s"}</span>` : ""}${others.length ? `<span class="dot">+${others.length} source${others.length > 1 ? "s" : ""}</span>` : ""}${g ? `<span class="dot lg" title="Diamond Ledger model forecast">Model: ${esc(fav(g).name)} ${fav(g).pct}%</span>` : ""}`;
 }
 // Diamond Ledger: upcoming games with the Ledger model's forecast. Read-only, linked back to the Ledger.
@@ -659,11 +662,11 @@ function gamesHTML(b) {
 function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""} ${isNew(s) ? "new" : ""}`; }
 function leadHTML(s) {
   return `<article class="${cls(s)} lead ${s.image ? "" : "noimg"}" data-k="${esc(s.key)}" data-act="open">${img(s)}
-    <div><span class="kicker">${esc(s.boards[0])}</span><h2 class="hl" style="margin-top:8px">${esc(s.title)}</h2>
+    <div>${kick(s.boards[0])}<h2 class="hl" style="margin-top:8px">${esc(s.title)}</h2>
     ${s.body && s.source_kind !== "rss" || (s.body || "").length > 60 ? `<p class="dek">${esc(s.body.slice(0, 320))}</p>` : ""}${metaHTML(s, false)}</div></article>`;
 }
 function cardHTML(s, showBoard) {
-  return `<article class="${cls(s)} card" data-k="${esc(s.key)}" data-act="open">${img(s)}${showBoard ? `<span class="kicker">${esc(s.boards[0])}</span>` : ""}<h3 class="hl"${showBoard ? ' style="margin-top:5px"' : ""}>${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
+  return `<article class="${cls(s)} card" data-k="${esc(s.key)}" data-act="open">${img(s)}${showBoard ? kick(s.boards[0]) : ""}<h3 class="hl"${showBoard ? ' style="margin-top:5px"' : ""}>${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
 }
 function miniHTML(s) {
   return `<article class="${cls(s)} mini" data-k="${esc(s.key)}" data-act="open"><h3 class="hl">${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
@@ -790,7 +793,8 @@ function todayHTML() {
     const top = take(best, 4, 2), rest = take(fresh(rank(all, "hot", false)), 40, 99);
     CURRENT.push(...lead, ...top, ...rest);
     if (!CURRENT.length) return aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
-    return aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
+    const nNew = all.filter(s => !STATE.seen[s.key]).length;
+    return `<header class="mast"><span class="kicker">${esc(groupOf(board))}</span><h1>${esc(board)}</h1><p class="tag">${nNew ? nNew + " new" : "All read"} · ${all.length} today</p></header>` + aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
   const pool = order(DATA.stories.filter(s => ok(s) && !galStory(s)));
@@ -824,8 +828,8 @@ function todayHTML() {
     for (const s of bp) { if (more.length >= 3) break; if (used.has(s.key) || (src[s.source] || 0) >= 2) continue; more.push(mark(s)); src[s.source] = (src[s.source] || 0) + 1; }
     CURRENT.push(feat, ...more);
     const unread = bp.filter(s => !STATE.seen[s.key]).length;
-    const g = groupOf(b), head = g !== lastGroup ? `<h2 class="group-h">${esc(g)}</h2>` : ""; lastGroup = g;
-    return head + `<section class="front"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
+    const g = groupOf(b), head = g !== lastGroup ? `<h2 class="group-h" data-mood="${moodOf(b)}">${esc(g)}</h2>` : ""; lastGroup = g;
+    return head + `<section class="front" data-mood="${moodOf(b)}"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
       ${cardHTML(feat, false)}${more.map(miniHTML).join("")}</section>`;
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
@@ -924,6 +928,7 @@ function wxText() {
 function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
+  document.documentElement.dataset.mood = view === "private" || view === "news" ? view : board !== "Front page" && !["saved", "hidden"].includes(view) && !q ? moodOf(board) : "";
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
   const waiting = loadMoreFor(view, q) || !!MORE_WAIT;
   if (view === "news" && !q) html = newsHTML();
@@ -1026,7 +1031,7 @@ function renderDetail() {
                 ["takes", `Takes ${d.takes.length || ""}`]];
   if (d.art) tabs.unshift(["article", "Article"]); else if (DTAB === "article") DTAB = "source";
   // Only show the AI tab when there is a take to read or one can be made; no dead "set it up" tab.
-  if ((d.ai && d.ai.status === "ok") || d.ai_ready) tabs.push(["ai", "AI take"]);
+  if (d.ai && d.ai.status === "ok") tabs.push(["ai", "AI take"]);
   else if (DTAB === "ai") DTAB = "source";
   let inner = "";
   if (DTAB === "article") inner = articleHTML(d.art, s);
@@ -1045,20 +1050,7 @@ function renderDetail() {
     inner = d.takes.length ? d.takes.map(t => `<div class="card2"><b>${esc(t.source)}</b>${t.author ? " · " + esc(t.author) : ""} · ${ago(t.ts)} ago
       <div><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.title)}</a></div><div class="txt">${esc(t.body)}</div></div>`).join("")
       : `<div class="empty">None of your news sources have linked to this story yet.</div>`;
-  } else {
-    if (d.ai && d.ai.status === "ok") {
-      inner = `<div class="ai"><div class="label">AI analysis, not a person · ${esc(d.ai.model || "")} · from ${d.ai.comments_used} real comments</div>${esc(d.ai.text)}</div>`;
-    } else if (d.ai_ready) {
-      inner = `<button class="btn" id="getAI">Generate AI take</button>
-        <div class="empty">Claude reads the real comments in the Comments tab (${nThreads} right now) and writes a short, labeled summary: what happened, missing context, where people agree and split, and the other side. About 5 cents each.</div>
-        ${d.ai ? `<div class="err">${esc(d.ai.text)}</div>` : ""}`;
-    } else if (d.ai_note) {
-      inner = `<div class="empty">${esc(d.ai_note)}</div>`;
-    } else {
-      inner = `<div class="empty">The AI take isn't set up yet. ${INFO.local ? `<button class="btn" id="openSettings">Set it up</button>` : "Set it up from Settings on the PC."}</div>
-        ${d.ai ? `<div class="err">${esc(d.ai.text)}</div>` : ""}`;
-    }
-  }
+  } else inner = `<div class="ai"><div class="label">AI analysis, not a person · ${esc(d.ai.model || "")} · from ${d.ai.comments_used} real comments</div>${esc(d.ai.text)}</div>`;
   const rel = (s.related || []);
   const v = STATE.votes[s.key] || 0;
   const lgId = s.lg || (DATA.stories.find(x => x.key === s.key) || {}).lg, lgG = lgId && LG()[lgId];
@@ -1305,8 +1297,6 @@ document.addEventListener("click", async e => {
   if (t.id === "nextThread") return jumpNextThread();
   const da = t.closest("[data-dact]");
   if (da) { const s = DISC.story; await storyAction(da.dataset.dact, s); if (da.dataset.dact === "hide" || da.dataset.dact === "down") closeStory(); else renderDetail(); return; }
-  if (t.id === "openSettings") return openSettings();
-  if (t.id === "getAI") { t.textContent = "Working..."; const r = await api("/api/discussion?key=" + encodeURIComponent(selected) + "&ai=1"); DISC.ai = r.ai; renderDetail(); return; }
   if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "+" : "&#8211;"; return; }
   if (t.classList.contains("more")) { t.previousElementSibling.classList.remove("clamp"); t.remove(); return; }
   if (t.classList.contains("modal")) { t.remove(); return; }

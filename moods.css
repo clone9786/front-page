@@ -1,0 +1,104 @@
+/* Section moods. Every section has its own color and, when you open one of its boards, a masthead with
+   its own feel. Moods change only how things look, never what is shown or in what order. Tokens follow the
+   design system: every color has a light and a dark value, and text keeps 4.5:1 contrast. */
+
+/* ---- accent per section (kickers, section labels, the rule over each board on Today, tabs) ---- */
+[data-mood=screen] { --accent:#be123c; --accent-soft:#ffe4e9; }
+[data-mood=home] { --accent:#3f6212; --accent-soft:#ecf5dc; }
+[data-mood=pictures] { --accent:#57534e; --accent-soft:#ece9e4; }
+[data-mood=pittsburgh], [data-mood=pittsburgh-teams] { --accent:#8a4f06; --accent-soft:#fdf0cf; }
+[data-mood=leagues] { --accent:#166534; --accent-soft:#dcf5e3; }
+[data-mood=science-tech] { --accent:#4338ca; --accent-soft:#e5e7ff; }
+[data-mood=money-ideas] { --accent:#0d6560; --accent-soft:#d9f3ef; }
+[data-mood=play] { --accent:#a21caf; --accent-soft:#fae3fc; }
+[data-mood=odd] { --accent:#0e7490; --accent-soft:#d8f4f9; }
+[data-mood=news] { --accent:#b91c1c; --accent-soft:#fde2e2; }
+@media (prefers-color-scheme: dark) {
+  [data-mood=screen] { --accent:#fb7185; --accent-soft:#3b1520; }
+  [data-mood=home] { --accent:#a3d962; --accent-soft:#1f2a14; }
+  [data-mood=pictures] { --accent:#d6d3d1; --accent-soft:#2a2826; }
+  [data-mood=pittsburgh], [data-mood=pittsburgh-teams] { --accent:#fbbf24; --accent-soft:#33270b; }
+  [data-mood=leagues] { --accent:#4ade80; --accent-soft:#11291a; }
+  [data-mood=science-tech] { --accent:#a5b4fc; --accent-soft:#1c1f3f; }
+  [data-mood=money-ideas] { --accent:#5eead4; --accent-soft:#0f2a27; }
+  [data-mood=play] { --accent:#f0abfc; --accent-soft:#33153a; }
+  [data-mood=odd] { --accent:#67e8f9; --accent-soft:#0d2a30; }
+  [data-mood=news] { --accent:#f87171; --accent-soft:#3a1616; }
+}
+.group-h[data-mood] { color:var(--accent); }
+.front[data-mood] { border-top-color:var(--accent); }
+.kicker[data-mood=pittsburgh-teams], .kicker[data-mood=leagues] { font-weight:800; }
+.kicker[data-mood=science-tech] { font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:.04em; }
+
+/* ---- the masthead at the top of a board ---- */
+.mast { position:relative; overflow:hidden; border-radius:var(--r); padding:22px 22px 18px; margin:4px 0 22px;
+  background:var(--sunk); color:var(--text); isolation:isolate; }
+.mast .kicker { display:block; color:var(--accent); }
+.mast h1 { margin:8px 0 4px; font:700 34px/1.1 var(--serif); letter-spacing:-.015em; overflow-wrap:anywhere; }
+.mast .tag { margin:0; font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; }
+.mast .tag::before { content:var(--tag, ""); }
+@media (max-width:900px) { .mast { margin:0 -6px 18px; padding:18px 18px 14px; } .mast h1 { font-size:27px; } }
+
+/* Screen: a cinema at night, a spotlight in the corner. */
+[data-mood=screen] .mast { --tag:"Now showing · "; color:#fff4f5;
+  background:radial-gradient(90% 140% at 12% -10%, #7a1530 0%, #2a0a14 55%, #12060a 100%); }
+[data-mood=screen] .mast .kicker { color:#fda4af; letter-spacing:.2em; }
+[data-mood=screen] .mast h1 { font-style:italic; font-weight:600; }
+[data-mood=screen] .mast .tag { color:#f4c7cf; }
+
+/* Home: linen and garden green. */
+[data-mood=home] .mast { --tag:"Make yourself at home · ";
+  background:repeating-linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, var(--accent) 7%, transparent) 22px 23px), var(--accent-soft); }
+
+/* Pictures: a gallery wall. */
+[data-mood=pictures] .mast { --tag:"Look closer · "; }
+
+/* Pittsburgh and its teams: black and gold. */
+[data-mood=pittsburgh] .mast, [data-mood=pittsburgh-teams] .mast { --tag:"Yinz are reading · "; color:#fff;
+  background:repeating-linear-gradient(135deg, transparent 0 18px, #ffb6120f 18px 36px), #111; }
+[data-mood=pittsburgh-teams] .mast { --tag:"Black and gold · "; box-shadow:inset 0 -6px 0 #ffb612; padding-bottom:24px; }
+[data-mood=pittsburgh] .mast .kicker, [data-mood=pittsburgh-teams] .mast .kicker { color:#ffb612; }
+[data-mood=pittsburgh] .mast .tag, [data-mood=pittsburgh-teams] .mast .tag { color:#d9d4c7; }
+[data-mood=pittsburgh-teams] .mast h1 { font:900 38px/1 var(--sans); text-transform:uppercase; letter-spacing:-.01em; }
+@media (max-width:900px) { [data-mood=pittsburgh-teams] .mast h1 { font-size:31px; } }
+
+/* Leagues: the field, with yard lines. */
+[data-mood=leagues] .mast { --tag:"Around the leagues · "; color:#fff;
+  background:repeating-linear-gradient(90deg, #ffffff14 0 2px, transparent 2px 52px), linear-gradient(160deg, #14532d, #0b2e1a); }
+[data-mood=leagues] .mast .kicker { color:#86efac; }
+[data-mood=leagues] .mast h1 { font:800 italic 34px/1.05 var(--sans); text-transform:uppercase; letter-spacing:-.01em; }
+[data-mood=leagues] .mast .tag { color:#c8e6d2; }
+@media (max-width:900px) { [data-mood=leagues] .mast h1 { font-size:28px; } }
+
+/* Science and tech: graph paper at night. */
+[data-mood=science-tech] .mast { --tag:"Signal over noise · "; color:#eef0ff;
+  background:linear-gradient(#a5b4fc1f 1px, transparent 1px) 0 0/22px 22px, linear-gradient(90deg, #a5b4fc1f 1px, transparent 1px) 0 0/22px 22px, #0c1030; }
+[data-mood=science-tech] .mast .kicker { color:#a5b4fc; }
+[data-mood=science-tech] .mast h1 { font:700 32px/1.1 var(--sans); letter-spacing:-.02em; }
+[data-mood=science-tech] .mast .tag { color:#c7cdf5; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:12px; }
+
+/* Money and ideas: the salmon pages. */
+[data-mood=money-ideas] .mast { --tag:"Think it over · "; background:#fbe3d2; border-top:3px solid var(--text); border-radius:0 0 var(--r) var(--r); }
+@media (prefers-color-scheme: dark) { [data-mood=money-ideas] .mast { background:#2b1f18; } }
+
+/* Play: an arcade cabinet. */
+[data-mood=play] .mast { --tag:"Press start · "; color:#fff;
+  background:radial-gradient(80% 120% at 100% 0%, #be185d 0%, transparent 60%), linear-gradient(120deg, #4c1d95, #86198f); }
+[data-mood=play] .mast .kicker { color:#fbcfe8; }
+[data-mood=play] .mast h1 { font:900 34px/1.05 var(--sans); letter-spacing:-.02em; }
+[data-mood=play] .mast .tag { color:#f5d0fe; }
+
+/* Odd: slightly off. */
+[data-mood=odd] .mast { --tag:"Strange but true · "; background:var(--accent-soft); }
+[data-mood=odd] .mast h1 { transform:rotate(-1.2deg); transform-origin:left; display:inline-block; }
+[data-mood=odd] .mast .kicker { text-decoration:underline wavy; text-underline-offset:4px; }
+
+/* Private: after dark, always. Low light, a rose glow, candlelit serif. Colors only; nothing here names a source. */
+html[data-mood=private] { color-scheme:dark;
+  --bg:#0c070e; --panel:#160d19; --sunk:#211427; --line:#2f1d35; --text:#f5e9f0; --dim:#c9b1c0; --faint:#9a8392;
+  --accent:#f472b6; --accent-soft:#3a1530; --up:#f472b6; --down:#c4b5fd; --link:#f9a8d4; --shadow:none; }
+html[data-mood=private] body { background:transparent; }
+html[data-mood=private] body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(55% 40% at 85% -5%, #f472b62e, transparent 70%), radial-gradient(50% 45% at -5% 105%, #7e22ce2b, transparent 70%); }
+html[data-mood=private] .brand b { color:var(--accent); text-shadow:0 0 12px #f472b699; }
+html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif); font-style:italic; }

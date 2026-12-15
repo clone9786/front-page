@@ -102,6 +102,7 @@ Rules for color:
 **Components (reuse these):**
 
 - `.lead`, `.card`, `.mini` and `.row` (story types)
+- `.mast` (a board's masthead) and section moods in `moods.css`: a new section needs a mood there, light and dark
 - `.front` and `.front-h` (a board's block on Today), `.group-h` (section label)
 - `.kicker` (board label above a headline)
 - `.meta` (source · age · comments)
@@ -282,6 +283,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 42. **Writer's desk deadline calendar** (b, Dec 15, picked "deadline calendar"). `config.json` → `desk.items`: contests, labs and fellowships with dates copied from each official page (`url`, `checked`), or `est` text when the next dates aren't out (shown with an "Estimate" tag, never as a date). `build.desk_data()` drops passed dates and prints `DESK:` warnings in the build log when an entry has run out of dates or an estimate is over 120 days old: **update those by hand from the official page each year.** On the Screenwriting board, `desk.js` (lazy) shows a deadlines card: next deadline with a countdown, later ones, "I'm entering" picks (`localStorage.fpDesk`), related headlines, and an .ics calendar file with reminders a week and a day before. The briefing (`deskBrief`) adds a Writer's desk line for a picked deadline within 14 days (any deadline within 7 when none are picked). Tune (`deskPrefs`, `healHTML`, `subsHTML`) moved into `desk.js` too, to stay under the 150 KB budget.
 43. **Feeds fix themselves** (b, Dec 15, picked "self-healing"). In `frontpage._refresh`, an RSS feed that errors or comes back empty (unless it filters by keywords) `HEAL_AFTER` (3) updates in a row switches to a backup: a news search `site:<its domain>` (`backup_for`; set `"backup": "<query>"` or `false` per source). Backup items keep the source's name, so votes and mutes still apply. The feed is retried every `HEAL_RETRY` (4) updates and switches back by itself. State in `cache.json` `heal`; events in `heal_log` (30 days) → `stories.json` `heal` → Tune's "Feeds that fixed themselves". The build log prints `BACKUP` lines. `tests/test_heal.py`.
+
+45. **Section moods** (b, Dec 15: "I don't like calm", each section its own mood, Private "especially ya know"). `moods.css` (loaded after the inline styles, so its tokens win) gives every section in `GROUPS` an accent with light and dark values (`[data-mood=<slug>]`, slug = section name lowercased, non-letters to `-`), and a board's page opens with a `.mast` masthead in that section's style: Screen a cinema spotlight, Pittsburgh black and gold (teams in heavy caps with a gold bar), Leagues a field with yard lines, Science & tech graph paper, Money & ideas salmon pages, Play an arcade gradient, Odd slightly crooked, Home linen. On Today, section labels, kickers and the rule over each board take their section's color (`kick()`, `moodOf()`). Private is always after dark (deep plum, rose glow, italic serif), in either system theme. `<html data-mood>` is set in `renderList`. Moods only change looks, never ranking. `tests/test_moods.py`. The dead "Generate AI take" UI was removed to make room.
 
 ## Backlog (in rough order)
 
