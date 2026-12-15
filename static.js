@@ -47,6 +47,12 @@
     out.votes = Object.assign({}, older.votes, newer.votes);
     out.weights = Object.assign({}, older.weights, newer.weights);
     for (const sec of ["mutedWords", "mutedSources", "mutedAuthors"]) out[sec] = [...new Set([...(a[sec] || []), ...(b[sec] || [])])];
+    // Pokémon binder and wishlist: card by card, the latest change wins (a removal is kept as q:0 / on:0).
+    for (const sec of ["binder", "wish"]) {
+      const m = Object.assign({}, a[sec] || {});
+      for (const [k, v] of Object.entries(b[sec] || {})) if (!m[k] || (v.t || 0) > (m[k].t || 0)) m[k] = v;
+      if (Object.keys(m).length) out[sec] = m;
+    }
     out.updated = Date.now();
     return out;
   }
