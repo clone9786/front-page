@@ -1071,7 +1071,7 @@ function renderDetail() {
     ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
     ${lgG ? `<div class="lgcard"><span class="kicker">The matchup</span><div style="margin-top:8px">${gameHTML(lgG, false)}</div><div class="fine">A forecast from the Diamond Ledger model, not a person and not betting advice.</div></div>` : ""}
     ${whyHTML(s)}
-    ${coverageHTML(s)}
+    ${coverageHTML(s)}${ctxSlot(s)}
     <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
     ${inner}
     ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}</div>`;
@@ -1490,6 +1490,8 @@ function pvSet(on) {
 const JS = {};
 const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
 const loadPrivate = () => loadJS("private.js", "the Private section");
+// Background from Wikipedia for the names in a story's headline (context.js, loaded when a story opens).
+const ctxSlot = s => (window.CTXH || {})[s.key] ?? (setTimeout(() => loadJS("context.js", "").then(() => window.ctxRender(s)).catch(() => {})), `<div id="ctx"></div>`);
 // Pokémon Cards: newest sets and their top cards' prices, drawn by tcg.js (hosted copy, that board only).
 const tcgSlot = b => b !== "Pokémon Cards" || !window.FP_SHIM ? "" : (setTimeout(() => loadJS("tcg.js", "").then(() => window.tcgRender()).catch(() => {})), `<div id="tcg"></div>`);
 function renderPrivate(appended) {
