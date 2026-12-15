@@ -77,12 +77,12 @@ class AnimeTest(unittest.TestCase):
             if v.get("genre") == "Drama":
                 return {"data": {"Page": {"media": [m(10), sequel, m(12, adult=True)]}}}
             if v.get("genre") == "Mystery":
-                return {"data": {"Page": {"media": [m(10), m(13), after_film]}}}  # 10 is Drama's; the one after a film is a sequel
+                return {"data": {"Page": {"media": [m(10), m(13), after_film]}}}  # 10 is under both moods; the one after a film is a sequel
             if "genre" in v:
                 return {"data": {"Page": {"media": []}}}
             return {"data": {"Page": {"media": [dict(m(20), volumes=18, chapters=162)]}}}
         st = anime.fetch_starters("x", fake, pause=0)
-        self.assertEqual({g: [x["id"] for x in l] for g, l in st["anime"].items()}, {"Drama": [10], "Mystery": [13]})
+        self.assertEqual({g: [x["id"] for x in l] for g, l in st["anime"].items()}, {"Drama": [10], "Mystery": [10, 13]})
         x = st["anime"]["Drama"][0]
         self.assertEqual(x["credits"], [["Directed by", ["A Director"]], ["Written by", ["A Writer"]]])
         self.assertEqual((x["eps"], x["studio"], x["from"]), (12, ["Madhouse"], "manga"))

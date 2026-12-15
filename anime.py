@@ -16,7 +16,7 @@ import urllib.request
 API = "https://graphql.anilist.co"
 EVERY = 2 * 3600          # AniList asks apps not to hoard; a schedule doesn't change faster than this
 STARTER_EVERY = 24 * 3600  # the newcomer's guide barely changes
-STARTER_VERSION = 3        # bump to rebuild the guide at the next build after changing how it's picked
+STARTER_VERSION = 4        # bump to rebuild the guide at the next build after changing how it's picked
 BLOCK = {"Ecchi", "Hentai"}
 NO_ADULT = 'isAdult: false, genre_not_in: ["Ecchi", "Hentai"]'
 
@@ -167,22 +167,19 @@ def starter_item(m, kind):
 
 
 def fetch_starters(ua, post_fn, pause=1.0):
-    """{"anime": {genre: [items]}, "manga": [items]}. Each title appears under one genre only."""
-    out, used, log, cands = {"anime": {}, "manga": []}, set(), [], {}
+    """{"anime": {genre: [items]}, "manga": [items]}."""
+    out, log, cands = {"anime": {}, "manga": []}, [], {}
     for g in STARTER_GENRES:
         d = post_fn(STARTER, {"genre": g}, ua)
         got = ((d.get("data") or {}).get("Page") or {}).get("media") or []
         cands[g] = [m for m in got if safe(m) and standalone(m)]
         log.append(f"{g} {len(cands[g])}/{len(got)}")
         time.sleep(pause)  # gentle: about one request a second
-    # Fair shares: genres take turns picking their best title still free, so a show that's both
-    # Drama and Action doesn't leave Action (asked later) with nothing.
-    for _ in range(8):
-        for g in STARTER_GENRES:
-            m = next((m for m in cands.get(g, []) if m["id"] not in used), None)
-            if m:
-                used.add(m["id"])
-                out["anime"].setdefault(g, []).append(starter_item(m, "anime"))
+    # A title can sit under several moods (Steins;Gate is Sci-Fi and Psychological): each genre is its own
+    # short list, so none is left thin.
+    for g in STARTER_GENRES:
+        if cands.get(g):
+            out["anime"][g] = [starter_item(m, "anime") for m in cands[g][:8]]
     d = post_fn(STARTER_MANGA, {}, ua)
     out["manga"] = [starter_item(m, "manga") for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []
                     if safe(m) and standalone(m)][:12]
