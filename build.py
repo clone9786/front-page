@@ -19,6 +19,7 @@ Optional repository secrets:
 """
 import hashlib
 import json
+import urllib.parse
 import os
 import shutil
 import sys
@@ -179,19 +180,30 @@ def build():
     for it in fp.CACHE.get("rss_items", []):
         for l in it.get("links", []):
             by_link.setdefault(l, []).append(it)
-    def slim(d):
-        # Smaller stories.json for phones: no empty fields, whole-second times, thread_url only
-        # when it differs from url (the page fills it back in), short decimals.
+    def plain_host(u):
+        h = urllib.parse.urlsplit(u or "").netloc.lower()
+        return "" if not h.isascii() or "@" in h or ":" in h else (h[4:] if h.startswith("www.") else h)
+
+    def slim(d, top=True):
+        # Smaller stories.json for phones: no empty fields, whole-second times, short decimals, and nothing the
+        # page can work out for itself (it fills these back in on load, `fillS`): thread_url when it's the url,
+        # source_kind "rss", feed when it's the source, domain when it's the link's own host. Related reports
+        # without discussion keep only what the page shows. The raw score is never used by the page.
         out = {}
         for k, v in d.items():
             if v is None or v == "" or (k == "thread_url" and v == d.get("url")):
+                continue
+            if top and (k == "score" or (k == "source_kind" and v == "rss") or (k == "feed" and v == d.get("source"))
+                        or (k == "domain" and v == plain_host(d.get("url")))):
+                continue
+            if not top and (k == "score" or (k in ("id", "comments") and not d.get("comments") and "title" in d)):
                 continue
             if k == "ts" and isinstance(v, float):
                 v = int(v)
             elif isinstance(v, float):
                 v = round(v, 3)
             elif k in ("related", "also", "takes") and isinstance(v, list):
-                v = [slim(x) if isinstance(x, dict) else x for x in v]
+                v = [slim(x, False) if isinstance(x, dict) else x for x in v]
             out[k] = v
         return out
 
