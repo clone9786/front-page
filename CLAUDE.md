@@ -294,6 +294,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 49. **Lighter edition** (Dec 15; stories.json was 2.99 MB live, over budget). `build.slim` leaves out what the page can work out again and `fillS` (frontpage.html) puts it back on load: `source_kind` "rss", `feed` equal to `source`, `domain` equal to the link's own host (`plain_host`; ASCII hosts without a port only), `thread_url` equal to `url` (as before), the unused raw `score`, and `id`/`comments` on related reports with no discussion. The PC server still sends everything. Also: at laptop widths (≤1380 px) the search box and sort menu are narrower, so Latest's header no longer pushes Refresh off screen.
 
+50. **Anime: "If you like this, try"** (Dec 15). Every title in the Start here guide carries `like`: up to 3 of AniList members' top recommendations of the same kind (`anime.fetch_likes`: one `id_in` query per 50 titles, once a day with the guide; adult titles and blocked genres dropped by `safe()`; a failure leaves the guide without them). The explainer shows them as covers: ones in the guide open their own explainer, others link to AniList. `STARTER_VERSION` 5.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.

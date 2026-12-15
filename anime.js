@@ -59,6 +59,13 @@
   .ani-dlg .cr span { color:var(--dim); }
   .ani-dlg .about { grid-column:1 / -1; font-size:16px; line-height:1.5; margin:0; }
   .ani-dlg .src { grid-column:1 / -1; font-size:13px; color:var(--faint); margin:-8px 0 0; }
+  .ani-like { grid-column:1 / -1; }
+  .ani-like h3 { font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:4px 0 10px; }
+  .ani-like .row { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .ani-like .lk { display:block; align-self:start; text-align:left; background:none; border:none; padding:0; color:var(--text); font:600 13px/1.3 var(--sans); cursor:pointer; }
+  .ani-like .lk .pic { aspect-ratio:2 / 3; border-radius:8px; overflow:hidden; background:var(--sunk); margin-bottom:6px; }
+  .ani-like .lk img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ani-like .lk:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   .ani-dlg .ani-acts { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; }
   .ani-dlg .ani-acts a.btn { text-decoration:none; }
   .ani-dlg .x { position:absolute; top:12px; right:12px; width:40px; height:40px; border-radius:999px; border:none; background:var(--sunk); color:var(--text); font-size:20px; cursor:pointer; }
@@ -196,11 +203,22 @@
       ${(x.credits || []).map(([k, v]) => `<p class="cr"><span>${esc(k)}</span> ${v.map(esc).join(", ")}</p>`).join("")}
       ${next ? `<p class="cr"><span>${next.t <= now() ? "New:" : "Next:"}</span> episode ${next.ep}${next.t <= now() ? " is out" : `, ${dayName(next.t).toLowerCase()} at ${clock(next.t)}`}</p>` : ""}</div>
       ${x.about ? `<p class="about">${esc(x.about)}</p><p class="src">Synopsis from AniList.</p>` : ""}
+      ${likeHTML(x)}
       <div class="ani-acts">${(x.watch || []).map(w => `<a class="btn" href="${esc(w.url)}" target="_blank" rel="noopener noreferrer">${verb(x)} on ${esc(w.site)} &#8599;</a>`).join("")}
         ${next ? `<button class="btn" data-ani="${x.id}" aria-pressed="${on}">${on ? "&#9733; Following" : "&#9734; Follow"}</button>` : ""}
         <button class="btn" data-anis="${esc(x.title)}">Stories on Front Page</button>
         <a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">AniList page &#8599;</a></div></div>`;
     if (!d.open) d.showModal();
+  }
+  // If you like this, try: AniList members' top recommendations. Ones in the guide open here; others on AniList.
+  function likeHTML(x) {
+    const l = x.like || []; if (!l.length) return "";
+    const known = index();
+    return `<div class="ani-like"><h3>If you like this, try</h3><div class="row">${l.map(y => {
+      const inner = `<div class="pic"${tint(y.color)}>${cover(y.img)}</div>${esc(y.title)}`;
+      return known[y.id] && known[y.id].about ? `<button class="lk" data-anix="${y.id}">${inner}</button>`
+        : `<a class="lk" href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${inner} &#8599;</a>`; }).join("")}</div>
+      <p class="src" style="margin-top:8px">Recommended by AniList members.</p></div>`;
   }
   function paint(el, keep) {
     const h = el.dataset.today ? todayHTML() : boardHTML(keep);

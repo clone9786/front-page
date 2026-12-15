@@ -96,6 +96,26 @@ class AnimeTest(unittest.TestCase):
         self.assertIn("isAdult: false", anime.STARTER)
         self.assertIn("isAdult: false", anime.STARTER_MANGA)
 
+    def test_likes_are_safe_same_kind_and_three_at_most(self):
+        def rec(i, **kw):
+            r = {"id": i, "type": kw.get("type", "ANIME"), "isAdult": kw.get("adult", False), "genres": kw.get("genres", ["Drama"]),
+                 "title": {"english": f"Show {i}", "romaji": f"Shou {i}"}, "coverImage": {"large": f"https://img/{i}.jpg", "color": "#123456"},
+                 "siteUrl": f"https://anilist.co/anime/{i}"}
+            return {"mediaRecommendation": r}
+        seen = []
+        def fake(q, v, ua):
+            seen.append(v["ids"])
+            return {"data": {"Page": {"media": [
+                {"id": 1, "type": "ANIME", "recommendations": {"nodes": [rec(2), rec(3, adult=True), rec(4, genres=["Hentai"]), rec(5, type="MANGA"),
+                                                                       rec(1), rec(6), rec(6), rec(7), rec(8)]}},
+                {"id": 9, "type": "MANGA", "recommendations": {"nodes": [None, {"mediaRecommendation": None}]}}]}}}
+        likes = anime.fetch_likes(list(range(1, 61)), "x", fake, pause=0)
+        self.assertEqual([x["id"] for x in likes[1]], [2, 6, 7])
+        self.assertEqual(likes[1][0], {"id": 2, "title": "Show 2", "img": "https://img/2.jpg", "color": "#123456", "url": "https://anilist.co/anime/2"})
+        self.assertNotIn(9, likes)
+        self.assertEqual([len(x) for x in seen], [50, 10])
+        self.assertIn("recommendations(", anime.RECS)
+
     def test_current_window(self):
         d = {"shows": [{"t": NOW - 2 * 86400}, {"t": NOW - 60}, {"t": NOW + 6 * 86400}, {"t": NOW + 9 * 86400}], "manga": [], "at": NOW}
         self.assertEqual(len(anime.current(d, NOW)["shows"]), 2)
