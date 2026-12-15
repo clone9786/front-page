@@ -1457,6 +1457,9 @@ class Handler(BaseHTTPRequestHandler):
                                         "theme_color": "#111317",
                                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]},
                                   "application/manifest+json")
+            if u.path == "/moods.css":
+                with open(os.path.join(HERE, "moods.css"), "rb") as f:
+                    return self._send(200, f.read(), "text/css")
             if u.path in ("/private.js", "/anime.js", "/desk.js"):
                 with open(os.path.join(HERE, u.path[1:]), "rb") as f:
                     return self._send(200, f.read(), "text/javascript")
