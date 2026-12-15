@@ -16,7 +16,7 @@ import urllib.request
 API = "https://graphql.anilist.co"
 EVERY = 2 * 3600          # AniList asks apps not to hoard; a schedule doesn't change faster than this
 STARTER_EVERY = 24 * 3600  # the newcomer's guide barely changes
-STARTER_VERSION = 4        # bump to rebuild the guide at the next build after changing how it's picked
+STARTER_VERSION = 5        # bump to rebuild the guide at the next build after changing how it's picked
 BLOCK = {"Ecchi", "Hentai"}
 NO_ADULT = 'isAdult: false, genre_not_in: ["Ecchi", "Hentai"]'
 
@@ -58,6 +58,17 @@ query {
   }
 }
 """ % {"na": NO_ADULT, "base": BASE, "staff": STAFF}
+
+# "If you like this, try": what AniList members recommend most for each title in the guide, read for all of
+# them at once (id_in, 50 a page) once a day. Adult titles are filtered out with safe(), like everywhere else.
+RECS = """
+query ($ids: [Int]) {
+  Page(perPage: 50) {
+    media(id_in: $ids) { id type recommendations(perPage: 6, sort: RATING_DESC) { nodes { mediaRecommendation {
+      id type isAdult genres title { english romaji } coverImage { large color } siteUrl } } } }
+  }
+}
+"""
 
 # The roles a newcomer (and a screenwriter) cares about. "Series Composition" is the anime head writer.
 ROLES = {"Director": "Directed by", "Series Composition": "Written by", "Original Creator": "Created by",
@@ -183,7 +194,39 @@ def fetch_starters(ua, post_fn, pause=1.0):
     d = post_fn(STARTER_MANGA, {}, ua)
     out["manga"] = [starter_item(m, "manga") for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []
                     if safe(m) and standalone(m)][:12]
+    items = [x for l in out["anime"].values() for x in l] + out["manga"]
+    try:
+        likes = fetch_likes(sorted({x["id"] for x in items}), ua, post_fn, pause)
+        for x in items:
+            if likes.get(x["id"]):
+                x["like"] = likes[x["id"]]
+        log.append(f"recommendations for {len(likes)}")
+    except Exception as e:  # recommendations are a nice-to-have; the guide stands without them
+        log.append(f"recommendations failed: {type(e).__name__}")
     print("  AniList Start here:", ", ".join(log))
+    return out
+
+
+def fetch_likes(ids, ua, post_fn, pause=1.0):
+    """{id: [up to 3 {id, title, img, color, url}]}: the top member recommendations of the same kind."""
+    out = {}
+    for i in range(0, len(ids), 50):
+        if i:
+            time.sleep(pause)
+        d = post_fn(RECS, {"ids": ids[i:i + 50]}, ua)
+        for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []:
+            got = []
+            for n in ((m.get("recommendations") or {}).get("nodes") or []):
+                r = (n or {}).get("mediaRecommendation")
+                if not safe(r) or r.get("type") != m.get("type") or r.get("id") == m.get("id") or any(g["id"] == r["id"] for g in got):
+                    continue
+                t, c = r.get("title") or {}, r.get("coverImage") or {}
+                got.append({"id": r["id"], "title": t.get("english") or t.get("romaji") or "", "img": c.get("large"),
+                            "color": c.get("color"), "url": r.get("siteUrl")})
+                if len(got) == 3:
+                    break
+            if got and m.get("id"):
+                out[m["id"]] = got
     return out
 
 
