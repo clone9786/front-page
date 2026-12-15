@@ -28,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 import frontpage as fp
 import ledger
 import weather
+import tcg
 
 OUT = os.environ.get("FP_OUT") or os.path.join(fp.HERE, "site")
 
@@ -75,12 +76,17 @@ def build():
         except Exception as e:  # weather is a nicety; never sink a build
             print("  weather:", type(e).__name__, e)
             return None
-    with ThreadPoolExecutor(max_workers=2) as lx:
+    tcg_old = fp.CACHE.get("tcg")
+    with ThreadPoolExecutor(max_workers=3) as lx:
         lfut = lx.submit(ledger.fetch, cfg, lambda u: fp.get_json(u, timeout=30, tries=2))
         wfut = lx.submit(wx)
+        tfut = lx.submit(tcg.fetch, lambda u: fp.get_json(u, timeout=20, tries=2), tcg_old)
         fp.refresh()
         games, ledger_errors = lfut.result()
         wx_now = wfut.result()
+        tcg_now = tfut.result()
+    if tcg_now:
+        fp.CACHE["tcg"] = tcg_now
     if games:
         fp.CACHE["ledger"] = {"games": games, "at": time.time()}
     elif ledger_errors and fp.CACHE.get("ledger"):  # keep the last good copy, minus games already played
@@ -252,6 +258,12 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "icon.png"), OUT)
     shutil.copy(os.path.join(fp.HERE, "sw.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "private.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
+    if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
+        with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:
+            json.dump(tcg_now, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"Pokémon cards: {len(tcg_now['sets'])} sets, {sum(len(s['chase']) for s in tcg_now['sets'])} priced chase cards, "
+              f"as of {time.strftime('%Y-%m-%d %H:%M', time.gmtime(tcg_now['at']))} UTC")
     fp.save_json(os.path.join(OUT, "manifest.webmanifest"),
                  {"name": "Front Page", "short_name": "Front Page", "start_url": "./", "scope": "./",
                   "display": "standalone", "background_color": "#111317", "theme_color": "#111317",

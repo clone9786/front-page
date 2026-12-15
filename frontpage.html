@@ -788,8 +788,8 @@ function todayHTML() {
     lead.forEach(s => used.add(s.key));
     const top = take(best, 4, 2), rest = take(fresh(rank(all, "hot", false)), 40, 99);
     CURRENT.push(...lead, ...top, ...rest);
-    if (!CURRENT.length) return gamesHTML(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
-    return gamesHTML(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
+    if (!CURRENT.length) return gamesHTML(board) + tcgSlot(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
+    return gamesHTML(board) + tcgSlot(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
   const pool = order(DATA.stories.filter(s => ok(s) && !galStory(s)));
@@ -1493,8 +1493,11 @@ function pvSet(on) {
   renderList(); toast(on ? "Private section on, in this browser only" : "Private section off and its sources forgotten here");
 }
 // The rest of the Private section (sources, fetchers, the stream) is in private.js, loaded only when opened.
-let PV_JS = null;
-const loadPrivate = () => PV_JS || (PV_JS = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "private.js?v=" + VERSION; sc.onload = ok; sc.onerror = () => { PV_JS = null; no(new Error("Couldn't load the Private section")); }; document.head.appendChild(sc); }));
+const JS = {};
+const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
+const loadPrivate = () => loadJS("private.js", "the Private section");
+// Pokémon Cards: newest sets and their top cards' prices, drawn by tcg.js (hosted copy, that board only).
+const tcgSlot = b => b !== "Pokémon Cards" || !window.FP_SHIM ? "" : (setTimeout(() => loadJS("tcg.js", "").then(() => window.tcgRender()).catch(() => {})), `<div id="tcg"></div>`);
 function renderPrivate(appended) {
   if (window.pvRender) return window.pvRender(appended);
   $("#list").innerHTML = `<p class="intro">Loading your sources…</p>`;

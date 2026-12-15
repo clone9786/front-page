@@ -54,6 +54,9 @@ class BuildTest(unittest.TestCase):
         orig_fetch = build.ledger.fetch
         build.weather.fetch = lambda cfg, get: {"place": "Pittsburgh", "now": 34, "sky": "cloudy", "hi": 41, "lo": 30, "day_sky": "rain", "rain": 60, "at": time.time()}
         build.ledger.fetch = lambda cfg, get: ([game], [])
+        orig_tcg = build.tcg.fetch
+        build.tcg.fetch = lambda get, old=None: {"at": int(time.time()), "sets": [{"id": "me06", "name": "Delta Reign", "date": "2026-11-06", "chase": [{"id": "me06-141", "n": "Mega Rayquaza ex", "usd": 28.46}]}]}
+        self.addCleanup(setattr, build.tcg, "fetch", orig_tcg)
         self.addCleanup(setattr, build.ledger, "fetch", orig_fetch)
         fake = fp.FETCHERS[steel["type"]]
         fp.FETCHERS[steel["type"]] = lambda src, cfg, f=fake: (
@@ -93,6 +96,9 @@ class BuildTest(unittest.TestCase):
         extra = json.load(open(os.path.join(site, "data", "x", data["slugs"][x["boards"][0]] + ".json")))
         self.assertGreater(len(extra[x["key"]]["body"]), 200)
         self.assertEqual(len({*data["slugs"].values()}), len(data["slugs"]))
+        tj = json.load(open(os.path.join(site, "data", "tcg.json")))
+        self.assertEqual(tj["sets"][0]["chase"][0]["n"], "Mega Rayquaza ex")
+        self.assertTrue(os.path.exists(os.path.join(site, "tcg.js")))
         page = open(os.path.join(site, "index.html")).read()
         self.assertIn('<script src="static.js"></script>', page)
         self.assertNotIn('href="/icon.png"', page)
