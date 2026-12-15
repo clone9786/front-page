@@ -528,7 +528,7 @@ function visible() {
 
 /* ---------------- rendering ---------------- */
 // Boards grouped like a newspaper's sections, for the Sections sheet. Unknown boards land in "More".
-const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]], ["Pictures", ["Wallpapers"]],
+const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Anime & Manga", "Screenwriting"]], ["Home", ["Homes & Architecture", "DIY, Home & Garden", "Design"]], ["Pictures", ["Wallpapers"]],
   ["Pittsburgh", ["Pittsburgh", "Outdoors & Fishing"]],
   ["Pittsburgh teams", ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"]],
   ["Leagues", ["NFL", "Fantasy Football", "Betting & Odds", "College Football", "College Basketball", "NBA", "NHL", "MLB", "Soccer", "Golf & More"]],
@@ -788,8 +788,8 @@ function todayHTML() {
     lead.forEach(s => used.add(s.key));
     const top = take(best, 4, 2), rest = take(fresh(rank(all, "hot", false)), 40, 99);
     CURRENT.push(...lead, ...top, ...rest);
-    if (!CURRENT.length) return gamesHTML(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
-    return gamesHTML(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
+    if (!CURRENT.length) return aniSlot() + gamesHTML(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
+    return aniSlot() + gamesHTML(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
   const pool = order(DATA.stories.filter(s => ok(s) && !galStory(s)));
@@ -829,7 +829,7 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const brief = briefingHTML(used, ok, score), newN = !brief && LAST_LOOK ? CURRENT.filter(isNew0).length : 0, wx = brief ? "" : wxText();
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}<div class="fronts">${frontsHTML}</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
@@ -937,6 +937,8 @@ function renderList() {
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
+  if ($("#ani")) (ANI_JS || (ANI_JS = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "anime.js?v=" + VERSION; sc.onload = ok; sc.onerror = () => { ANI_JS = null; no(); }; document.head.appendChild(sc); })))
+    .then(() => $("#ani") && aniRender($("#ani"))).catch(() => $("#ani") && $("#ani").remove());
   const unreadAll = DATA.stories.filter(s => !s.kept && !STATE.seen[s.key] && !galStory(s)).length;
   const day = new Date().toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"});
   $("#status").title = $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
@@ -948,6 +950,14 @@ function renderList() {
   renderBoards();
 }
 function renderAll() { renderList(); }
+// Anime & Manga: this week's episodes and trending manga (anime.js, loaded only when needed). On Today it
+// shows only when you follow a show.
+let ANI_JS = null;
+function aniSlot() {
+  const A = DATA.anime; if (!A) return "";
+  if (board === A.board) return `<div id="ani" style="min-height:290px"></div>`;
+  return board === "Front page" && (localStorage.fpShows || "{}").length > 2 ? `<div id="ani" data-today="1"></div>` : "";
+}
 
 /* ---------------- discussion ---------------- */
 let DTAB = "source", DISC = null, CSORT = localStorage.fpCsort || "best";

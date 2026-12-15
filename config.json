@@ -682,6 +682,87 @@
       ]
     },
     {
+      "name": "Anime & Manga",
+      "_help": "News from anime and manga outlets plus real discussion from ani.social (Lemmy). The board view also shows this week's episodes and trending manga from AniList (anime.py, credited on the page).",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "rss",
+          "name": "Anime News Network",
+          "url": "https://www.animenewsnetwork.com/all/rss.xml?ann-edition=us"
+        },
+        {
+          "type": "rss",
+          "name": "MyAnimeList News",
+          "url": "https://myanimelist.net/rss/news.xml"
+        },
+        {
+          "type": "rss",
+          "name": "Anime Corner",
+          "url": "https://animecorner.me/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Anime Herald",
+          "url": "https://www.animeherald.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Otaku USA",
+          "url": "https://otakuusamagazine.com/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Anime UK News",
+          "url": "https://animeuknews.net/feed/"
+        },
+        {
+          "type": "rss",
+          "name": "Comics Beat: Manga",
+          "url": "https://www.comicsbeat.com/category/manga/feed/"
+        },
+        {
+          "type": "news",
+          "name": "Crunchyroll News",
+          "query": "site:crunchyroll.com/news"
+        },
+        {
+          "type": "news",
+          "name": "Anime news",
+          "query": "anime season OR trailer OR premiere"
+        },
+        {
+          "type": "news",
+          "name": "Manga news",
+          "query": "manga chapter OR volume OR serialization"
+        },
+        {
+          "type": "lemmy",
+          "instance": "lemmy.world",
+          "community": "anime@ani.social",
+          "limit": 30
+        },
+        {
+          "type": "lemmy",
+          "instance": "lemmy.world",
+          "community": "manga@ani.social",
+          "limit": 20
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "anime",
+          "communities": 1,
+          "optional": true
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "manga",
+          "communities": 1,
+          "optional": true
+        }
+      ]
+    },
+    {
       "name": "Screenwriting",
       "reddit": [
         "Screenwriting"
@@ -3365,5 +3446,9 @@
         }
       ]
     }
-  ]
+  ],
+  "anime": {
+    "_help": "anime.py: this week's episodes and trending manga from AniList, shown on this board.",
+    "board": "Anime & Manga"
+  }
 }
