@@ -2926,19 +2926,9 @@
       "reddit": [],
       "sources": [
         {
-          "type": "rss",
+          "type": "news",
           "name": "PokeBeach",
-          "url": "https://www.pokebeach.com/feed"
-        },
-        {
-          "type": "news",
-          "name": "PokeBeach (search)",
           "query": "site:pokebeach.com"
-        },
-        {
-          "type": "news",
-          "name": "PokeGuardian",
-          "query": "site:pokeguardian.com"
         },
         {
           "type": "news",
