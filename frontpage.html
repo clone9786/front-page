@@ -121,7 +121,7 @@
   .art p { margin:0 0 14px; }
   .art h3 { font:700 19px/1.3 var(--serif); margin:22px 0 8px; }
   .art blockquote { margin:0 0 14px; padding-left:14px; border-left:3px solid var(--line); color:var(--dim); }
-  .art-h { font:13px var(--sans); color:var(--dim); margin:0 0 14px; }
+  .art-h { font:13px var(--sans); color:var(--dim); margin:0 0 14px; } .art-h .btn { padding:5px 12px; font-size:13px; }
   .rlb { margin:2px 0 4px; font-size:13px; color:var(--dim); }
   .rlb.ok { color:var(--accent); }
   .reader { max-width:700px; }
@@ -1016,6 +1016,7 @@ async function openStory(key) {
       if (c.art && selected === key) DTAB = "article";
     }
   }
+  if (DISC && !DISC.error && DISC.art == null && READ[key] != null && READ[key] !== "busy") DISC.art = READ[key];
   if (selected === key) renderDetail();
 }
 function closeStory(fromPop) {
@@ -1029,12 +1030,14 @@ function renderDetail() {
   const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
   const tabs = [["source", `Discussion ${nThreads || ""}`], ["elsewhere", `Elsewhere ${d.elsewhere.length || ""}`],
                 ["takes", `Takes ${d.takes.length || ""}`]];
-  if (d.art) tabs.unshift(["article", "Article"]); else if (DTAB === "article") DTAB = "source";
+  // Read here: the article's own words, without the site's ads, pop-ups, autoplay or "you might also like".
+  const canRead = s.url && !(s.url === s.thread_url && /hn|lemmy|bsky|chan/.test(s.source_kind || "")) && !/\.(pdf|jpe?g|png|gif|mp4|webm)(\?|$)/i.test(s.url);
+  if (d.art || canRead) tabs.unshift(["article", d.art ? "Article" : "Read here"]); else if (DTAB === "article") DTAB = "source";
   // Only show the AI tab when there is a take to read or one can be made; no dead "set it up" tab.
   if (d.ai && d.ai.status === "ok") tabs.push(["ai", "AI take"]);
   else if (DTAB === "ai") DTAB = "source";
   let inner = "";
-  if (DTAB === "article") inner = articleHTML(d.art, s);
+  if (DTAB === "article") inner = d.art ? articleHTML(d.art, s) : d.art === 0 ? `<div class="empty">${esc(s.source)} doesn't let other apps read its pages${rlRelay() ? "" : " (your relay in Private can help with some sites)"}. <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open it &#8599;</a></div>` : (readHere(s), `<div class="empty" role="status">Getting the article…</div>`);
   else if (DTAB === "source") {
     inner = nThreads ? `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
       d.threads.filter(t => t.comments.length).map(t =>
@@ -1062,7 +1065,7 @@ function renderDetail() {
       ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>` : ""}</div>
     <div class="reader">
     ${s.image ? `<div class="ph hero"><img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}
-    <span class="kicker">${esc(s.boards.join(" · "))}</span>
+    <span class="kicker" data-mood="${moodOf(s.boards[0])}">${esc(s.boards.join(" · "))}</span>
     <h2>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title)}</h2>
     <div class="meta"><span class="src">${esc(s.source)}</span><span class="dot">${ago(s.ts)} ago</span>${s.author ? `<span class="dot">${esc(s.author)}</span>` : ""}</div>
     ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
@@ -1131,11 +1134,16 @@ async function rlInit() {
   const todo = Object.keys(STATE.saved).filter(k => !RL_STATE[k]).map(k => DATA.stories.find(x => x.key === k)).filter(Boolean).slice(0, 20);
   for (const s of todo) await rlSave(s);
 }
-const RL_MIN = {};
+const RL_MIN = {}, READ = {};
+function readHere(s) {
+  const k = s.key; if (k in READ) return;
+  READ[k] = "busy";
+  rlFetchPage(s.url).then(rlExtract).catch(() => null).then(a => { READ[k] = a || 0; if (selected === k && DISC && !DISC.error) { DISC.art = READ[k]; if (DTAB === "article") renderDetail(); } });
+}
 const rlBadge = s => { const st = RL_STATE[s.key]; return !STATE.saved[s.key] || !st || st === "fail" ? "" : `<p class="rlb ${st === "full" ? "ok" : ""}">${st === "busy" ? "Saving for offline…" : st === "full" ? `&#10003; Ready offline${RL_MIN[s.key] ? ` · ${RL_MIN[s.key]} min read` : ""}` : "&#10003; Discussion ready offline (the site doesn't share its text)"}</p>`; };
 function articleHTML(a, s) {
   const min = Math.max(1, Math.round(a.words / 230));
-  return `<div class="art"><div class="art-h">${min} min read · saved in this browser · <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">original &#8599;</a></div>` +
+  return `<div class="art" style="font-size:${+localStorage.fpArt || 19}px"><div class="art-h">${min} min read · ${STATE.saved[s.key] ? "saved in this browser" : "no ads, no pop-ups"} · <button class="btn" data-asz="-1" aria-label="Smaller text">A&#8722;</button> <button class="btn" data-asz="1" aria-label="Larger text">A+</button> · <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap">original &#8599;</a></div>` +
     a.paras.map(p => p.t === "h" ? `<h3>${esc(p.x)}</h3>` : p.t === "q" ? `<blockquote>${esc(p.x)}</blockquote>` : `<p>${esc(p.x)}</p>`).join("") + `</div>`;
 }
 // Every outlet's own headline for this story, oldest first, so you can see how it developed.
@@ -1289,6 +1297,7 @@ document.addEventListener("click", async e => {
     if (["saved", "hidden", "private", "news"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
   }
+  const az = t.closest("[data-asz]"); if (az) { localStorage.fpArt = Math.max(15, Math.min(25, (+localStorage.fpArt || 19) + 2 * az.dataset.asz)); return renderDetail(); }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
   const cs = t.closest("[data-cs]"); if (cs) { CSORT = cs.dataset.cs; localStorage.fpCsort = CSORT; renderDetail(); return; }
   const wq = t.closest("[data-watch]"); if (wq) return toggleWatch(wq.dataset.watch);
