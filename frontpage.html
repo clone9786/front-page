@@ -44,6 +44,7 @@
   .tools { margin-left:auto; flex:none; min-width:0; justify-content:flex-end; display:flex; gap:8px; align-items:center; }
   .tools .btn { flex:none; }
   #q { width:170px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
+  @media (max-width:1380px) { #q { width:118px; } #sort { max-width:116px; } }
   .sections { display:flex; align-items:center; gap:10px; max-width:1240px; margin:0 auto; padding:0 20px; }
   #allSections { flex:none; border:none; background:none; font-weight:600; font-size:14px; cursor:pointer; padding:8px 0; color:var(--text); }
   .tabs { display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(90deg,#000 92%,transparent); }
@@ -1410,7 +1411,7 @@ async function load() {
   api("/api/info").then(i => INFO = i);
   DATA = await api("/api/stories");
   // The hosted build leaves out thread_url when it's the same as url; put it back.
-  (DATA.stories || []).forEach(s => { fillUrl(s); (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl); (s.takes || []).forEach(fillUrl); });
+  (DATA.stories || []).forEach(fillS);
   if (DATA.version !== VERSION && !document.querySelector(".banner")) {
     document.body.insertAdjacentHTML("afterbegin", `<div class="banner" style="background:#5a1d1d">An older copy of Front Page is still running. Close every Front Page window, then double-click Open Front Page.cmd again.</div>`);
   }
@@ -1427,6 +1428,8 @@ async function load() {
 // sends everything at once, so none of this runs there. A file that fails (offline) isn't retried until
 // the next edition loads, so the list doesn't keep redrawing.
 const fillUrl = x => { if (x && !x.thread_url) x.thread_url = x.url; };
+// The hosted build leaves out what can be worked out again (see build.py slim); put it back.
+const fillS = s => { fillUrl(s); s.source_kind ||= "rss"; s.feed ||= s.source; if (!s.domain && s.url) try { s.domain = new URL(s.url).hostname.replace(/^www\./, ""); } catch (e) {} (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl); (s.takes || []).forEach(fillUrl); };
 function partsFor(view, q) {
   const P = DATA.parts; if (!P) return [];
   const all = () => [...new Set(Object.entries(P).filter(([b]) => !isSep(b)).flatMap(([, f]) => f))];
@@ -1444,7 +1447,7 @@ function needMore(files) {
     .then(rows => {
       if (DATA !== D || !Array.isArray(rows)) return;
       const at = new Map(D.stories.map((s, i) => [s.key, i]));
-      for (const s of rows) { fillUrl(s); (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl);
+      for (const s of rows) { fillS(s);
         if (at.has(s.key)) { const i = at.get(s.key); if (D.stories[i].kept) D.stories[i] = s; } else { at.set(s.key, D.stories.length); D.stories.push(s); } }
       NEW_FOR = null;
     })));
