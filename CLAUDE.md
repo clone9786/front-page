@@ -272,6 +272,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 41. **Read later, offline** (b, Dec 14, PR 48). Saving a story (☆) also stores an offline copy in Cache Storage `fp-read-v1` (`rlSave`): the discussion and, when the site allows reading it (directly, or through b's relay from `fpPrivate.relay`), the article's text as plain paragraphs (`rlExtract`: the block with the most paragraph text; needs 150+ words, so paywalls fall back to discussion only). Saved shows "Ready offline · N min read"; a saved story opens on an **Article** tab from the copy, and uses the stored discussion when the network fails. Unsaving deletes the copy; on start, copies of unsaved stories are dropped and up to 20 saved stories without one are fetched. `sw.js` never clears `fp-read-*`. Note: Safari Private Browsing forgets all of this when the tab closes.
 
+42. **Pokémon Cards board** (b, Dec 15: "a Pokemon card section could be good"), in Play: PokeBeach (feed plus a `site:` search), PokeGuardian, Pokémon TCG news, new sets, card values and TCG Pocket news searches, and optional Lemmy topics. `reddit` is empty because b didn't name old subs for it. Next steps pitched to b: a set tracker (release calendar) and chase-card prices from TCGdex (free, no key, TCGplayer and Cardmarket prices on each card), then a browser-only collection binder.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.

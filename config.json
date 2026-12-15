@@ -2841,6 +2841,65 @@
       ]
     },
     {
+      "name": "Pokémon Cards",
+      "reddit": [],
+      "sources": [
+        {
+          "type": "rss",
+          "name": "PokeBeach",
+          "url": "https://www.pokebeach.com/feed"
+        },
+        {
+          "type": "news",
+          "name": "PokeBeach (search)",
+          "query": "site:pokebeach.com"
+        },
+        {
+          "type": "news",
+          "name": "PokeGuardian",
+          "query": "site:pokeguardian.com"
+        },
+        {
+          "type": "news",
+          "name": "Pokémon TCG news",
+          "query": "\"Pokémon TCG\" OR \"Pokemon TCG\" OR \"Pokémon Trading Card Game\""
+        },
+        {
+          "type": "news",
+          "name": "New sets",
+          "query": "\"Pokémon TCG\" (\"new set\" OR expansion OR \"booster box\" OR \"elite trainer box\" OR release date)"
+        },
+        {
+          "type": "news",
+          "name": "Card values",
+          "query": "\"Pokémon card\" OR \"Pokemon card\" (sold OR auction OR value OR price OR PSA)"
+        },
+        {
+          "type": "news",
+          "name": "TCG Pocket",
+          "query": "\"Pokémon TCG Pocket\" OR \"Pokemon TCG Pocket\""
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "pokemon tcg",
+          "communities": 1,
+          "optional": true
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "pokemoncards",
+          "communities": 1,
+          "optional": true
+        },
+        {
+          "type": "lemmy_topic",
+          "query": "pokemon",
+          "communities": 1,
+          "optional": true
+        }
+      ]
+    },
+    {
       "name": "Fitness & Food",
       "reddit": [
         "Fitness",

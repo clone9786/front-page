@@ -533,7 +533,7 @@ const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Screenwriting"]], ["Home", 
   ["Pittsburgh teams", ["Steelers", "Penguins", "Pirates", "Riverhounds", "Pitt", "Penn State"]],
   ["Leagues", ["NFL", "Fantasy Football", "Betting & Odds", "College Football", "College Basketball", "NBA", "NHL", "MLB", "Soccer", "Golf & More"]],
   ["Science & tech", ["Space & Nuclear", "AI & LLMs", "Tech & Hacking"]], ["Money & ideas", ["Markets & Money", "Books & History", "Philosophy", "Curious & World"]],
-  ["Play", ["Gaming", "Game Franchises", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
+  ["Play", ["Gaming", "Game Franchises", "Pokémon Cards", "Music", "Fitness & Food", "Cars", "Firearms"]], ["Odd", ["Laughs", "Weird Internet"]]];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, bs]) => bs.map(b => [b, g])));
 const groupOf = b => GROUP_OF[b] || "More";
 // Picture boards (config "gallery": true, e.g. Wallpapers) live only in their own tab: never on Today,
