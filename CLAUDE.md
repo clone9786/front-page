@@ -288,6 +288,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 46. **Read here** (Dec 15): every story with an article link gets a "Read here" tab on its page: the article's own words as plain paragraphs (`rlExtract`), without the site's ads, pop-ups, autoplay or "you might also like". Fetched only when the tab is tapped (`readHere`, remembered per visit in `READ`), straight from the site or through b's relay. Sites that block it show a plain "Open it" link. A−/A+ sets the reading size (`localStorage.fpArt`, 15–25 px).
 
+47. **Background from Wikipedia** (Dec 15): a story page lists up to 3 folded "Background" cards for the people, places and things its headline names (what it is, two sentences, a picture, a link). `context.js` (lazy, loaded when a story opens) finds names in the headline (`ctxNames`: runs of capitalized words, quoted titles; in Title Case headlines only parts of multi-word runs; first words, months and shouty words like WATCH skipped), looks them all up in **one** request to Wikipedia's API from the browser (`origin=*`, `Api-User-Agent: FrontPage/x`), and drops missing pages, disambiguation pages, name/year pages and the board's own subject. Cached per story per visit (`window.CTXH`). Labeled "from Wikipedia · check it's the same one". The cloud can't reach Wikipedia, so screenshots mock it. `tests/test_context.py`.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
