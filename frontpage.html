@@ -1429,7 +1429,7 @@ async function load() {
 // the next edition loads, so the list doesn't keep redrawing.
 const fillUrl = x => { if (x && !x.thread_url) x.thread_url = x.url; };
 // The hosted build leaves out what can be worked out again (see build.py slim); put it back.
-const fillS = s => { fillUrl(s); s.source_kind ||= "rss"; s.feed ||= s.source; if (!s.domain && s.url) try { s.domain = new URL(s.url).hostname.replace(/^www\./, ""); } catch (e) {} (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl); (s.takes || []).forEach(fillUrl); };
+const fillS = s => { if (!s.key && s.url) { const u = new URL(s.url); s.key = u.hostname.replace(/^www\./, "").replace(/^m\./, "") + u.pathname.replace(/\/+$/, ""); } fillUrl(s); s.source_kind ||= "rss"; s.feed ||= s.source; if (!s.domain && s.url) try { s.domain = new URL(s.url).hostname.replace(/^www\./, ""); } catch (e) {} (s.related || []).forEach(fillUrl); (s.also || []).forEach(fillUrl); (s.takes || []).forEach(fillUrl); };
 function partsFor(view, q) {
   const P = DATA.parts; if (!P) return [];
   const all = () => [...new Set(Object.entries(P).filter(([b]) => !isSep(b)).flatMap(([, f]) => f))];

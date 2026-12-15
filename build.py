@@ -19,6 +19,7 @@ Optional repository secrets:
 """
 import hashlib
 import json
+import re
 import urllib.parse
 import os
 import shutil
@@ -33,6 +34,20 @@ import weather
 import tcg
 
 OUT = os.environ.get("FP_OUT") or os.path.join(fp.HERE, "site")
+
+
+
+KEY_SAFE = re.compile(r"^https?://[a-z0-9.-]+(/[A-Za-z0-9_~%+-]+(?:\.[A-Za-z0-9_~%+-]+)*)*/*$")
+
+def key_from_url(u):
+    """The story key the page can rebuild from the link (fillS does the same), or None when it can't."""
+    if not u or not KEY_SAFE.match(u) or "%" in u:
+        return None
+    p = urllib.parse.urlsplit(u)
+    host = p.netloc
+    host = host[4:] if host.startswith("www.") else host
+    host = host[2:] if host.startswith("m.") else host
+    return host + p.path.rstrip("/")
 
 
 def short_id(key):
@@ -193,7 +208,7 @@ def build():
         for k, v in d.items():
             if v is None or v == "" or (k == "thread_url" and v == d.get("url")):
                 continue
-            if top and (k == "score" or (k == "source_kind" and v == "rss") or (k == "feed" and v == d.get("source"))
+            if top and (k == "score" or (k == "key" and v == key_from_url(d.get("url"))) or (k == "source_kind" and v == "rss") or (k == "feed" and v == d.get("source"))
                         or (k == "domain" and v == plain_host(d.get("url")))):
                 continue
             if not top and (k == "score" or (k in ("id", "comments") and not d.get("comments") and "title" in d)):
@@ -259,13 +274,13 @@ def build():
         b0 = row["boards"][0]
         extra = {}
         body = row.get("body") or ""
-        if len(body) > 200:
+        if len(body) > 160:
             extra["body"] = body
-            row["body"] = body[:200]
+            row["body"] = body[:160]
         if row.get("takes"):
             extra["takes"] = row.pop("takes")
         if extra:
-            extras.setdefault(b0, {})[row["key"]] = extra
+            extras.setdefault(b0, {})[row.get("key") or key_from_url(row.get("url"))] = extra
             row["x"] = 1
         if b0 in gallery or now - row["ts"] > edition_s:
             older.setdefault(b0, []).append(row)

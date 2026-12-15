@@ -103,7 +103,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn(data["slugs"]["Wallpapers"], data["parts"]["Wallpapers"])
         x = [s for s in data["stories"] if s.get("x")][0]
         extra = json.load(open(os.path.join(site, "data", "x", data["slugs"][x["boards"][0]] + ".json")))
-        self.assertGreater(len(extra[x["key"]]["body"]), 200)
+        self.assertGreater(len(extra[x.get("key") or build.key_from_url(x["url"])]["body"]), 160)
         self.assertEqual(len({*data["slugs"].values()}), len(data["slugs"]))
         tj = json.load(open(os.path.join(site, "data", "tcg.json")))
         self.assertEqual(tj["sets"][0]["chase"][0]["n"], "Mega Rayquaza ex")
