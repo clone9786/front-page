@@ -58,6 +58,11 @@ class BuildTest(unittest.TestCase):
         build.tcg.fetch = lambda get, old=None: {"at": int(time.time()), "sets": [{"id": "me06", "name": "Delta Reign", "date": "2026-11-06", "chase": [{"id": "me06-141", "n": "Mega Rayquaza ex", "usd": 28.46}]}]}
         self.addCleanup(setattr, build.tcg, "fetch", orig_tcg)
         self.addCleanup(setattr, build.ledger, "fetch", orig_fetch)
+        show = {"id": 1, "t": int(time.time()) + 3600, "ep": 3, "of": 12, "title": "Test Show", "alt": "", "img": None,
+                "color": None, "url": "https://anilist.co/anime/1", "pop": 1, "watch": [], "fmt": "TV"}
+        orig_ani = build.anime.fetch
+        build.anime.fetch = lambda last, ua: ({"shows": [show], "manga": [], "at": int(time.time())}, None)
+        self.addCleanup(setattr, build.anime, "fetch", orig_ani)
         fake = fp.FETCHERS[steel["type"]]
         fp.FETCHERS[steel["type"]] = lambda src, cfg, f=fake: (
             [dict(f(src, cfg)[0], id="hn:steelers", title="Steelers host Ravens with the AFC North on the line")]
@@ -79,6 +84,9 @@ class BuildTest(unittest.TestCase):
         d = json.load(open(os.path.join(site, "data", "d", pre[0]["pre"] + ".json")))
         self.assertEqual(d["threads"][0]["comments"][0]["text"], "real comment")
         self.assertEqual(data["ledger"]["games"][0]["id"], "nfl:1")
+        self.assertEqual(data["anime"]["board"], "Anime & Manga")
+        self.assertEqual(json.load(open(os.path.join(site, "data", "anime.json")))["shows"][0]["title"], "Test Show")
+        self.assertTrue(os.path.exists(os.path.join(site, "anime.js")))
         self.assertIn("nfl:1", [s.get("lg") for s in data["stories"]])
         # Faster phone load: the edition holds only the last day and a half; older stories, picture boards
         # and each story's full text and takes sit in per-board files read when they're looked at.

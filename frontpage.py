@@ -375,6 +375,8 @@ def fetch_lemmy(src, cfg):
         p = pv.get("post", {})
         c = pv.get("counts", {})
         cr = pv.get("creator", {})
+        if p.get("nsfw") or (pv.get("community") or {}).get("nsfw"):
+            continue  # the site is public, on GitHub: never carry a post its own community marks NSFW
         out.append({
             "id": f"lemmy:{inst}:{p.get('id')}",
             "title": p.get("name") or "(untitled)",
@@ -1379,8 +1381,8 @@ class Handler(BaseHTTPRequestHandler):
                                         "theme_color": "#111317",
                                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]},
                                   "application/manifest+json")
-            if u.path == "/private.js":
-                with open(os.path.join(HERE, "private.js"), "rb") as f:
+            if u.path in ("/private.js", "/anime.js"):
+                with open(os.path.join(HERE, u.path[1:]), "rb") as f:
                     return self._send(200, f.read(), "text/javascript")
             if u.path == "/icon.png":
                 with open(os.path.join(HERE, "icon.png"), "rb") as f:

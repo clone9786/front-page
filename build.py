@@ -26,6 +26,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import frontpage as fp
+import anime
 import ledger
 import weather
 import tcg
@@ -77,16 +78,21 @@ def build():
             print("  weather:", type(e).__name__, e)
             return None
     tcg_old = fp.CACHE.get("tcg")
-    with ThreadPoolExecutor(max_workers=3) as lx:
+    acfg = cfg.get("anime") or {}
+    with ThreadPoolExecutor(max_workers=4) as lx:
         lfut = lx.submit(ledger.fetch, cfg, lambda u: fp.get_json(u, timeout=30, tries=2))
         wfut = lx.submit(wx)
         tfut = lx.submit(tcg.fetch, lambda u: fp.get_json(u, timeout=20, tries=2), tcg_old)
+        afut = lx.submit(anime.fetch, (cached or {}).get("anime"), fp.UA) if acfg.get("board") else None
         fp.refresh()
         games, ledger_errors = lfut.result()
         wx_now = wfut.result()
         tcg_now = tfut.result()
+        ani, ani_err = afut.result() if afut else (None, None)
     if tcg_now:
         fp.CACHE["tcg"] = tcg_now
+    if ani:
+        fp.CACHE["anime"] = ani
     if games:
         fp.CACHE["ledger"] = {"games": games, "at": time.time()}
     elif ledger_errors and fp.CACHE.get("ledger"):  # keep the last good copy, minus games already played
@@ -200,6 +206,11 @@ def build():
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
     if wx_now:
         data["weather"] = wx_now
+    # This week's anime episodes and trending manga go in their own small file, read only when the
+    # Anime & Manga board is open (or Today, when you follow a show), so the edition stays light.
+    ani_now = anime.current(ani)
+    if ani_now:
+        data["anime"] = {"board": acfg["board"], "at": ani_now["at"]}
     if games:
         data["ledger"] = {"games": games, "boards": lcfg.get("boards") or {}, "teams": lcfg.get("teams") or {},
                           "base": lcfg["base"].rstrip("/") + "/"}
@@ -264,6 +275,10 @@ def build():
             json.dump(tcg_now, f, ensure_ascii=False, separators=(",", ":"))
         print(f"Pokémon cards: {len(tcg_now['sets'])} sets, {sum(len(s['chase']) for s in tcg_now['sets'])} priced chase cards, "
               f"as of {time.strftime('%Y-%m-%d %H:%M', time.gmtime(tcg_now['at']))} UTC")
+    shutil.copy(os.path.join(fp.HERE, "anime.js"), OUT)
+    if ani_now:
+        with open(os.path.join(OUT, "data", "anime.json"), "w", encoding="utf-8") as f:
+            json.dump(ani_now, f, ensure_ascii=False, separators=(",", ":"))
     fp.save_json(os.path.join(OUT, "manifest.webmanifest"),
                  {"name": "Front Page", "short_name": "Front Page", "start_url": "./", "scope": "./",
                   "display": "standalone", "background_color": "#111317", "theme_color": "#111317",
@@ -295,6 +310,13 @@ def build():
         print(f"News: {len(ns)} stories; most covered:")
         for n, t in reversed(reach):
             print(f"  {n} outlets: {t}")
+    if ani_now:
+        print(f"Anime: {len(ani_now['shows'])} episodes this week, {len(ani_now['manga'])} manga"
+              + (f" (AniList failed, kept the last copy: {ani_err})" if ani_err else ""))
+        for g, l in ((ani_now.get("start") or {}).get("anime") or {}).items():
+            print(f"  Start here, {g}: " + "; ".join(x["title"] for x in l[:4]))
+    elif acfg.get("board"):
+        print("Anime: no schedule", ani_err or "")
     print(f"Diamond Ledger: {len(games)} upcoming games, {len(ledger_hits)} stories matched to one")
     by_key = {s["key"]: s for s in stories}
     gname = {g["id"]: f'{g["a"]} at {g["h"]}' for g in games}
