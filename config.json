@@ -2230,6 +2230,7 @@
           "type": "rss",
           "name": "Project Gutenberg new books",
           "url": "https://www.gutenberg.org/cache/epub/feeds/today.rss",
+          "backup": false,
           "covers": [
             "FreeEBOOKS"
           ]
