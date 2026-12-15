@@ -834,6 +834,44 @@ def sub_coverage(cfg, results):
     return rows
 
 
+# Feeds that fix themselves. A feed that fails (or comes back empty) HEAL_AFTER updates in a row switches to a
+# backup: a news search for its own website, so its board keeps that outlet's stories. It's still tried every
+# HEAL_RETRY-th update and switches back by itself once it works. Each switch is logged (heal_log) and shown in Tune.
+HEAL_AFTER, HEAL_RETRY, HEAL_EMPTY = 3, 4, True
+NO_BACKUP_HOSTS = {"feeds.feedburner.com", "feedproxy.google.com", "news.google.com", "rss.app", "fetchrss.com"}
+
+
+def backup_for(src):
+    """The backup search for a source, or None. Set "backup" in config.json to choose the query, or false for none."""
+    if src.get("backup") is False:
+        return None
+    if src.get("backup"):
+        return {"query": src["backup"]}
+    if src["type"] != "rss" or not src.get("url"):
+        return None
+    host = (urllib.parse.urlparse(src["url"]).hostname or "").lower()
+    if not host or host in NO_BACKUP_HOSTS:
+        return None
+    for pre in ("feeds.", "feed.", "rss.", "www."):
+        if host.startswith(pre) and host.count(".") > 1:
+            host = host[len(pre):]
+    return {"query": "site:" + host}
+
+
+def _run_backup(bk, src, cfg):
+    """Fetch a source's backup search; items keep the source's name so votes and mutes still apply."""
+    try:
+        items = FETCHERS["news"]({"type": "news", "query": bk["query"], "name": src.get("name"),
+                                  "keywords": src.get("keywords", []), "limit": src.get("limit", 20)}, cfg)
+    except Exception as e:
+        return [], f"backup search failed: {type(e).__name__}: {e}"
+    for it in items:
+        if src.get("name"):
+            it["source"] = src["name"]
+        it["feed"] = src.get("name") or source_label(src)
+    return items, None if items else "backup search found nothing"
+
+
 def refresh():
     REFRESHING["on"] = True
     try:
@@ -849,16 +887,47 @@ def _refresh():
         for s in b.get("sources", []):
             jobs.append((b["name"], s))
 
+    with LOCK:
+        heal = {k: dict(v) for k, v in (CACHE.get("heal") or {}).items()}
+        heal_log = list(CACHE.get("heal_log") or [])
+
     def run(job):
         board, src = job
         t0 = time.time()
+        sk = board + "|" + json.dumps(src, sort_keys=True)
+        h = heal.get(sk) or {}
+        bk = backup_for(src)
+        # A source on its backup is still tried every HEAL_RETRY-th update, and switches back once it works.
+        if h.get("backup") and bk and h.get("tries", 0) % HEAL_RETRY:
+            h["tries"] = h.get("tries", 0) + 1
+            heal[sk] = h
+            return board, src, *_run_backup(bk, src, cfg), time.time() - t0
         try:
-            items = FETCHERS[src["type"]](src, cfg)
-            return board, src, items, None, time.time() - t0
+            items, err = FETCHERS[src["type"]](src, cfg), None
         except SkipSource as e:
             return board, src, [], "SKIP " + str(e), time.time() - t0
         except Exception as e:  # keep going when one source is down
-            return board, src, [], f"{type(e).__name__}: {e}", time.time() - t0
+            items, err = [], f"{type(e).__name__}: {e}"
+        # An empty feed counts too, unless it filters by keywords (those are often empty on a quiet day).
+        bad = err is not None or (HEAL_EMPTY and src["type"] == "rss" and not items and not src.get("keywords"))
+        if not bad:
+            if h.get("backup"):
+                heal_log.append({"t": int(time.time()), "board": board, "source": source_label(src), "what": "restored"})
+            heal.pop(sk, None)
+            return board, src, items, None, time.time() - t0
+        h["fails"] = h.get("fails", 0) + 1
+        h["tries"] = h.get("tries", 0) + 1
+        h["last_error"] = err or "the feed came back empty"
+        heal[sk] = h
+        if bk and h["fails"] >= HEAL_AFTER:
+            if not h.get("backup"):
+                h.update(backup=True, since=int(time.time()), tries=1)
+                heal_log.append({"t": int(time.time()), "board": board, "source": source_label(src), "what": "backup",
+                                 "why": h["last_error"][:120], "via": bk["query"]})
+            got, berr = _run_backup(bk, src, cfg)
+            if got:
+                return board, src, got, None, time.time() - t0
+        return board, src, items, err, time.time() - t0
 
     with ThreadPoolExecutor(max_workers=16) as ex:
         results = list(ex.map(run, jobs))
@@ -887,10 +956,14 @@ def _refresh():
     rss_items = []
     for board, src, items, err, dt, stale in fixed:
         skipped = bool(err and err.startswith("SKIP "))
+        hh = heal.get(board + "|" + json.dumps(src, sort_keys=True)) or {}
         health.append({"source": source_label(src), "board": board, "skipped": skipped,
                        "ok": err is None, "count": len(items),
                        "error": err[5:] if skipped else (err + " (showing last good copy)" if stale else err),
                        "seconds": round(dt, 1)})
+        if hh.get("backup") and err is None:
+            health[-1]["backup"] = backup_for(src)["query"]
+            health[-1]["since"] = hh.get("since")
         # per-source normalisation so a 30-point Lemmy post can compete with a 400-point HN post
         scores = sorted(i["score"] for i in items if i["score"] > 0)
         median = scores[len(scores) // 2] if scores else 1
@@ -941,6 +1014,9 @@ def _refresh():
         CACHE["fetched_at"] = time.time()
         CACHE["resolved"] = RESOLVED
         CACHE["last_items"] = new_last
+        live = {b + "|" + json.dumps(x, sort_keys=True) for b, x in jobs}
+        CACHE["heal"] = {k: v for k, v in heal.items() if k in live}
+        CACHE["heal_log"] = [e for e in heal_log if e["t"] > time.time() - 30 * 86400][-60:]
         CACHE["version"] = VERSION
         save_json(CACHE_PATH, CACHE)
 
@@ -1381,7 +1457,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "theme_color": "#111317",
                                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]},
                                   "application/manifest+json")
-            if u.path in ("/private.js", "/anime.js"):
+            if u.path in ("/private.js", "/anime.js", "/desk.js"):
                 with open(os.path.join(HERE, u.path[1:]), "rb") as f:
                     return self._send(200, f.read(), "text/javascript")
             if u.path == "/icon.png":
@@ -1410,7 +1486,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_json(CONFIG_PATH, {})
                 with LOCK:
                     lite = [dict(s, body=(s.get("body") or "")[:400]) for s in CACHE["stories"]]
-                    data = {"version": VERSION, "stories": lite, "health": CACHE["health"], "subs": CACHE.get("subs", []),
+                    data = {"version": VERSION, "stories": lite, "health": CACHE["health"], "subs": CACHE.get("subs", []), "heal": CACHE.get("heal_log", [])[-20:],
                             "refreshing": REFRESHING["on"],
                             "fetched_at": CACHE["fetched_at"],
                             "boards": [b["name"] for b in cfg.get("boards", [])],

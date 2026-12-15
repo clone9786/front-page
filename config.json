@@ -3499,5 +3499,140 @@
   "anime": {
     "_help": "anime.py: this week's episodes and trending manga from AniList, shown on this board.",
     "board": "Anime & Manga"
+  },
+  "desk": {
+    "_help": "Writer's desk deadline calendar on the Screenwriting board and in the briefing. Dates come from each official page (see url) and must be checked by hand each year; 'checked' says when. An entry with 'est' has no dates announced yet: it shows the usual window, marked as an estimate. The build log warns when every date of an entry has passed.",
+    "board": "Screenwriting",
+    "items": [
+      {
+        "name": "PAGE International Screenwriting Awards",
+        "kind": "Contest",
+        "for": "Features and TV pilots",
+        "url": "https://filmfreeway.com/PAGEInternationalScreenwritingAwards",
+        "checked": "2026-12-15",
+        "dates": [
+          [
+            "Early",
+            "2027-01-15"
+          ],
+          [
+            "Regular",
+            "2027-02-15"
+          ],
+          [
+            "Late",
+            "2027-03-15"
+          ],
+          [
+            "Last minute",
+            "2027-04-15"
+          ]
+        ]
+      },
+      {
+        "name": "Script Pipeline Screenwriting Contest",
+        "kind": "Contest",
+        "for": "Features",
+        "url": "https://scriptpipeline.com/contest/screenwriting-contest",
+        "checked": "2026-12-15",
+        "dates": [
+          [
+            "Pre-register",
+            "2026-12-30"
+          ],
+          [
+            "Early",
+            "2027-03-05"
+          ],
+          [
+            "Regular",
+            "2027-05-01"
+          ],
+          [
+            "Late",
+            "2027-05-15"
+          ],
+          [
+            "Extended",
+            "2027-05-31"
+          ]
+        ]
+      },
+      {
+        "name": "Austin Film Festival Script Competition",
+        "kind": "Contest",
+        "for": "Features, pilots, shorts and more",
+        "url": "https://filmfreeway.com/AustinFilmFestival",
+        "checked": "2026-12-15",
+        "dates": [
+          [
+            "Early bird",
+            "2027-03-19"
+          ],
+          [
+            "Regular",
+            "2027-05-12"
+          ],
+          [
+            "Late",
+            "2027-06-16"
+          ],
+          [
+            "Final",
+            "2027-07-01"
+          ]
+        ]
+      },
+      {
+        "name": "Sundance Development Track (Screenwriters Lab)",
+        "kind": "Lab",
+        "for": "Feature screenplays",
+        "url": "https://www.sundance.org/deadlines",
+        "checked": "2026-12-15",
+        "opens": "2027-03-30",
+        "dates": [
+          [
+            "Applications close",
+            "2027-04-20"
+          ]
+        ]
+      },
+      {
+        "name": "Nicholl Fellowships in Screenwriting",
+        "kind": "Fellowship",
+        "for": "Feature screenplays",
+        "url": "https://www.oscars.org/nicholl-fellowships-screenwriting-program-details",
+        "checked": "2026-12-15",
+        "est": "2027 dates not announced yet. In 2026 entries went through two portals between June 8 and July 20.",
+        "est_month": 6
+      },
+      {
+        "name": "Final Draft Big Break",
+        "kind": "Contest",
+        "for": "Features, pilots and more",
+        "url": "https://www.finaldraft.com/products/bb-contest-info/",
+        "checked": "2026-12-15",
+        "est": "2027 dates not announced yet. In 2026 the early bird deadline was April 27 and the last one June 29.",
+        "est_month": 4
+      },
+      {
+        "name": "Disney Entertainment Television Writing Program",
+        "kind": "TV program",
+        "for": "TV writers (spec and original pilot)",
+        "url": "https://sites.disney.com/ctdi/wpapplication2027/",
+        "checked": "2026-12-15",
+        "est": "The 2028 window isn't announced yet. The last one ran May 4 to June 1, 2026.",
+        "est_month": 5
+      },
+      {
+        "name": "Sundance Episodic Lab",
+        "kind": "Lab",
+        "for": "Original TV pilots",
+        "url": "https://filmfreeway.com/SundanceEpisodicLab2027",
+        "checked": "2026-12-15",
+        "est": "The next window isn't announced yet. The last one ran July 13 to August 31, 2026.",
+        "est_month": 7
+      }
+    ]
   }
 }
