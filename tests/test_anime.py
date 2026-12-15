@@ -77,18 +77,22 @@ class AnimeTest(unittest.TestCase):
             if v.get("genre") == "Drama":
                 return {"data": {"Page": {"media": [m(10), sequel, m(12, adult=True)]}}}
             if v.get("genre") == "Mystery":
-                return {"data": {"Page": {"media": [m(10), m(13), after_film]}}}  # 10 already listed under Drama
+                return {"data": {"Page": {"media": [m(10), m(13), after_film]}}}  # 10 is Drama's; the one after a film is a sequel
             if "genre" in v:
                 return {"data": {"Page": {"media": []}}}
             return {"data": {"Page": {"media": [dict(m(20), volumes=18, chapters=162)]}}}
         st = anime.fetch_starters("x", fake, pause=0)
-        self.assertEqual({g: [x["id"] for x in l] for g, l in st["anime"].items()}, {"Drama": [10], "Mystery": [13, 14]})
+        self.assertEqual({g: [x["id"] for x in l] for g, l in st["anime"].items()}, {"Drama": [10], "Mystery": [13]})
         x = st["anime"]["Drama"][0]
         self.assertEqual(x["credits"], [["Directed by", ["A Director"]], ["Written by", ["A Writer"]]])
         self.assertEqual((x["eps"], x["studio"], x["from"]), (12, ["Madhouse"], "manga"))
         self.assertTrue(x["about"].startswith("A quiet story. About grief."))
         self.assertLessEqual(len(x["about"]), 421)
         self.assertEqual(st["manga"][0]["vols"], 18)
+        s2 = media(15); s2["title"]["romaji"] = "Shingeki no Kyojin Season 2"
+        self.assertFalse(anime.standalone(s2))
+        self.assertFalse(anime.standalone(after_film), "a film before it still means you'd start elsewhere")
+        self.assertTrue(anime.standalone(m(16)))
         self.assertIn("isAdult: false", anime.STARTER)
         self.assertIn("isAdult: false", anime.STARTER_MANGA)
 

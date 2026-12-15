@@ -16,7 +16,7 @@ import urllib.request
 API = "https://graphql.anilist.co"
 EVERY = 2 * 3600          # AniList asks apps not to hoard; a schedule doesn't change faster than this
 STARTER_EVERY = 24 * 3600  # the newcomer's guide barely changes
-STARTER_VERSION = 2        # bump to rebuild the guide at the next build after changing how it's picked
+STARTER_VERSION = 3        # bump to rebuild the guide at the next build after changing how it's picked
 BLOCK = {"Ecchi", "Hentai"}
 NO_ADULT = 'isAdult: false, genre_not_in: ["Ecchi", "Hentai"]'
 
@@ -45,9 +45,9 @@ STARTER_GENRES = ["Drama", "Mystery", "Psychological", "Sports", "Comedy", "Sci-
 STAFF = " relations { edges { relationType node { type format } } } staff(perPage: 12, sort: RELEVANCE) { edges { role node { name { full } } } }"
 STARTER = """
 query ($genre: String) {
-  Page(perPage: 30) {
+  Page(perPage: 50) {
     media(type: ANIME, format: TV, status: FINISHED, %(na)s, genre: $genre, episodes_lesser: 31,
-          popularity_greater: 60000, sort: SCORE_DESC) { %(base)s episodes%(staff)s }
+          popularity_greater: 50000, sort: SCORE_DESC) { %(base)s episodes%(staff)s }
   }
 }
 """ % {"na": NO_ADULT, "base": BASE, "staff": STAFF}
@@ -144,10 +144,16 @@ def shape(d, now):
     return {"shows": shows, "manga": manga[:14]}
 
 
+SEQUEL_TITLE = re.compile(r"\b(season|part|cour)\s*\d|\b\d+(st|nd|rd|th)\s+season\b|\bfinal season\b", re.I)
+
+
 def standalone(m):
-    """Not a sequel: no earlier TV season among its relations, so it's a place to start.
-    (A prequel short, special or film doesn't count: you can still start with the series.)"""
-    return not any(e.get("relationType") == "PREQUEL" and ((e.get("node") or {}).get("format") in (None, "TV"))
+    """Not a sequel: nothing animated comes before it, so it's a place to start. Any anime prequel counts
+    (a film or special before a second series, like Made in Abyss's, still means you'd start elsewhere)."""
+    t = m.get("title") or {}
+    if any(SEQUEL_TITLE.search(x or "") for x in (t.get("english"), t.get("romaji"))):
+        return False
+    return not any(e.get("relationType") == "PREQUEL" and (e.get("node") or {}).get("type", "ANIME") == "ANIME"
                    for e in ((m.get("relations") or {}).get("edges") or []))
 
 
@@ -162,21 +168,21 @@ def starter_item(m, kind):
 
 def fetch_starters(ua, post_fn, pause=1.0):
     """{"anime": {genre: [items]}, "manga": [items]}. Each title appears under one genre only."""
-    out, used, log = {"anime": {}, "manga": []}, set(), []
+    out, used, log, cands = {"anime": {}, "manga": []}, set(), [], {}
     for g in STARTER_GENRES:
         d = post_fn(STARTER, {"genre": g}, ua)
-        items, got, seq = [], 0, 0
-        for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []:
-            got += 1
-            if not standalone(m):
-                seq += 1
-            elif safe(m) and m["id"] not in used and len(items) < 8:
-                used.add(m["id"])
-                items.append(starter_item(m, "anime"))
-        if items:
-            out["anime"][g] = items
-        log.append(f"{g} {len(items)}/{got} ({seq} sequels)")
+        got = ((d.get("data") or {}).get("Page") or {}).get("media") or []
+        cands[g] = [m for m in got if safe(m) and standalone(m)]
+        log.append(f"{g} {len(cands[g])}/{len(got)}")
         time.sleep(pause)  # gentle: about one request a second
+    # Fair shares: genres take turns picking their best title still free, so a show that's both
+    # Drama and Action doesn't leave Action (asked later) with nothing.
+    for _ in range(8):
+        for g in STARTER_GENRES:
+            m = next((m for m in cands.get(g, []) if m["id"] not in used), None)
+            if m:
+                used.add(m["id"])
+                out["anime"].setdefault(g, []).append(starter_item(m, "anime"))
     d = post_fn(STARTER_MANGA, {}, ua)
     out["manga"] = [starter_item(m, "manga") for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []
                     if safe(m) and standalone(m)][:12]
