@@ -731,6 +731,30 @@ SOFT_RE = re.compile(r"gift guide|\bdeals?\b|on sale|% off|promo code|bonus code
                      r"|best songs of the week|start 'em|sit 'em", re.I)
 PERSONAL_RE = re.compile(r"^(?:i|i'm|im|i've|my|me|we|our|anyone|does anyone|has anyone|is it just me"
                          r"|what's your|what is your|help|psa|rant)\b", re.I)
+# Bait: headlines written to make you angry or curious rather than tell you what happened. They still show,
+# but rank lower, and the page says so ("rage-bait headline", "teaser headline").
+RAGE_RE = re.compile(r"(?i:\b(?:slams?|slammed|blasts|rips|eviscerates|trashes|mocks|roasts"
+                     r"|lambasts|savages|bashes|humiliates)\s+(?:back\s+at\s+)?)['\"‘“]?[A-Z]"
+                     r"|(?i:\b(?:claps|fires|hits|lashes|strikes|snaps)\s+(?:back|out)\b|\bgoes off on\b|\bmelts? ?down\b|\bunhinged\b"
+                     r"|\bsparks? (?:outrage|fury|backlash)|\boutrage (?:over|as|after)\b|\b(?:furious|livid|seething|fuming)\b"
+                     r"|\bhumiliat\w*|\bepic takedown\b|\bdestroyed by\b|\bslammed (?:for|over|as)\b|\binternet (?:is )?(?:furious|outraged)\b)")
+TEASE_RE = re.compile(r"you won'?t believe|you'?ll never guess|what happen(?:ed|s) next|\bhere'?s (?:why|what|how|the reason)"
+                      r"|\bthis is (?:why|what|how)\b|\bthe reason why\b|will (?:shock|blow|surprise|amaze) you|\bshocking\b|jaw-?dropping"
+                      r"|mind-?blowing|\bcan'?t stop\b|everyone(?:'s| is) talking|\b(?:goes|went|going) viral\b|breaks the internet"
+                      r"|internet (?:is )?(?:losing it|reacts|can'?t)|you need to (?:see|know|watch|hear)|before it'?s too late"
+                      r"|one (?:simple|weird) trick|nobody (?:is talking|expected|saw)|wait (?:until|till) you see|not what you think"
+                      r"|the answer (?:may|will) surprise|\bthe truth about\b", re.I)
+
+
+def bait(title):
+    """'rage-bait', 'teaser' or None, from the headline alone."""
+    t = title or ""
+    if RAGE_RE.search(t):
+        return "rage-bait"
+    shout = len([w for w in re.findall(r"\b[A-Z]{5,}\b", t)]) >= 2 or "!!" in t or "?!" in t or "!?" in t
+    if TEASE_RE.search(t) or shout:
+        return "teaser"
+    return None
 
 
 def is_self_post(s):
@@ -804,6 +828,9 @@ def importance(s, trusted=TRUSTED, buzz_sources=1):
         penalty += 0.5
     if len(title.split()) < 4:
         penalty += 0.4
+    b = bait(title)
+    if b:
+        penalty += 0.9 if b == "rage-bait" else 0.6
     return round(max(0.05, base + coverage + talk - penalty), 2)
 
 
@@ -1005,6 +1032,8 @@ def _refresh():
     trusted = TRUSTED | set(cfg.get("trusted_domains", []))
     for st, bz in zip(stories, buzz(stories)):
         st["imp"] = importance(st, trusted, bz)
+        if bait(st.get("title")):
+            st["bait"] = bait(st.get("title"))
     subs = sub_coverage(cfg, fixed)
     with LOCK:
         CACHE["stories"] = stories

@@ -63,3 +63,26 @@ class ImportanceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BaitTest(unittest.TestCase):
+    def test_rage_and_teasers(self):
+        for t in ["Senator SLAMS Fed chair over rate decision", "Host rips 'Woke' critics in unhinged rant",
+                  "Fans furious after referee call", "Star fires back at haters", "Move sparks outrage among residents"]:
+            self.assertEqual(fp.bait(t), "rage-bait", t)
+        for t in ["You won't believe what this Pittsburgh bakery did", "Here's why everyone is switching phones",
+                  "This video is going viral", "Ending STUNS fans: WATCH NOW", "Wait till you see this!!"]:
+            self.assertEqual(fp.bait(t), "teaser", t)
+
+    def test_plain_news_is_not_bait(self):
+        for t in ["Car slams into storefront on Penn Avenue", "Rocket blasts off from Cape Canaveral", "Storm rips through Florida Panhandle",
+                  "Fire destroys warehouse in the Strip District", "Fed holds rates steady, signals two cuts next year",
+                  "NASA's Artemis II crew completes final dress rehearsal", "Council approves new budget for county transit system",
+                  "What to know about the new transit budget", "Penguins edge Flyers 3-2 in overtime", "Pitt stuns No. 5 Duke",
+                  "Wembanyama torches Lakers for 40"]:
+            self.assertIsNone(fp.bait(t), t)
+
+    def test_bait_ranks_lower(self):
+        plain = story(title="Senator criticizes Fed chair over rate decision")
+        rage = story(title="Senator SLAMS Fed chair over rate decision")
+        self.assertLess(fp.importance(rage), fp.importance(plain) - 0.5)
