@@ -151,7 +151,7 @@
     return `<p class="ani-lede">New to anime? Start with a finished series: one or two seasons, loved by a lot of people, not a sequel. Pick a mood, then tap a cover for what it's about, who made it and where to watch.</p>
       <div class="ani-chips" role="group" aria-label="Genre">${gs.map(g => `<button data-anig="${esc(g)}" aria-pressed="${g === GENRE}">${esc(g)}</button>`).join("")}</div>
       <div class="ani-row">${S[GENRE].map(x => card(x, `${x.eps ? x.eps + " episodes" : "Series"}${x.year ? " · " + x.year : ""}`)).join("")}</div>
-      <p class="ani-note">Best-rated first, among series at least 80,000 AniList members have on their lists.</p>`;
+      <p class="ani-note">Best-rated first, among series at least 60,000 AniList members have on their lists.</p>`;
   }
   function mangaHTML() {
     const classics = (A.start || {}).manga || [], trend = A.manga || [];

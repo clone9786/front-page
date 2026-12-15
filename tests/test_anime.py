@@ -49,7 +49,7 @@ class AnimeTest(unittest.TestCase):
         def ok(q, v, ua):
             calls.append(v)
             return answer()
-        d, err = anime.fetch({"start": {"anime": {"Drama": []}}, "st_at": NOW}, "FrontPage/test", ok, now=NOW, pause=0)
+        d, err = anime.fetch({"start": {"anime": {"Drama": []}}, "st_at": NOW, "st_v": anime.STARTER_VERSION}, "FrontPage/test", ok, now=NOW, pause=0)
         self.assertIsNone(err)
         self.assertEqual(calls[0], {"since": NOW - 86400, "until": NOW})
         again, _ = anime.fetch(d, "FrontPage/test", ok, now=NOW + 600, pause=0)
@@ -71,17 +71,18 @@ class AnimeTest(unittest.TestCase):
                                       {"role": "Series Composition", "node": {"name": {"full": "A Writer"}}},
                                       {"role": "Key Animation (ep 3)", "node": {"name": {"full": "Someone"}}}]})
             return x
-        sequel = m(11); sequel["relations"] = {"edges": [{"relationType": "PREQUEL"}]}
+        sequel = m(11); sequel["relations"] = {"edges": [{"relationType": "PREQUEL", "node": {"type": "ANIME", "format": "TV"}}]}
+        after_film = m(14); after_film["relations"] = {"edges": [{"relationType": "PREQUEL", "node": {"type": "ANIME", "format": "MOVIE"}}]}
         def fake(q, v, ua):
             if v.get("genre") == "Drama":
                 return {"data": {"Page": {"media": [m(10), sequel, m(12, adult=True)]}}}
             if v.get("genre") == "Mystery":
-                return {"data": {"Page": {"media": [m(10), m(13)]}}}  # 10 already listed under Drama
+                return {"data": {"Page": {"media": [m(10), m(13), after_film]}}}  # 10 already listed under Drama
             if "genre" in v:
                 return {"data": {"Page": {"media": []}}}
             return {"data": {"Page": {"media": [dict(m(20), volumes=18, chapters=162)]}}}
         st = anime.fetch_starters("x", fake, pause=0)
-        self.assertEqual({g: [x["id"] for x in l] for g, l in st["anime"].items()}, {"Drama": [10], "Mystery": [13]})
+        self.assertEqual({g: [x["id"] for x in l] for g, l in st["anime"].items()}, {"Drama": [10], "Mystery": [13, 14]})
         x = st["anime"]["Drama"][0]
         self.assertEqual(x["credits"], [["Directed by", ["A Director"]], ["Written by", ["A Writer"]]])
         self.assertEqual((x["eps"], x["studio"], x["from"]), (12, ["Madhouse"], "manga"))

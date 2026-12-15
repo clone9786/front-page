@@ -16,6 +16,7 @@ import urllib.request
 API = "https://graphql.anilist.co"
 EVERY = 2 * 3600          # AniList asks apps not to hoard; a schedule doesn't change faster than this
 STARTER_EVERY = 24 * 3600  # the newcomer's guide barely changes
+STARTER_VERSION = 2        # bump to rebuild the guide at the next build after changing how it's picked
 BLOCK = {"Ecchi", "Hentai"}
 NO_ADULT = 'isAdult: false, genre_not_in: ["Ecchi", "Hentai"]'
 
@@ -38,15 +39,15 @@ query ($since: Int, $until: Int) {
 fragment F on Media { %(base)s }
 """ % {"na": NO_ADULT, "base": BASE}
 
-# Start here. Finished TV series of at most 26 episodes (one or two seasons), watched by many, best-rated
+# Start here. Finished TV series of at most 30 episodes (one or two seasons), watched by many, best-rated
 # first, never a sequel. One list per genre.
 STARTER_GENRES = ["Drama", "Mystery", "Psychological", "Sports", "Comedy", "Sci-Fi", "Romance", "Action", "Slice of Life"]
-STAFF = " relations { edges { relationType } } staff(perPage: 12, sort: RELEVANCE) { edges { role node { name { full } } } }"
+STAFF = " relations { edges { relationType node { type format } } } staff(perPage: 12, sort: RELEVANCE) { edges { role node { name { full } } } }"
 STARTER = """
 query ($genre: String) {
-  Page(perPage: 12) {
-    media(type: ANIME, format: TV, status: FINISHED, %(na)s, genre: $genre, episodes_lesser: 27,
-          popularity_greater: 80000, sort: SCORE_DESC) { %(base)s episodes%(staff)s }
+  Page(perPage: 30) {
+    media(type: ANIME, format: TV, status: FINISHED, %(na)s, genre: $genre, episodes_lesser: 31,
+          popularity_greater: 60000, sort: SCORE_DESC) { %(base)s episodes%(staff)s }
   }
 }
 """ % {"na": NO_ADULT, "base": BASE, "staff": STAFF}
@@ -144,8 +145,10 @@ def shape(d, now):
 
 
 def standalone(m):
-    """Not a sequel: no prequel among its relations, so it's a place to start."""
-    return not any(e.get("relationType") == "PREQUEL" for e in ((m.get("relations") or {}).get("edges") or []))
+    """Not a sequel: no earlier TV season among its relations, so it's a place to start.
+    (A prequel short, special or film doesn't count: you can still start with the series.)"""
+    return not any(e.get("relationType") == "PREQUEL" and ((e.get("node") or {}).get("format") in (None, "TV"))
+                   for e in ((m.get("relations") or {}).get("edges") or []))
 
 
 def starter_item(m, kind):
@@ -159,20 +162,25 @@ def starter_item(m, kind):
 
 def fetch_starters(ua, post_fn, pause=1.0):
     """{"anime": {genre: [items]}, "manga": [items]}. Each title appears under one genre only."""
-    out, used = {"anime": {}, "manga": []}, set()
+    out, used, log = {"anime": {}, "manga": []}, set(), []
     for g in STARTER_GENRES:
         d = post_fn(STARTER, {"genre": g}, ua)
-        items = []
+        items, got, seq = [], 0, 0
         for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []:
-            if safe(m) and standalone(m) and m["id"] not in used and len(items) < 8:
+            got += 1
+            if not standalone(m):
+                seq += 1
+            elif safe(m) and m["id"] not in used and len(items) < 8:
                 used.add(m["id"])
                 items.append(starter_item(m, "anime"))
         if items:
             out["anime"][g] = items
+        log.append(f"{g} {len(items)}/{got} ({seq} sequels)")
         time.sleep(pause)  # gentle: about one request a second
     d = post_fn(STARTER_MANGA, {}, ua)
     out["manga"] = [starter_item(m, "manga") for m in ((d.get("data") or {}).get("Page") or {}).get("media") or []
                     if safe(m) and standalone(m)][:12]
+    print("  AniList Start here:", ", ".join(log))
     return out
 
 
@@ -190,11 +198,11 @@ def fetch(last, ua, post_fn=None, now=None, pause=1.0):
             out.update(got, at=now)
         except Exception as e:
             errs.append(f"{type(e).__name__}: {e}"[:200])
-    if not (last.get("st_at", 0) > now - STARTER_EVERY and last.get("start")):
+    if not (last.get("st_at", 0) > now - STARTER_EVERY and last.get("start") and last.get("st_v") == STARTER_VERSION):
         try:
             st = fetch_starters(ua, post_fn, pause)
             if st["anime"]:
-                out.update(start=st, st_at=now)
+                out.update(start=st, st_at=now, st_v=STARTER_VERSION)
         except Exception as e:
             errs.append(f"start here: {type(e).__name__}: {e}"[:200])
     return (out if out.get("shows") else None), ("; ".join(errs) or None)
