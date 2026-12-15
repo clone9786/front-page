@@ -45,6 +45,25 @@ def board_slug(name):
     return base + "-" + short_id(name)[:4]
 
 
+def desk_data(cfg, now=None):
+    """The Writer's desk deadline calendar: entries with dates still ahead, plus estimated windows. Logs stale ones."""
+    d = cfg.get("desk") or {}
+    today = time.strftime("%Y-%m-%d", time.gmtime(now or time.time()))
+    items = []
+    for it in d.get("items") or []:
+        dates = [x for x in it.get("dates") or [] if x[1] >= today]
+        if it.get("dates") and not dates:
+            print(f"  DESK: every date for {it['name']} has passed; look up next year's on {it['url']}")
+            continue
+        if it.get("est") and it.get("checked", "") < time.strftime("%Y-%m-%d", time.gmtime((now or time.time()) - 120 * 86400)):
+            print(f"  DESK: {it['name']} is still an estimate, checked {it.get('checked')}; see if dates are out on {it['url']}")
+        row = {k: v for k, v in it.items() if k != "dates"}
+        if dates:
+            row["dates"] = dates
+        items.append(row)
+    return {"board": d.get("board", "Screenwriting"), "items": items} if items else None
+
+
 def pick_prebuilt(stories, boards, per_board, max_age_h=24):
     """The stories most likely to be opened: the top few per board from the last day."""
     now = time.time()
@@ -203,6 +222,8 @@ def build():
             "separate": [x["name"] for x in cfg.get("boards", []) if x.get("gallery") or x.get("layout")],
             "newsroom": next((x["name"] for x in cfg.get("boards", []) if x.get("layout") == "news"), None),
             "subs": fp.CACHE.get("subs", []),
+            "desk": desk_data(cfg),
+            "heal": [e for e in fp.CACHE.get("heal_log", []) if e["t"] > time.time() - 14 * 86400][-20:],
             "hosted": True, "ai_on": ai_on, "prebuilt": made}
     if wx_now:
         data["weather"] = wx_now
@@ -269,6 +290,7 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "icon.png"), OUT)
     shutil.copy(os.path.join(fp.HERE, "sw.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "private.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "desk.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
         with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:
@@ -324,6 +346,12 @@ def build():
         print(f'  {gname.get(gid, gid)}  <-  {by_key[k]["title"][:90]}')
     for e in ledger_errors:
         print("  ERR " + e)
+    on_backup = [h for h in fp.CACHE["health"] if h.get("backup")]
+    print(f"Feeds fixing themselves: {len(on_backup)} on a backup search")
+    for h in on_backup:
+        print(f"  BACKUP {h['board']} / {h['source']}: using news search '{h['backup']}'")
+    for e in fp.CACHE.get("heal_log", [])[-10:]:
+        print(f"  {time.strftime('%b %d %H:%M', time.gmtime(e['t']))} {e['what']}: {e['source']}" + (f" ({e['why']})" if e.get("why") else ""))
     for h in fp.CACHE["health"]:
         if not h["ok"] and not h.get("skipped"):
             print(f"  ERR {h['source']}: {h['error']}")

@@ -1,0 +1,128 @@
+// Front Page: the Writer's desk deadline calendar (Screenwriting board) and Tune's longer lists.
+// Loaded only when the Screenwriting board or Tune is opened. Shares the page's globals (DATA, esc, toast...).
+"use strict";
+document.head.insertAdjacentHTML("beforeend", `<style>
+  .desk { margin:0 0 22px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
+  .dk { list-style:none; margin:0; padding:0; }
+  .dk > li { padding:10px 0; border-top:1px solid var(--line); }
+  .dk > li:first-child { border-top:none; }
+  .dk-t { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .dk-t a { font:600 17px/1.3 var(--serif); color:var(--text); text-decoration:none; }
+  .dk-pick { flex:none; font-size:13px; min-height:36px; }
+  .dk > li.mine .dk-pick { color:var(--accent); border-color:var(--accent); }
+  .dk-k, .dk-l { font-size:13px; color:var(--dim); margin-top:2px; }
+  .dk-w { font-size:14px; margin-top:4px; }
+  .dk-w .soon { color:var(--accent); font-weight:600; }
+  .dk-w .est { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.12em; color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:1px 6px; margin-right:4px; }
+  .dk-f { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+</style>`);
+const DESK_KEY = "fpDesk";  // contests you said you're entering: {name: 1}, kept in this browser
+const deskMine = () => { try { return JSON.parse(localStorage[DESK_KEY] || "{}"); } catch (e) { return {}; } };
+const dayStr = d => d.toLocaleDateString([], {month: "short", day: "numeric"});
+const daysTo = iso => Math.round((new Date(iso + "T12:00:00") - new Date(new Date().toDateString() + " 12:00")) / 864e5);
+function deskWhen(n) { return n === 0 ? "today" : n === 1 ? "tomorrow" : n < 0 ? "passed" : `in ${n} days`; }
+// Every contest with its next date ahead, entering ones first, then by how soon.
+function deskRows() {
+  const D = DATA.desk, mine = deskMine(); if (!D) return [];
+  return D.items.map(it => {
+    const next = (it.dates || []).map(([label, date]) => ({label, date, n: daysTo(date)})).filter(x => x.n >= 0);
+    return {it, next, mine: !!mine[it.name], opensIn: it.opens ? daysTo(it.opens) : null};
+  }).sort((a, b) => (b.mine - a.mine) || ((a.next[0] ? a.next[0].n : 400 + (a.it.est_month || 0)) - (b.next[0] ? b.next[0].n : 400 + (b.it.est_month || 0))));
+}
+// Stories on the boards that name the contest (its first distinctive words), from the last four days.
+function deskNews(it) {
+  const key = it.name.replace(/\(.*?\)/g, "").split(/\s+/).filter(w => w.length > 3 && !/^(international|screenwriting|screenwriters|contest|competition|fellowships?|program|entertainment|television|writing|script|film|festival|final)$/i.test(w)).slice(0, 2);
+  if (!key.length) return [];
+  const re = new RegExp("\\b(" + key.map(w => w.replace(/[^\w]/g, "")).join("|") + ")\\b", "i"), now = Date.now() / 1000;
+  return DATA.stories.filter(s => now - s.ts < 4 * 86400 && re.test(s.title) && /screen|script|writ|fellow|contest|competition|lab|program/i.test(s.title)).slice(0, 2);
+}
+function deskRowHTML(r) {
+  const {it, next} = r, first = next[0];
+  const when = first ? `<b>${esc(first.label)}</b> · ${esc(dayStr(new Date(first.date + "T12:00:00")))} · <span class="${first.n <= 14 ? "soon" : ""}">${deskWhen(first.n)}</span>`
+    : r.opensIn > 0 ? `Opens ${esc(dayStr(new Date(it.opens + "T12:00:00")))}` : `<span class="est">Estimate</span> ${esc(it.est || "")}`;
+  const later = next.slice(1).map(x => `${esc(x.label)} ${esc(dayStr(new Date(x.date + "T12:00:00")))}`).join(" · ");
+  const opens = first && r.opensIn > 0 ? `Opens ${esc(dayStr(new Date(it.opens + "T12:00:00")))} · ` : "";
+  const news = deskNews(it);
+  return `<li class="${r.mine ? "mine" : ""}"><div class="dk-t"><a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.name)} &#8599;</a>
+    <button class="btn dk-pick" data-desk="${esc(it.name)}" aria-pressed="${r.mine}">${r.mine ? "&#9733; Entering" : "&#9734; I'm entering"}</button></div>
+    <div class="dk-k">${esc(it.kind)} · ${esc(it.for || "")}</div><div class="dk-w">${opens}${when}</div>${later ? `<div class="dk-l">Then ${later}</div>` : ""}
+    ${news.length ? `<ul class="gt">${news.map(s => `<li class="story" data-k="${esc(s.key)}"><a href="#" data-act="open">${esc(s.title)}</a></li>`).join("")}</ul>` : ""}</li>`;
+}
+function deskRender(el) {
+  const rows = deskRows(); if (!rows.length) { el.remove(); return; }
+  const checked = rows.map(r => r.it.checked).filter(Boolean).sort().pop();
+  const open = el.dataset.all === "1", shown = open ? rows : rows.slice(0, 4);
+  el.innerHTML = `<section class="desk" aria-label="Writer's desk: deadlines"><div class="games-h"><span class="kicker">Writer's desk · deadlines</span>
+    <span class="note">From each official page${checked ? ", checked " + esc(dayStr(new Date(checked + "T12:00:00"))) : ""}. Always confirm there before you enter.</span></div>
+    <ol class="dk">${shown.map(deskRowHTML).join("")}</ol>
+    <div class="dk-f">${rows.length > shown.length ? `<button class="btn" data-desk-all>All ${rows.length} deadlines</button>` : ""}<button class="btn" data-desk-ics>Add ${Object.keys(deskMine()).length ? "my deadlines" : "these deadlines"} to my calendar</button></div></section>`;
+  el.onclick = e => {
+    const p = e.target.closest("[data-desk]");
+    if (p) { const m = deskMine(), n = p.dataset.desk; if (m[n]) delete m[n]; else m[n] = 1; localStorage[DESK_KEY] = JSON.stringify(m); deskRender(el);
+      toast(m[n] ? "Entering " + n + ". The briefing reminds you two weeks before each deadline." : "Not entering " + n, () => { const k = deskMine(); if (k[n]) delete k[n]; else k[n] = 1; localStorage[DESK_KEY] = JSON.stringify(k); deskRender(el); }); return; }
+    if (e.target.closest("[data-desk-all]")) { el.dataset.all = "1"; deskRender(el); return; }
+    if (e.target.closest("[data-desk-ics]")) deskICS();
+  };
+}
+// A calendar file of the deadlines (yours, or all of them if you haven't picked any), with reminders a week
+// and a day before. It's made in your browser; nothing is sent anywhere.
+function deskICS() {
+  const mine = deskMine(), pick = Object.keys(mine).length ? deskRows().filter(r => r.mine) : deskRows();
+  const d8 = iso => iso.replace(/-/g, ""), nx = iso => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10).replace(/-/g, ""); };
+  const txt = s => String(s).replace(/[\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const ev = pick.flatMap(r => r.next.map(x => ["BEGIN:VEVENT", `UID:${d8(x.date)}-${r.it.name.replace(/\W+/g, "")}@frontpage`, `DTSTAMP:${now}`,
+    `DTSTART;VALUE=DATE:${d8(x.date)}`, `DTEND;VALUE=DATE:${nx(x.date)}`, `SUMMARY:${txt(r.it.name + ": " + x.label + " deadline")}`,
+    `DESCRIPTION:${txt("Confirm the date and enter at " + r.it.url)}`, `URL:${r.it.url}`,
+    "BEGIN:VALARM", "TRIGGER:-P7D", "ACTION:DISPLAY", `DESCRIPTION:${txt(r.it.name + " deadline in a week")}`, "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:${txt(r.it.name + " deadline tomorrow")}`, "END:VALARM", "END:VEVENT"]));
+  if (!ev.length) return toast("No dates announced yet for those. Check back when they are.");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Front Page//Writer's desk//EN", "CALSCALE:GREGORIAN", ...ev.flat(), "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], {type: "text/calendar"})); a.download = "writing-deadlines.ics";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(`Calendar file with ${ev.length} deadline${ev.length > 1 ? "s" : ""} saved. Open it to add them.`);
+}
+// Feeds that fixed themselves: a broken feed switches to a news search for its own site, and back when it works.
+function healHTML() {
+  const ev = (DATA.heal || []).slice().reverse(), now = (DATA.health || []).filter(h => h.backup);
+  if (!ev.length && !now.length) return "";
+  const nm = x => esc(x.replace(/^RSS /, ""));
+  return `<details class="subs"><summary><b>Feeds that fixed themselves</b> · ${now.length ? now.length + " on a backup now" : "all back on their own feeds"}</summary>
+    <p class="kbd" style="display:block">When a feed breaks three updates in a row, Front Page reads that site's stories from a news search instead, keeps trying the feed, and switches back when it works. Nothing for you to do.</p>
+    <table class="prefs">${ev.map(e => `<tr><td>${new Date(e.t * 1000).toLocaleDateString([], {month: "short", day: "numeric"})}</td><td>${nm(e.source)} (${esc(e.board)}): ${e.what === "backup" ? "feed broke, switched to a backup search" : "feed works again, back on it"}</td></tr>`).join("")}</table></details>`;
+}
+function subsHTML() {
+  const rows = DATA.subs || []; if (!rows.length) return "";
+  const direct = rows.filter(r => r.status === "direct").length;
+  return `<details class="subs"><summary><b>Where your subreddits went</b> · ${direct} of ${rows.length} have a direct replacement</summary>
+    <p class="kbd" style="display:block">Reddit can't be read without an account any more, so each old sub maps to real people and outlets elsewhere. ⚠ means nothing close exists yet, so its board's other sources stand in.</p>
+    <table class="prefs">${rows.map(r => `<tr><td>${r.status === "direct" ? "" : "⚠ "}r/${esc(r.sub)}</td><td>${r.status === "direct"
+      ? r.via.map(v => esc(v.source.replace(/^Lemmy topic '[^']*' -> /, "Lemmy ").replace(/^News search /, "News "))).join(", ")
+      : `the <a href="#" data-b="${esc(r.board)}">${esc(r.board)}</a> board`}</td></tr>`).join("")}</table></details>`;
+}
+
+// Tune: your source boosts and demotions, mutes, and the longer lists below.
+function deskPrefs() {
+  const ws = Object.entries(STATE.weights).filter(([k]) => k.startsWith("src:")).sort((a, b) => b[1] - a[1]);
+  const row = ([k, w]) => { const name = k.slice(4), pct = Math.min(100, Math.round(w / 4 * 100));
+    return `<tr><td>${esc(name)}</td><td><span class="bar" style="width:${pct}px;background:${w >= 1 ? "var(--up)" : "var(--down)"}"></span></td><td class="kbd" style="display:table-cell">${levelText(w)}</td><td><button class="x" data-reset="${esc(k)}" title="Back to normal">reset</button></td></tr>`; };
+  const dom = Object.keys(STATE.weights).filter(k => k.startsWith("dom:")).length;
+  document.querySelector(".modal")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Tune your feed</h3>
+    <p>▲ shows you more from that source, ▼ hides the story and shows less from its source. Boosts add up slowly: however many times you upvote, a source gets at most twice its usual turns, and on Today the biggest stories still lead. Your vote also never raises a whole board. Everything here stays in this browser (Sync copies it to your other devices).</p>
+    ${ws.length ? `<table class="prefs">${ws.map(row).join("")}</table>` : `<p class="empty">No votes yet. Every source gets an equal turn.</p>`}
+    ${ws.length || dom ? `<p><button class="btn" id="resetAll">Reset all source preferences</button></p>` : ""}
+    ${healHTML()}${subsHTML()}
+    <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
+    <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
+    <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p>
+    </div></div>`);
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+    const k = b.dataset.reset; delete STATE.weights[k]; await patch([{section:"weights", key:k, value:null}]); renderList(); openPrefs(); });
+  const ra = $("#resetAll"); if (ra) ra.onclick = async () => { await setList("weights", {}); renderList(); openPrefs(); };
+  $("#mSave").onclick = async () => {
+    const split = v => v.split(",").map(x => x.trim()).filter(Boolean);
+    await setList("mutedWords", split($("#mWords").value)); await setList("mutedSources", split($("#mSrc").value));
+    document.querySelector(".modal")?.remove(); renderList(); toast("Mutes saved");
+  };
+}

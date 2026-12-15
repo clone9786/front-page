@@ -185,6 +185,7 @@
   .brief .bnote { margin:12px 0 0; color:var(--faint); font-size:13px; }
   @media (min-width:900px) { .brief ol, .brief ul { display:grid; grid-template-columns:1fr 1fr; column-gap:26px; } .brief li:nth-child(2) { border-top:none; } }
   @media (max-width:899px) { .brief { padding:14px 18px 12px; } .brief .bwx { font-size:14px; } .brief ol li:nth-child(n+4) { display:none; } .brief h3 { margin-top:14px; } }
+  .brief .bd { font:600 17px/1.3 var(--serif); color:var(--text); background:none; border:none; padding:0; text-align:left; cursor:pointer; display:block; min-height:24px; }
   .fol { margin:4px 0 22px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
   .fol ul, .gt { list-style:none; margin:6px 0 0; padding:0; }
   .fol li { padding:8px 0; border-top:1px solid var(--line); }
@@ -753,7 +754,7 @@ function briefingHTML(used, ok, score) {
     <div class="brief-h"><h2>${hello}</h2><button class="btn" data-brief="done" aria-label="Put the briefing away until tomorrow morning">Done</button></div>
     ${wx ? `<p class="bwx" title="Weather data by Open-Meteo.com">${wx}</p>` : ""}
     ${rows.length ? `<h3>${esc(label)}${newN ? ` <button class="bn" data-view="unread">${newN} new &rsaquo;</button>` : ""}</h3><ol>${rows.map(r => `<li class="story" data-k="${esc(r.s.key)}"><span class="kicker">${esc(r.kick)}</span><a href="#" data-act="open">${esc(r.s.title)}</a><span class="meta">${esc(r.note)}</span></li>`).join("")}</ol>` : ""}
-    ${teams.length ? `<h3>Your teams</h3><ul class="bteams">${teams.join("")}</ul>` : ""}
+    ${teams.length ? `<h3>Your teams</h3><ul class="bteams">${teams.join("")}</ul>` : ""}${deskBrief()}
     <p class="bnote">Put together from real headlines. Nothing here is written by AI.</p></section>`;
 }
 function todayHTML() {
@@ -788,8 +789,8 @@ function todayHTML() {
     lead.forEach(s => used.add(s.key));
     const top = take(best, 4, 2), rest = take(fresh(rank(all, "hot", false)), 40, 99);
     CURRENT.push(...lead, ...top, ...rest);
-    if (!CURRENT.length) return aniSlot() + gamesHTML(board) + tcgSlot(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
-    return aniSlot() + gamesHTML(board) + tcgSlot(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
+    if (!CURRENT.length) return aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
+    return aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
       `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
   }
   const pool = order(DATA.stories.filter(s => ok(s) && !galStory(s)));
@@ -937,6 +938,7 @@ function renderList() {
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`);
   }
   $("#list").innerHTML = html;
+  if ($("#desk")) deskJS().then(() => $("#desk") && deskRender($("#desk"))).catch(() => $("#desk") && $("#desk").remove());
   if ($("#ani")) (ANI_JS || (ANI_JS = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "anime.js?v=" + VERSION; sc.onload = ok; sc.onerror = () => { ANI_JS = null; no(); }; document.head.appendChild(sc); })))
     .then(() => $("#ani") && aniRender($("#ani"))).catch(() => $("#ani") && $("#ani").remove());
   const unreadAll = DATA.stories.filter(s => !s.kept && !STATE.seen[s.key] && !galStory(s)).length;
@@ -945,7 +947,7 @@ function renderList() {
     DATA.fetched_at ? `${day} · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
   const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
   $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
-    DATA.health.map(h => `<tr><td>${h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || "")}</td></tr>`).join("") +
+    DATA.health.map(h => `<tr><td>${h.backup ? "backup" : h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || (h.backup ? "its feed is down; reading " + h.backup + " until it's back" : ""))}</td></tr>`).join("") +
     `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p><p class="kbd">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
   renderBoards();
 }
@@ -1326,39 +1328,22 @@ $("#markRead").onclick = async () => {
   renderAll();
 };
 $("#refresh").onclick = async () => { await api("/api/refresh", {method:"POST"}); DATA.refreshing = true; renderList(); setTimeout(pollRefresh, 3000); };
-function subsHTML() {
-  const rows = DATA.subs || []; if (!rows.length) return "";
-  const direct = rows.filter(r => r.status === "direct").length;
-  return `<details class="subs"><summary><b>Where your subreddits went</b> · ${direct} of ${rows.length} have a direct replacement</summary>
-    <p class="kbd" style="display:block">Reddit can't be read without an account any more, so each old sub maps to real people and outlets elsewhere. ⚠ means nothing close exists yet, so its board's other sources stand in.</p>
-    <table class="prefs">${rows.map(r => `<tr><td>${r.status === "direct" ? "" : "⚠ "}r/${esc(r.sub)}</td><td>${r.status === "direct"
-      ? r.via.map(v => esc(v.source.replace(/^Lemmy topic '[^']*' -> /, "Lemmy ").replace(/^News search /, "News "))).join(", ")
-      : `the <a href="#" data-b="${esc(r.board)}">${esc(r.board)}</a> board`}</td></tr>`).join("")}</table></details>`;
+// Tune's longer lists (feeds that fixed themselves, where your subreddits went) and the Writer's desk live in
+// desk.js, loaded the first time either is opened.
+let DESK_JS = null;
+const deskSlot = () => DATA.desk && board === DATA.desk.board ? `<div id="desk"></div>` : "";
+// The briefing's Writer's desk line: a deadline in the next two weeks for something you're entering
+// (or, if you haven't picked any yet, anything in the next week).
+function deskBrief() {
+  const D = DATA.desk; if (!D) return "";
+  let mine = {}; try { mine = JSON.parse(localStorage.fpDesk || "{}"); } catch (e) {}
+  const any = Object.keys(mine).length, t0 = new Date(new Date().toDateString() + " 12:00");
+  const hits = D.items.filter(it => !any || mine[it.name]).flatMap(it => (it.dates || []).map(([l, d]) => ({it, l, n: Math.round((new Date(d + "T12:00:00") - t0) / 864e5)})))
+    .filter(x => x.n >= 0 && x.n <= (any ? 14 : 7)).sort((a, b) => a.n - b.n);
+  return hits.length ? `<h3>Writer's desk</h3><ul>${hits.slice(0, 2).map(x => `<li><button class="bd" data-b="${esc(D.board)}">${esc(x.it.name)}</button><span class="meta">${esc(x.l)} deadline ${x.n === 0 ? "today" : x.n === 1 ? "tomorrow" : "in " + x.n + " days"}</span></li>`).join("")}</ul>` : "";
 }
-function openPrefs() {
-  const ws = Object.entries(STATE.weights).filter(([k]) => k.startsWith("src:")).sort((a, b) => b[1] - a[1]);
-  const row = ([k, w]) => { const name = k.slice(4), pct = Math.min(100, Math.round(w / 4 * 100));
-    return `<tr><td>${esc(name)}</td><td><span class="bar" style="width:${pct}px;background:${w >= 1 ? "var(--up)" : "var(--down)"}"></span></td><td class="kbd" style="display:table-cell">${levelText(w)}</td><td><button class="x" data-reset="${esc(k)}" title="Back to normal">reset</button></td></tr>`; };
-  const dom = Object.keys(STATE.weights).filter(k => k.startsWith("dom:")).length;
-  document.querySelector(".modal")?.remove();
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Tune your feed</h3>
-    <p>▲ shows you more from that source, ▼ hides the story and shows less from its source. Boosts add up slowly: however many times you upvote, a source gets at most twice its usual turns, and on Today the biggest stories still lead. Your vote also never raises a whole board. Everything here stays in this browser (Sync copies it to your other devices).</p>
-    ${ws.length ? `<table class="prefs">${ws.map(row).join("")}</table>` : `<p class="empty">No votes yet. Every source gets an equal turn.</p>`}
-    ${ws.length || dom ? `<p><button class="btn" id="resetAll">Reset all source preferences</button></p>` : ""}
-    ${subsHTML()}
-    <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
-    <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
-    <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p>
-    </div></div>`);
-  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
-    const k = b.dataset.reset; delete STATE.weights[k]; await patch([{section:"weights", key:k, value:null}]); renderList(); openPrefs(); });
-  const ra = $("#resetAll"); if (ra) ra.onclick = async () => { await setList("weights", {}); renderList(); openPrefs(); };
-  $("#mSave").onclick = async () => {
-    const split = v => v.split(",").map(x => x.trim()).filter(Boolean);
-    await setList("mutedWords", split($("#mWords").value)); await setList("mutedSources", split($("#mSrc").value));
-    document.querySelector(".modal")?.remove(); renderList(); toast("Mutes saved");
-  };
-}
+const deskJS = () => DESK_JS || (DESK_JS = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "desk.js?v=" + VERSION; sc.onload = ok; sc.onerror = () => { DESK_JS = null; no(); }; document.head.appendChild(sc); }));
+async function openPrefs() { try { await deskJS(); deskPrefs(); } catch (e) { toast("Couldn't open Tune. Check your connection."); } }
 $("#mutes").onclick = openPrefs;
 let INFO = {};
 async function openSettings() {

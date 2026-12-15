@@ -87,6 +87,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(data["anime"]["board"], "Anime & Manga")
         self.assertEqual(json.load(open(os.path.join(site, "data", "anime.json")))["shows"][0]["title"], "Test Show")
         self.assertTrue(os.path.exists(os.path.join(site, "anime.js")))
+        self.assertTrue(os.path.exists(os.path.join(site, "desk.js")))
         self.assertIn("nfl:1", [s.get("lg") for s in data["stories"]])
         # Faster phone load: the edition holds only the last day and a half; older stories, picture boards
         # and each story's full text and takes sit in per-board files read when they're looked at.
