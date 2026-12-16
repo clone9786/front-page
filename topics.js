@@ -167,7 +167,7 @@
   function chips(s) {
     const ts = topicsOf(s); if (!ts.length) return "";
     return `<div class="tps" data-tps="${esc(s.key)}"><span class="tps-h">Topics</span>${ts.map(t => { const w = wOf(t), st = w > 1.05 ? "up" : w < 0.95 ? "dn" : "";
-      return `<span class="tp ${st}"><button data-tp="1" data-t="${esc(t)}" aria-label="More on ${esc(t)}" aria-pressed="${w > 1.05}">▲</button><b>${esc(t)}</b><button data-tp="-1" data-t="${esc(t)}" aria-label="Less on ${esc(t)}" aria-pressed="${w < 0.95}">▼</button></span>`; }).join("")}</div>`;
+      return `<span class="tp ${st}"><button data-tp="1" data-t="${esc(t)}" aria-label="More on ${esc(t)}" aria-pressed="${w > 1.05}">▲</button><a href="#" data-tq="${esc(t)}" title="Search for ${esc(t)}">${esc(t)}</a><button data-tp="-1" data-t="${esc(t)}" aria-label="Less on ${esc(t)}" aria-pressed="${w < 0.95}">▼</button></span>`; }).join("")}</div>`;
   }
   function tune() {
     const all = taught().sort((a, b) => b.w - a.w);
@@ -182,7 +182,7 @@
   .tps { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:10px 0 0; font-size:13px; }
   .tps-h { color:var(--faint); font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin-right:2px; }
   .tp { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:999px; background:var(--panel); }
-  .tp b { font-weight:600; color:var(--text); padding:0 2px; max-width:16em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tp a { font-weight:600; color:var(--text); text-decoration:none; padding:0 2px; max-width:16em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tp button { background:none; border:0; color:var(--faint); font-size:11px; min-width:34px; min-height:34px; border-radius:999px; cursor:pointer; }
   .tp button:focus-visible { outline:2px solid var(--link); outline-offset:-2px; }
   .tp.up { border-color:var(--accent); } .tp.up button[data-tp="1"] { color:var(--accent); }
@@ -193,6 +193,8 @@
   const redrawChips = () => { const el = document.querySelector("[data-tps]"); if (!el) return; const s = DATA.stories.find(x => x.key === el.dataset.tps); if (s) el.outerHTML = chips(s); };
   const after = () => { RX = null; redrawChips(); if (typeof renderList === "function") renderList(); };
   document.addEventListener("click", async e => {
+    const q = e.target.closest("[data-tq]");
+    if (q) { e.preventDefault(); e.stopPropagation(); if (selected) closeStory(); $("#q").value = q.dataset.tq; renderList(); window.scrollTo(0, 0); return; }
     const b = e.target.closest("[data-tp],[data-tpk],#tpMore,#tpLess"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     if (b.id === "tpMore" || b.id === "tpLess") {
@@ -208,5 +210,16 @@
     if (b.dataset.tpk) openPrefs();
   }, true);
 
-  window.TP = {of: topicsOf, f: factor, order, vote, why, chips, tune, bump: () => { VER++; RX = null; }};
+  // Following on Today: your three strongest "more" topics that have unread stories from the last day and a half
+  // (a topic you also watch as words shows once). Tapping one searches for it.
+  function rows() {
+    const now = Date.now() / 1000, watched = new Set((typeof WATCH !== "undefined" ? WATCH : []).map(norm));
+    return taught().filter(x => x.w > 1.05 && !watched.has(norm(x.t))).sort((a, b) => b.w - a.w).map(({t}) => {
+      const pad = " " + norm(t) + " ";
+      const fresh = DATA.stories.filter(s => !s.kept && !galStory(s) && now - s.ts < 36 * 3600 && !STATE.hidden[s.key] && !STATE.seen[s.key] && !isMuted(s)
+        && (" " + norm(s.title) + " ").includes(pad)).sort((a, b) => imp(b) - imp(a));
+      return {w: t, n: fresh.length, top: fresh[0]};
+    }).filter(x => x.n).slice(0, 3);
+  }
+  window.TP = {rows, of: topicsOf, f: factor, order, vote, why, chips, tune, bump: () => { VER++; RX = null; }};
 })();
