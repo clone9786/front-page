@@ -943,9 +943,11 @@ function renderList() {
     const watching = q && WATCH.some(w => w.toLowerCase() === q.toLowerCase());
     html = `<p class="intro">${title}${view === "saved" && !q ? " · kept in this browser, ready to read with no signal" : ""}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
       (CURRENT.length ? CURRENT.map(storyHTML).join("") + (waiting ? `<p class="empty" role="status">Loading older stories…</p>` : "") : waiting ? `<div class="empty" role="status">Loading…</div>` :
-      `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`);
+      `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`) +
+      (q && DATA.arch?.length && !waiting ? `<div id="arch"></div>` : "");
   }
   $("#list").innerHTML = html;
+  if ($("#arch")) loadJS("archive.js", "").then(() => $("#arch") && archRender($("#arch"), q)).catch(() => {});
   if ($("#desk")) deskJS().then(() => $("#desk") && deskRender($("#desk"))).catch(() => $("#desk") && $("#desk").remove());
   if ($("#ani")) (ANI_JS || (ANI_JS = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "anime.js?v=" + VERSION; sc.onload = ok; sc.onerror = () => { ANI_JS = null; no(); }; document.head.appendChild(sc); })))
     .then(() => $("#ani") && aniRender($("#ani"))).catch(() => $("#ani") && $("#ani").remove());
