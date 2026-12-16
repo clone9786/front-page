@@ -1208,7 +1208,7 @@ function followingHTML() {
     if (s) { f.last = newest; const fresh = [s, ...(s.related || [])].filter(x => (x.ts || 0) > f.seen).length; rows.push({s, fresh}); }
   }
   folSave();
-  const words = watchRows();
+  const words = watchRows().concat(window.TP ? TP.rows() : []);
   if (!rows.length && !words.length) return "";
   rows.sort((a, b) => b.fresh - a.fresh);
   return `<section class="fol" aria-label="Stories and words you follow"><span class="kicker">Following</span><ul>${rows.map(({s, fresh}) =>
