@@ -1489,7 +1489,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/moods.css":
                 with open(os.path.join(HERE, "moods.css"), "rb") as f:
                     return self._send(200, f.read(), "text/css")
-            if u.path in ("/private.js", "/anime.js", "/desk.js", "/context.js"):
+            if u.path in ("/private.js", "/anime.js", "/desk.js", "/context.js", "/topics.js"):
                 with open(os.path.join(HERE, u.path[1:]), "rb") as f:
                     return self._send(200, f.read(), "text/javascript")
             if u.path == "/icon.png":

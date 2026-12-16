@@ -109,9 +109,10 @@ function deskPrefs() {
   const dom = Object.keys(STATE.weights).filter(k => k.startsWith("dom:")).length;
   document.querySelector(".modal")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Tune your feed</h3>
-    <p>▲ shows you more from that source, ▼ hides the story and shows less from its source. Boosts add up slowly: however many times you upvote, a source gets at most twice its usual turns, and on Today the biggest stories still lead. Your vote also never raises a whole board. Everything here stays in this browser (Sync copies it to your other devices).</p>
+    <p>▲ shows you more from that source and a little more on the story's topics; ▼ hides the story and shows less of both. Boosts add up slowly: however many times you upvote, a source gets at most twice its usual turns, and on Today the biggest stories still lead. Your vote also never raises a whole board. Everything here stays in this browser (Sync copies it to your other devices).</p>
     ${ws.length ? `<table class="prefs">${ws.map(row).join("")}</table>` : `<p class="empty">No votes yet. Every source gets an equal turn.</p>`}
     ${ws.length || dom ? `<p><button class="btn" id="resetAll">Reset all source preferences</button></p>` : ""}
+    ${window.TP ? TP.tune() : ""}
     ${healHTML()}${subsHTML()}
     <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
     <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
@@ -119,10 +120,38 @@ function deskPrefs() {
     </div></div>`);
   document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
     const k = b.dataset.reset; delete STATE.weights[k]; await patch([{section:"weights", key:k, value:null}]); renderList(); openPrefs(); });
-  const ra = $("#resetAll"); if (ra) ra.onclick = async () => { await setList("weights", {}); renderList(); openPrefs(); };
+  const ra = $("#resetAll"); if (ra) ra.onclick = async () => { await setList("weights", Object.fromEntries(Object.entries(STATE.weights).filter(([k]) => k.startsWith("topic:")))); renderList(); openPrefs(); };
   $("#mSave").onclick = async () => {
     const split = v => v.split(",").map(x => x.trim()).filter(Boolean);
     await setList("mutedWords", split($("#mWords").value)); await setList("mutedSources", split($("#mSrc").value));
     document.querySelector(".modal")?.remove(); renderList(); toast("Mutes saved");
+  };
+}
+
+// PC only: the AI take settings (the hosted copy has its own Settings in static.js). Kept here, off the main page.
+async function openSettings() {
+  INFO = await api("/api/info");
+  if (!INFO.local) { alert("Open Settings on the PC."); return; }
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Settings</h3>
+    <h4>AI take</h4>
+    <p>An optional, clearly labeled summary of the real comments on a story, written by Claude (${esc(INFO.ai_model)}). It never posts or pretends to be a person.</p>
+    <ol style="padding-left:18px">
+      <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>, sign in, add a few dollars of credit, and create an API key.</li>
+      <li>Paste it below and press Save. It stays in ai_key.txt on this PC only.</li>
+      <li>Press Test. Each AI take costs roughly 5 cents.</li>
+    </ol>
+    <p><input id="aiKey" type="password" placeholder="${INFO.ai_has_key ? "Saved key " + esc(INFO.ai_key_hint) + " (paste to replace)" : "sk-ant-..."}" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
+    <p><label><input type="checkbox" id="aiOn" ${INFO.ai_enabled ? "checked" : ""}> Turn on the AI take</label></p>
+    <p><button class="btn" id="aiSave">Save</button> <button class="btn" id="aiTest">Test</button> <span id="aiMsg" class="kbd"></span></p>
+    <button class="btn" onclick="this.closest('.modal').remove()">Close</button></div></div>`);
+  $("#aiSave").onclick = async () => {
+    const body = {ai_enabled: $("#aiOn").checked}; const k = $("#aiKey").value.trim(); if (k) body.api_key = k;
+    await api("/api/settings", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+    $("#aiMsg").textContent = "Saved."; $("#aiKey").value = ""; INFO = await api("/api/info");
+  };
+  $("#aiTest").onclick = async () => {
+    $("#aiMsg").textContent = "Testing...";
+    const r = await api("/api/ai_test", {method:"POST", headers:{"content-type":"application/json"}, body:"{}"});
+    $("#aiMsg").textContent = r.ok ? "Works: " + r.text : "Problem: " + r.text;
   };
 }

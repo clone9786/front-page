@@ -289,8 +289,8 @@
   .modal input, .modal textarea { background:var(--bg) !important; color:var(--text) !important; }
   .banner { padding:9px 16px; font-size:13px; background:#7f1d1d; color:#fff; }
   .kbd { color:var(--faint); font-size:12px; }
-  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(80px + env(safe-area-inset-bottom)); z-index:70; background:var(--text); color:var(--bg); border-radius:999px; padding:9px 16px; font-size:14px; box-shadow:0 4px 16px #0005; display:none; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
-  #toast button { background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; margin-left:10px; }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(80px + env(safe-area-inset-bottom)); z-index:70; background:var(--text); color:var(--bg); border-radius:18px; padding:9px 16px; font-size:14px; box-shadow:0 4px 16px #0005; display:none; width:max-content; max-width:92vw; text-align:center; line-height:1.35; }
+  #toast button { background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; margin-left:10px; white-space:nowrap; min-height:24px; }
   .prefs td { padding:4px 8px 4px 0; } .prefs .bar { display:inline-block; height:8px; border-radius:4px; vertical-align:middle; }
   .prefs .x { background:none; border:none; color:var(--dim); cursor:pointer; }
 
@@ -489,7 +489,8 @@ const imp = s => s.imp ?? (0.6 + 0.4 * Math.log2(1 + (s.norm || 0)) + 0.15 * (s.
 // Today is a daily edition, so age counts for less there than in Latest: a story everyone is covering
 // from this morning still beats a quiet one from ten minutes ago.
 // On Today importance leads: a boost counts only half as much there (at most about 1.4x).
-const edition = (s, now) => { const w = weight(s); return (imp(s) * (w > 1 ? Math.sqrt(w) : w) + (STATE.votes[s.key] === 1 ? 0.25 : 0)) / Math.pow((now - s.ts)/3600 + 2, 0.45); };
+const TPf = (s, t) => window.TP ? TP.f(s, t) : 1, TPo = l => window.TP ? TP.order(l) : l;
+const edition = (s, now) => { const w = weight(s); return (imp(s) * (w > 1 ? Math.sqrt(w) : w) * TPf(s, 1) + (STATE.votes[s.key] === 1 ? 0.25 : 0)) / Math.pow((now - s.ts)/3600 + 2, 0.45); };
 const srcWeight = s => weight(s);
 const ORDER = {}; const boardOrder = b => ORDER[b] ?? (ORDER[b] = Math.random());
 function groupBy(list, keyFn) { const m = new Map(); list.forEach(s => { const k = keyFn(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s); }); return [...m.values()]; }
@@ -506,10 +507,10 @@ function rank(list, sort, frontPage) {
     groups.sort((a, b) => srcWeight(b[0]) - srcWeight(a[0]) || score(b[0]) - score(a[0]));
     return roundRobin(groups, groups.map(g => srcWeight(g[0])));
   };
-  if (!frontPage) return bySource(list);
+  if (!frontPage) return TPo(bySource(list));
   const boards = groupBy(list, s => s.boards[0]).map(bySource);
   boards.sort((a, b) => boardOrder(a[0].boards[0]) - boardOrder(b[0].boards[0]));
-  return roundRobin(boards, boards.map(g => boardShare(g[0].boards[0])));
+  return TPo(roundRobin(boards, boards.map(g => boardShare(g[0].boards[0]))));
 }
 function matchesSearch(s, q) {
   const t = (s.title + " " + (s.body || "") + " " + s.source + " " + s.domain + " " + s.boards.join(" ") + " " + (s.related || []).map(r => r.title).join(" ")).toLowerCase();
@@ -679,7 +680,7 @@ function storyHTML(s) {
     <div class="txt" data-act="open"><h3 class="hl">${esc(s.title)}</h3>${$("#view").value === "saved" ? rlBadge(s) : ""}
       ${!STATE.seen[s.key] && s.body && s.source_kind !== "rss" ? `<p class="dek">${esc(s.body.slice(0, 220))}</p>` : ""}
       <div class="meta" style="flex-wrap:nowrap">${metaInner(s, showBoard)}
-        <span class="acts"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More from this source">&#9650;</button><button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Hide, and less from this source">&#9660;</button>
+        <span class="acts"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More like this">&#9650;</button><button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Hide, and less like this">&#9660;</button>
         <button data-act="save" title="Save">${STATE.saved[s.key] ? "&#9733;" : "&#9734;"}</button>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-act="link" title="Open the link" style="padding:2px 6px">&#8599;</a>` : ""}</span></div></div>
     ${img(s)}</article>`;
 }
@@ -1060,8 +1061,8 @@ function renderDetail() {
   const v = STATE.votes[s.key] || 0;
   const lgId = s.lg || (DATA.stories.find(x => x.key === s.key) || {}).lg, lgG = lgId && LG()[lgId];
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button><span class="sp"></span>
-      <button class="btn" data-dact="up" title="More from ${esc(s.source)}" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
-      <button class="btn" data-dact="down" title="Hide, and less from ${esc(s.source)}">&#9660;</button>
+      <button class="btn" data-dact="up" title="More like this" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
+      <button class="btn" data-dact="down" title="Hide, and less like this">&#9660;</button>
       <button class="btn" data-dact="save" aria-label="${STATE.saved[s.key] ? "Saved" : "Save"}">${STATE.saved[s.key] ? "&#9733;<span class=lbl> Saved</span>" : "&#9734;<span class=lbl> Save</span>"}</button>
       <button class="btn" data-dact="follow" style="${folKey(s) ? "color:var(--accent);border-color:var(--accent)" : ""}" aria-pressed="${folKey(s) ? "true" : "false"}" aria-label="Follow this story" title="Follow: new reports show at the top of Today">${folKey(s) ? "&#10003;<span class=lbl> Following</span>" : "+<span class=lbl> Follow</span>"}</button>
       ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>` : ""}</div>
@@ -1072,7 +1073,7 @@ function renderDetail() {
     <div class="meta"><span class="src">${esc(s.source)}</span><span class="dot">${ago(s.ts)} ago</span>${s.author ? `<span class="dot">${esc(s.author)}</span>` : ""}</div>
     ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
     ${lgG ? `<div class="lgcard"><span class="kicker">The matchup</span><div style="margin-top:8px">${gameHTML(lgG, false)}</div><div class="fine">A forecast from the Diamond Ledger model, not a person and not betting advice.</div></div>` : ""}
-    ${whyHTML(s)}
+    ${whyHTML(s)}${window.TP ? TP.chips(s) : ""}
     ${coverageHTML(s)}${ctxSlot(s)}
     <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
     ${inner}
@@ -1232,6 +1233,7 @@ function whyHTML(s) {
   if (w > 1) why.push(`you boosted ${esc(s.source)}`);
   const g = s.lg && LG()[s.lg]; if (g) why.push(`it's about an upcoming game the Ledger forecasts`);
   if (isNew0(s)) why.push("it's new since you last looked");
+  const tw = window.TP && TP.why(s); if (tw) why.push(tw);
   return `<p class="why"><b>Why it's here:</b> ${why.join(", ")}.${s.bait ? ` Its headline reads as ${s.bait === "teaser" ? "a teaser" : "rage-bait"}, so it ranks lower than its coverage alone would put it.` : ""}</p>`;
 }
 function jumpNextThread() {
@@ -1266,14 +1268,14 @@ async function storyAction(a, s) {
   if (a === "open") return openStory(s.key);
   if (a === "link") { if (!STATE.seen[s.key]) setKey("seen", s.key, Date.now()); setTimeout(renderList, 50); return; }
   if (a === "up") {
-    const was = STATE.votes[s.key]; setKey("votes", s.key, was === 1 ? null : 1); nudge(s, was === 1 ? -1 : 1);
-    toast(was === 1 ? `Vote removed · ${s.source} back to ${levelText(rawWeight(s))}` : `▲ You'll see ${levelText(rawWeight(s))} from ${s.source}`);
+    const was = STATE.votes[s.key], d = was === 1 ? -1 : 1, t = window.TP ? TP.vote(s, d) : {txt: ""}; setKey("votes", s.key, was === 1 ? null : 1); nudge(s, d);
+    toast((was === 1 ? `Vote removed · ${s.source} back to ${levelText(rawWeight(s))}` : `▲ ${levelText(rawWeight(s))} from ${s.source}`) + t.txt, () => { setKey("votes", s.key, was ?? null); nudge(s, -d); t.undo?.(); renderList(); });
   }
   if (a === "down") {
     const was = STATE.votes[s.key];
     if (was === -1) return;
-    setKey("votes", s.key, -1); nudge(s, -1);
-    toast(`Hidden · ${levelText(rawWeight(s))} from ${s.source}`, () => { setKey("votes", s.key, was ?? null); nudge(s, 1); renderList(); });
+    const t = window.TP ? TP.vote(s, -1) : {txt: ""}; setKey("votes", s.key, -1); nudge(s, -1);
+    toast(`Hidden · ${levelText(rawWeight(s))} from ${s.source}` + t.txt, () => { setKey("votes", s.key, was ?? null); nudge(s, 1); t.undo?.(); renderList(); });
   }
   if (a === "follow") return follow(s);
   if (a === "save") setKey("saved", s.key, STATE.saved[s.key] ? null : Date.now());
@@ -1347,33 +1349,7 @@ const deskJS = () => DESK_JS || (DESK_JS = new Promise((ok, no) => { const sc = 
 async function openPrefs() { try { await deskJS(); deskPrefs(); } catch (e) { toast("Couldn't open Tune. Check your connection."); } }
 $("#mutes").onclick = openPrefs;
 let INFO = {};
-async function openSettings() {
-  INFO = await api("/api/info");
-  if (!INFO.local) { alert("Open Settings on the PC."); return; }
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Settings</h3>
-    <h4>AI take</h4>
-    <p>An optional, clearly labeled summary of the real comments on a story, written by Claude (${esc(INFO.ai_model)}). It never posts or pretends to be a person.</p>
-    <ol style="padding-left:18px">
-      <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>, sign in, add a few dollars of credit, and create an API key.</li>
-      <li>Paste it below and press Save. It stays in ai_key.txt on this PC only.</li>
-      <li>Press Test. Each AI take costs roughly 5 cents.</li>
-    </ol>
-    <p><input id="aiKey" type="password" placeholder="${INFO.ai_has_key ? "Saved key " + esc(INFO.ai_key_hint) + " (paste to replace)" : "sk-ant-..."}" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
-    <p><label><input type="checkbox" id="aiOn" ${INFO.ai_enabled ? "checked" : ""}> Turn on the AI take</label></p>
-    <p><button class="btn" id="aiSave">Save</button> <button class="btn" id="aiTest">Test</button> <span id="aiMsg" class="kbd"></span></p>
-    <button class="btn" onclick="this.closest('.modal').remove()">Close</button></div></div>`);
-  $("#aiSave").onclick = async () => {
-    const body = {ai_enabled: $("#aiOn").checked}; const k = $("#aiKey").value.trim(); if (k) body.api_key = k;
-    await api("/api/settings", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
-    $("#aiMsg").textContent = "Saved."; $("#aiKey").value = ""; INFO = await api("/api/info");
-  };
-  $("#aiTest").onclick = async () => {
-    $("#aiMsg").textContent = "Testing...";
-    const r = await api("/api/ai_test", {method:"POST", headers:{"content-type":"application/json"}, body:"{}"});
-    $("#aiMsg").textContent = r.ok ? "Works: " + r.text : "Problem: " + r.text;
-  };
-}
-$("#settings").onclick = openSettings;
+$("#settings").onclick = () => deskJS().then(openSettings);
 $("#phone").onclick = async () => {
   const info = await api("/api/info");
   const links = info.phone_links || [];
@@ -1409,6 +1385,7 @@ async function pollRefresh() {
 }
 async function load() {
   api("/api/info").then(i => INFO = i);
+  const tj = loadJS("topics.js", "").catch(() => {});
   DATA = await api("/api/stories");
   // The hosted build leaves out thread_url when it's the same as url; put it back.
   (DATA.stories || []).forEach(fillS);
@@ -1419,7 +1396,7 @@ async function load() {
   addKept();
   if (!RL_INIT) { RL_INIT = true; setTimeout(rlInit, 4000); }
   if (board !== "Front page" && !DATA.boards.includes(board)) board = "Front page";
-  renderAll();
+  await tj; renderAll();
   if (DATA.refreshing) setTimeout(pollRefresh, 4000);
 }
 // Faster phone load: the hosted build sends only the last day and a half up front (stories.json).
