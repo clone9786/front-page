@@ -298,6 +298,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 50. **Anime: "If you like this, try"** (Dec 15). Every title in the Start here guide carries `like`: up to 3 of AniList members' top recommendations of the same kind (`anime.fetch_likes`: one `id_in` query per 50 titles, once a day with the guide; adult titles and blocked genres dropped by `safe()`; a failure leaves the guide without them). The explainer shows them as covers: ones in the guide open their own explainer, others link to AniList. `STARTER_VERSION` 5.
 
 51. **Votes teach topics** (b, Dec 16): see b's rules above. PC-only AI settings moved from the main page into `desk.js` to make room (main page + shim 148.2 KB). Toasts wrap instead of cutting off.
+52. **Search older stories** (Dec 16). Every headline that goes by is kept for 30 days in `cache.json` → `archive` (`build.archive_update`: time, title, link, source, board; first sighting wins; gallery boards left out), so it rides in actions/cache and never in git. Each build publishes one file per UTC day (`data/a/<day>.json`, `build.archive_files`) and lists them in `stories.json` → `arch` (`[[day, count]]`, newest first). A search shows **Older stories** under its results: a button the first time ("Search older stories too"), then `archive.js` (lazy) reads the days newest first, four at a time, showing matches as they come (links to the story, source, board, time), skipping anything already above (same link or headline). Later searches that visit reuse the loaded days. Hosted copy only. The build log prints `Archive for search: N stories over D days, X MB`. `tests/test_archive.py`.
 
 ## Backlog (in rough order)
 
@@ -341,7 +342,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 - **Offline and speed.**
   - ~~A service worker that caches the last edition~~ (PR 25).
   - Split `stories.json` by board so phones load less.
-- **Search over the archive.** Keep a rolling 30-day index (a compact JSON per day) for full-text search across past editions.
+- ~~**Search over the archive.**~~ (PR 52.) Next: full text, not just headlines.
 - **Saved → reading list.** Save comments too, add read-later with notes, and export.
 - **Screenwriter-specific.** A writers' desk board with contests and fellowship deadlines from public feeds, and loglines and trades (Deadline, Variety, The Black List blog) when legal feeds exist.
 - **Phase 2 bridge.** Let b post a comment through a PieFed/Lemmy account b controls, but only after b creates the account themselves and asks for this.

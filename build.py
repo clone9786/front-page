@@ -80,6 +80,40 @@ def desk_data(cfg, now=None):
     return {"board": d.get("board", "Screenwriting"), "items": items} if items else None
 
 
+ARCHIVE_DAYS = 30
+
+
+def archive_update(arc, stories, skip_boards, now):
+    """Search older stories: a rolling 30-day list of every headline that went by (time, title, link,
+    source, board). It rides in cache.json between builds (actions/cache), never in the repository,
+    so nothing piles up in git history."""
+    for s in stories:
+        if not s.get("title") or not s.get("boards") or any(b in skip_boards for b in s["boards"]):
+            continue
+        url = s.get("url") or s.get("thread_url")
+        if not url or s["key"] in arc:
+            continue
+        b = next((x for x in s["boards"] if x not in skip_boards), s["boards"][0])
+        arc[s["key"]] = [int(s.get("ts") or now), s["title"][:180], url, s.get("source") or "", b]
+    cutoff = now - ARCHIVE_DAYS * 86400
+    return {k: v for k, v in arc.items() if v[0] >= cutoff}
+
+
+def archive_files(arc):
+    """One small file per day (UTC), newest first in the index: {s: sources, b: boards, r: [[ts, title, url, si, bi]]}."""
+    days = {}
+    for v in arc.values():
+        days.setdefault(time.strftime("%Y-%m-%d", time.gmtime(v[0])), []).append(v)
+    files = {}
+    for day, rows in days.items():
+        rows.sort(key=lambda r: -r[0])
+        srcs, bds = sorted({r[3] for r in rows}), sorted({r[4] for r in rows})
+        si, bi = {x: i for i, x in enumerate(srcs)}, {x: i for i, x in enumerate(bds)}
+        files[day] = {"s": srcs, "b": bds, "r": [[r[0], r[1], r[2], si[r[3]], bi[r[4]]] for r in rows]}
+    index = [[d, len(files[d]["r"])] for d in sorted(files, reverse=True)]
+    return index, files
+
+
 def pick_prebuilt(stories, boards, per_board, max_age_h=24):
     """The stories most likely to be opened: the top few per board from the last day."""
     now = time.time()
@@ -237,6 +271,9 @@ def build():
             row["lg"] = ledger_hits[s["key"]]
         lite.append(slim(row))
 
+    # the 30-day archive for search (gallery boards left out: pictures, not headlines)
+    fp.CACHE["archive"] = archive_update(fp.CACHE.get("archive") or {}, stories, set(gallery), time.time())
+
     # trim the AI cache to stories still in the feed
     live = {s["key"] for s in stories}
     fp.CACHE["ai_day"] = day
@@ -300,6 +337,12 @@ def build():
     for b0, rows in extras.items():
         with open(os.path.join(OUT, "data", "x", slug.get(b0, board_slug(b0)) + ".json"), "w", encoding="utf-8") as f:
             json.dump(rows, f, ensure_ascii=False, separators=(",", ":"))
+    arc_index, arc_files = archive_files(fp.CACHE.get("archive") or {})
+    os.makedirs(os.path.join(OUT, "data", "a"))
+    for day, body in arc_files.items():
+        with open(os.path.join(OUT, "data", "a", day + ".json"), "w", encoding="utf-8") as f:
+            json.dump(body, f, ensure_ascii=False, separators=(",", ":"))
+    data["arch"] = arc_index  # [[day, stories], ...] newest first; archive.js reads the days only when you search them
     data["stories"] = main
     data["parts"] = {b: sorted(v) for b, v in parts.items()}
     data["slugs"] = slug
@@ -321,6 +364,7 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "moods.css"), OUT)
     shutil.copy(os.path.join(fp.HERE, "context.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "topics.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "archive.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
         with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:
@@ -349,6 +393,7 @@ def build():
             return sum(os.path.getsize(os.path.join(d, n)) for n in os.listdir(d)) / 1e6
         print(f"  {len(main)} stories in the edition; older stories by board {size('b'):.2f} MB, "
               f"full text and takes by board {size('x'):.2f} MB (both read only when looked at)")
+        print(f"Archive for search: {sum(n for _, n in arc_index)} stories over {len(arc_index)} days, {size('a'):.2f} MB")
     subs = fp.CACHE.get("subs", [])
     weak = [r["sub"] for r in subs if r["status"] != "direct"]
     print(f"subreddits: {len(subs) - len(weak)}/{len(subs)} have a working direct replacement")
