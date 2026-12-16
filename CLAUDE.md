@@ -299,6 +299,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 51. **Votes teach topics** (b, Dec 16): see b's rules above. PC-only AI settings moved from the main page into `desk.js` to make room (main page + shim 148.2 KB). Toasts wrap instead of cutting off.
 52. **Search older stories** (Dec 16). Every headline that goes by is kept for 30 days in `cache.json` → `archive` (`build.archive_update`: time, title, link, source, board; first sighting wins; gallery boards left out), so it rides in actions/cache and never in git. Each build publishes one file per UTC day (`data/a/<day>.json`, `build.archive_files`) and lists them in `stories.json` → `arch` (`[[day, count]]`, newest first). A search shows **Older stories** under its results: a button the first time ("Search older stories too"), then `archive.js` (lazy) reads the days newest first, four at a time, showing matches as they come (links to the story, source, board, time), skipping anything already above (same link or headline). Later searches that visit reuse the loaded days. Hosted copy only. The build log prints `Archive for search: N stories over D days, X MB`. `tests/test_archive.py`.
+53. **Discussion, together** (Dec 16). When a story is talked about in more than one place (its own thread, related reports, Hacker News or Lemmy threads found by link or headline), the Discussion tab opens on **Together**: every place's comments in one list, sorted by the usual best/new/old, each top comment saying where it's from (linked). Pills switch to one place (`DPLACE`, reset per story). Main page + shim 149.7 KB: **no room left**; anything new must go in a lazy file, or trim first.
 
 ## Backlog (in rough order)
 
@@ -334,7 +335,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 - **A morning edition.** An optional daily digest page (or a PWA notification, with no accounts) built from the boards b reads most. b has to say yes to notifications.
 - **Better discussion.**
   - ~~Rank comment threads by substance; collapse jokes into one line~~ (PR 35).
-  - Show where the same link is being discussed across platforms side by side.
+  - ~~Show where the same link is being discussed across platforms side by side~~ (PR 53, Together).
 - **Personal signal without a feed algorithm.**
   - "More like this" and "less like this" at the topic level, not only the source level.
   - Show why each story is on the page ("because you boosted X").
