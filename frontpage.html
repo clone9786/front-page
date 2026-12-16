@@ -149,6 +149,7 @@
   .dtabs .tab { padding:6px 12px; border:none; border-radius:999px; }
   .dtabs .tab.on { background:var(--panel); box-shadow:var(--shadow); }
   .csort { font-size:13px; color:var(--faint); } .csort button { background:none; border:none; color:var(--dim); cursor:pointer; padding:0 4px; } .csort .on { color:var(--text); font-weight:600; }
+  .places { display:flex; gap:6px; overflow-x:auto; margin:4px 0 10px; scrollbar-width:none; } .places button { flex:none; border:1px solid var(--line); background:var(--panel); color:var(--dim); border-radius:999px; padding:6px 12px; min-height:36px; font-size:14px; cursor:pointer; } .places [aria-pressed=true] { color:var(--text); border-color:var(--text); font-weight:600; } .places small { color:var(--faint); font-size:11px; }
   .thread-h { margin:22px 0 8px; font-size:12px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; }
   .c { margin:12px 0 0; }
   .c .kids { margin-left:13px; padding-left:14px; border-left:2px solid var(--line); }
@@ -972,7 +973,7 @@ function aniSlot() {
 }
 
 /* ---------------- discussion ---------------- */
-let DTAB = "source", DISC = null, CSORT = localStorage.fpCsort || "best";
+let DPLACE = "all", DTAB = "source", DISC = null, CSORT = localStorage.fpCsort || "best";
 // "Best" puts substance first, not applause: real length, the conversation it started, and links to
 // evidence count most; votes count a little. One-liners with no replies sink and show on one line.
 function substance(c) {
@@ -994,12 +995,12 @@ function commentHTML(c, depth) {
   const long = (c.text || "").length > 900;
   return `<div class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""} ${depth === 0 && CSORT === "best" && isQuip(c) ? "quip" : ""}">
     <div class="who"><span class="av" style="background:${hue(c.author)}">${esc((c.author || "?").replace(/^@/, "")[0].toUpperCase())}</span><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
-      <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}</span><button class="tog" title="Collapse">&#8211;</button></div>
+      <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}${c.from ? ` · <a href="${esc(c.from.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(c.from.source)}</a>` : ""}</span><button class="tog" title="Collapse">&#8211;</button></div>
     <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
     <div class="kids">${(c.replies || []).map(r => commentHTML(r, depth + 1)).join("")}</div></div>`;
 }
 async function openStory(key) {
-  selected = key;
+  selected = key; DPLACE = "all";
   const s = DATA.stories.find(x => x.key === key);
   if (!STATE.seen[key]) setKey("seen", key, Date.now());
   folSeen(s);
@@ -1044,9 +1045,12 @@ function renderDetail() {
   let inner = "";
   if (DTAB === "article") inner = d.art ? articleHTML(d.art, s) : d.art === 0 ? `<div class="empty">${esc(s.source)} doesn't let other apps read its pages${rlRelay() ? "" : " (your relay in Private can help with some sites)"}. <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open it &#8599;</a></div>` : (readHere(s), `<div class="empty" role="status">Getting the article…</div>`);
   else if (DTAB === "source") {
-    inner = nThreads ? `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
-      d.threads.filter(t => t.comments.length).map(t =>
-      `<div class="thread-h">From <a href="${esc(t.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a> · ${countTree(t.comments)} comments</div>` +
+    // Where it's being talked about, together: every place's comments in one list (each says where it's from), or one place.
+    const pl = d.threads.filter(t => t.comments.length), one = pl[DPLACE];
+    const mix = pl.length > 1 && !one ? [{source: "", comments: pl.flatMap(t => t.comments.map(c => ({...c, from: t})))}] : one ? [one] : pl;
+    inner = nThreads ? (pl.length > 1 ? `<div class="places" role="group" aria-label="Where it's discussed">${[["all", "Together", nThreads], ...pl.map((t, i) => [i, t.source, countTree(t.comments)])].map(([k, n, c]) => `<button data-pl="${k}" aria-pressed="${(one ? DPLACE : "all") === String(k)}">${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "") + `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
+      mix.map(t => (t.source ? 
+      `<div class="thread-h">From <a href="${esc(t.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a> · ${countTree(t.comments)} comments</div>` : "") +
       sortTree(t.comments).map(c => commentHTML(c, 0)).join("")).join("")
       : `<div class="empty">No real discussion of this story yet. Check back later, or look at Elsewhere.</div>`;
   } else if (DTAB === "elsewhere") {
@@ -1305,6 +1309,7 @@ document.addEventListener("click", async e => {
   }
   const az = t.closest("[data-asz]"); if (az) { localStorage.fpArt = Math.max(15, Math.min(25, (+localStorage.fpArt || 19) + 2 * az.dataset.asz)); return renderDetail(); }
   const dt = t.closest("[data-dt]"); if (dt) { DTAB = dt.dataset.dt; renderDetail(); return; }
+  const pb = t.closest("[data-pl]"); if (pb) { DPLACE = pb.dataset.pl; return renderDetail(); }
   const cs = t.closest("[data-cs]"); if (cs) { CSORT = cs.dataset.cs; localStorage.fpCsort = CSORT; renderDetail(); return; }
   const wq = t.closest("[data-watch]"); if (wq) return toggleWatch(wq.dataset.watch);
   const sq = t.closest("[data-q]"); if (sq) { e.preventDefault(); $("#q").value = sq.dataset.q; renderList(); window.scrollTo(0, 0); return; }
