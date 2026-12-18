@@ -663,7 +663,7 @@ function pvRender(appended) {
     <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_BLUR ? "Unblur" : "Blur"}</button><button class="btn" data-pv="reload">Refresh</button>`}
     <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : `Sources${bad ? ` (${bad} can't load)` : ""}`}</button></div></div>
     ${showManage ? pvManageHTML() : pvDirectHTML()}
-    ${groups.length > 1 ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g === "saved" ? "&#9829; Saved" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div>` : ""}
+    ${groups.length > 1 || all.length ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g === "saved" ? "&#9829; Saved" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}<button data-swipe>Swipe</button></div>` : ""}
     ${froms.length > 1 && PV_FILTER !== "saved" ? `<label class="pv-src"><span>Source</span><select id="pvSrc"><option value="">All ${froms.length} sources</option>${froms.map(f => `<option${f === PV_SRC ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label>` : ""}
     <div class="${PV_BLUR ? "pv-blur" : ""}">${body}</div>`;
   $("#health").innerHTML = "";
