@@ -31,6 +31,10 @@ class SwipeTest(unittest.TestCase):
         private = (HERE / "private.js").read_text(encoding="utf-8")
         self.assertNotIn("fpSwipe", private)
 
+    def test_no_haptics(self):
+        # b, Dec 18: "no haptics".
+        self.assertNotIn("vibrate", JS)
+
     def test_no_source_names(self):
         # Like Private, nothing here may name a site: sources are only ever b's own list.
         self.assertNotRegex(JS, r"https?://[a-z0-9.-]+\.[a-z]{2,}")
