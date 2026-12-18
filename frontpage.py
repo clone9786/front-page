@@ -71,8 +71,8 @@ def _host_sem(url):
     host = urllib.parse.urlsplit(url).netloc
     with HOST_LOCK:
         if host not in HOST_LIMITS:
-            # be polite: max 4 requests at once per site, 2 for lemmy.world (it rate-limits hard)
-            HOST_LIMITS[host] = threading.Semaphore(2 if host == "lemmy.world" else 4)
+            # be polite: max 4 requests at once per site, 2 for lemmy.world (it rate-limits hard) and MetaFilter (small)
+            HOST_LIMITS[host] = threading.Semaphore(2 if host == "lemmy.world" or host.endswith("metafilter.com") else 4)
         return HOST_LIMITS[host]
 
 
@@ -399,7 +399,9 @@ def fetch_lemmy(src, cfg):
 XML_NS = {"a": "http://www.w3.org/2005/Atom",
           "content": "http://purl.org/rss/1.0/modules/content/",
           "dc": "http://purl.org/dc/elements/1.1/",
-          "media": "http://search.yahoo.com/mrss/"}
+          "media": "http://search.yahoo.com/mrss/",
+          "wfw": "http://wellformedweb.org/CommentAPI/",
+          "slash": "http://purl.org/rss/1.0/modules/slash/"}
 
 IMG_RE = re.compile(r'<img[^>]+src="(https?://[^"]+)"', re.I)
 IMG_EXT = re.compile(r"\.(jpe?g|png|webp|gif)(\?|$)", re.I)
@@ -484,6 +486,12 @@ def fetch_rss(src, cfg):
             body = ""  # Google News descriptions only repeat the headline and a tracking link
         if keywords and not any(k in (title + " " + body).lower() for k in keywords):
             continue
+        # WordPress and similar sites publish each post's reader comments as a feed (wfw:commentRss).
+        cfeed = _xml_text(it, "wfw:commentRss")
+        try:
+            ncom = int(_xml_text(it, "slash:comments") or 0)
+        except ValueError:
+            ncom = 0
         out.append({
             "id": "rss:" + norm_url(link or (src["url"] + "#" + str(i))),
             "title": html.unescape(title),
@@ -495,12 +503,72 @@ def fetch_rss(src, cfg):
             "author": author,
             "score": 0,
             "comments": 0,
+            "cfeed": cfeed if cfeed.startswith("http") else None,
+            "ccount": ncom if cfeed.startswith("http") else 0,
             "ts": iso_to_ts(date),
             "thread_url": link,
             "body": body,
             "_links": re.findall(r'href="(https?://[^"]+)"', desc_raw or ""),
             "image": None if "news.google.com" in src["url"] else rss_image(it, desc_raw),
         })
+    return out
+
+
+# ------------------------------------------------------------------ MetaFilter
+# A small, moderated community (members paid a one-time $5 to join, which keeps bots out) with unusually
+# thoughtful comments. Its public RSS feeds are read like any feed; each post's comments come from its own
+# feed (<site>/<id>/rss), at build time only (the site doesn't allow reading from other pages).
+MEFI_RE = re.compile(r"https?://(www|ask|fanfare|metatalk)\.metafilter\.com/(\d+)(?:/|$)")
+MEFI_NAMES = {"www": "MetaFilter", "ask": "Ask MetaFilter", "fanfare": "FanFare", "metatalk": "MetaTalk"}
+
+
+def fetch_mefi(src, cfg):
+    out = []
+    for it in fetch_rss(dict(src, type="rss"), cfg):
+        m = MEFI_RE.match(it.get("url") or "")
+        if not m:
+            continue
+        host, pid = m.groups()
+        ext = [l for l in it.get("_links") or [] if "metafilter.com" not in l]
+        it.update({"id": f"mefi:{host}:{pid}", "thread_url": it["url"], "url": ext[0] if ext and host == "www" else it["url"],
+                   "source": src.get("name") or MEFI_NAMES[host], "source_kind": "mefi", "cfeed": None, "ccount": 0})
+        out.append(it)
+    return out
+
+
+# Comment feeds (MetaFilter threads, WordPress posts): flat, oldest first. Each feed is read at most once
+# every 80 minutes, kept in cache.json (cfeeds) for 4 days, so a busy build doesn't hammer small sites.
+CFEED_FRESH, CFEED_KEEP = 80 * 60, 4 * 86400
+
+
+def comment_feed_tree(url):
+    memo = CACHE.setdefault("cfeeds", {})
+    hit = memo.get(url)
+    if hit and time.time() - hit["at"] < CFEED_FRESH:
+        return hit["c"]
+    raw = http_get(url, accept="application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5", tries=2)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        root = ET.fromstring(xml_repair(raw))
+    items = root.findall(".//item")
+    anchored = any("#" in _xml_text(it, "link") for it in items)
+    out = []
+    for it in items:
+        if anchored and "#" not in _xml_text(it, "link"):
+            continue  # the post itself, not a comment
+        title = _xml_text(it, "title")
+        m = re.search(r"\bby:?\s+(.+?)\s*$", title, re.I)
+        author = _xml_text(it, "dc:creator") or (m.group(1) if m else "")
+        text = html_to_text(_xml_text(it, "content:encoded", "description"))
+        if not text or not author:
+            continue
+        out.append({"author": html.unescape(author), "text": text, "ts": iso_to_ts(_xml_text(it, "pubDate", "dc:date")),
+                    "score": None, "replies": []})
+    out.sort(key=lambda c: c["ts"] or 0)
+    memo[url] = {"at": time.time(), "c": out}
+    for k in [k for k, v in memo.items() if time.time() - v["at"] > CFEED_KEEP]:
+        memo.pop(k, None)
     return out
 
 
@@ -612,7 +680,7 @@ def fetch_fourchan(src, cfg):
 
 FETCHERS = {"hn_front": fetch_hn_front, "hn_search": fetch_hn_search,
             "lemmy": fetch_lemmy, "lemmy_topic": fetch_lemmy_topic, "rss": fetch_rss,
-            "news": fetch_news, "bsky_search": fetch_bsky_search, "fourchan": fetch_fourchan}
+            "news": fetch_news, "bsky_search": fetch_bsky_search, "fourchan": fetch_fourchan, "mefi": fetch_mefi}
 
 
 def source_label(src):
@@ -632,6 +700,8 @@ def source_label(src):
         return f"Bluesky search '{src['query']}'"
     if t == "fourchan":
         return f"4chan /{src['board']}/"
+    if t == "mefi":
+        return f"MetaFilter {src.get('name') or src['url']}"
     return "HN front page"
 
 
@@ -1139,6 +1209,12 @@ def thread_for(source_id):
     if kind == "lemmy":
         inst, _, pid = rest.partition(":")
         return lemmy_tree(inst, pid)
+    if kind == "mefi":
+        host, _, pid = rest.partition(":")
+        if host in MEFI_NAMES and pid.isdigit():
+            return comment_feed_tree(f"https://{host}.metafilter.com/{pid}/rss")
+    if kind == "feed" and rest.startswith("http"):
+        return comment_feed_tree(rest)
     return []
 
 
@@ -1361,6 +1437,9 @@ def discussion(key, want_ai=False):
     ids += [{"id": a["id"], "source": a["source"], "thread_url": a["thread_url"]} for a in story["also"]]
     ids += [{"id": r["id"], "source": r["source"], "thread_url": r["thread_url"]}
             for r in story.get("related", []) if r.get("comments")]
+    # readers' comments on the article itself, where the site publishes them as a feed
+    ids += [{"id": "feed:" + x["cfeed"], "source": x["source"] + " readers", "thread_url": (x.get("url") or "") + "#comments"}
+            for x in [story] if x.get("cfeed") and x.get("ccount")]
     seen_ids = set()
     ids = [t for t in ids if not (t["id"] in seen_ids or seen_ids.add(t["id"]))]
     known = {t["id"] for t in ids}

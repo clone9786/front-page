@@ -979,7 +979,7 @@ let DPLACE = "all", DTAB = "source", DISC = null, CSORT = localStorage.fpCsort |
 function substance(c) {
   const words = (c.text || "").split(/\s+/).filter(Boolean).length;
   const v = Math.min(words, 150) / 30 + 1.5 * Math.log2(1 + countTree(c.replies || [])) + (/https?:\/\//.test(c.text || "") ? 0.7 : 0) + 0.3 * Math.log2(1 + Math.max(c.score || 0, 0));
-  return isQuip(c) ? v * 0.3 : v;
+  return (isQuip(c) ? v * 0.3 : v) * (/^!|lemmy/i.test(c.from?.source) ? .5 : 1);  // Together: Lemmy counts half (b)
 }
 function isQuip(c) { return (c.text || "").length < 70 && !(c.replies || []).length; }
 function sortTree(nodes, depth = 0) {

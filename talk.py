@@ -4,7 +4,8 @@ A thread scores for people talking *with* each other, not for size or applause: 
 something to say (25+ words), replies from a different person (an exchange), how many people took
 part, and how many places it's discussed. Everything is on a log scale, so a 900-comment thread
 doesn't bury a good 40-comment one. Votes are never used. Rage-bait and teaser headlines are left
-out, because a fight a headline was written to start isn't a good conversation.
+out, because a fight a headline was written to start isn't a good conversation. Places count by quality
+(`place_weight`: Lemmy at half, Bluesky at 0.7), because b finds Hacker News-style discussion far better.
 
 data/talk.json:
   t    built at
@@ -51,11 +52,36 @@ def excerpt(t, n):
     return cut + "…"
 
 
+def place_weight(source):
+    """b, Dec 18: Hacker News-style discussion is worth far more than Lemmy's. A place's comments count
+    at this weight. Lemmy communities show as "!name" or "Lemmy …"."""
+    s = source or ""
+    if s.startswith("!") or "lemmy" in s.lower():
+        return 0.5
+    if s.startswith("@") or "bluesky" in s.lower():
+        return 0.7
+    return 1.0
+
+
+def flat_exchanges(comments):
+    """Flat threads (MetaFilter, site comment sections) have no reply links, so a comment that names
+    someone who commented earlier counts as a reply to them."""
+    seen, n = [], 0
+    for c in comments:
+        a, t = c.get("author") or "", (c.get("text") or "").lower()
+        if words(t) >= 8 and any(len(x) >= 3 and x != a and re.search(r"(?<![\w])" + re.escape(x.lower()) + r"(?![\w])", t) for x in seen):
+            n += 1
+        if a and a not in seen:
+            seen.append(a)
+    return n
+
+
 def score(d):
     """(score, comments, people) for one discussion; score 0 when it isn't a conversation."""
     threads = [t for t in d.get("threads") or [] if t.get("comments")]
-    people, subst, exch, n = set(), 0, 0, 0
+    people, subst, exch, n = set(), 0.0, 0.0, 0
     for t in threads:
+        wt, nested = place_weight(t.get("source")), any(c.get("replies") for c in t["comments"])
         for c, p in walk(t["comments"]):
             n += 1
             a = c.get("author")
@@ -63,9 +89,11 @@ def score(d):
                 people.add((t.get("source"), a))
             w = words(c.get("text"))
             if w >= 25:
-                subst += 1
+                subst += wt
             if p is not None and a and a != p.get("author") and w >= 8:
-                exch += 1
+                exch += wt
+        if not nested:
+            exch += wt * flat_exchanges(t["comments"])
     if subst < MIN_SUBST or exch < MIN_EXCH:
         return 0, n, len(people)
     v = math.log2(1 + subst) + 1.5 * math.log2(1 + exch) + 0.5 * math.log2(1 + len(people)) + 0.5 * (len(threads) - 1)
@@ -74,13 +102,14 @@ def score(d):
 
 def highlight(d):
     """The most substantial top comment (20+ words) and its best reply from someone else."""
-    best = None
+    best, bv = None, 0
     for t in d.get("threads") or []:
         for c in t.get("comments") or []:
             if not c.get("author") or words(c.get("text")) < 20:
                 continue
-            if best is None or substance(c) > substance(best[0]):
-                best = (c, t)
+            v = substance(c) * place_weight(t.get("source"))
+            if best is None or v > bv:
+                best, bv = (c, t), v
     if not best:
         return None, None
     c, t = best

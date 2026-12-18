@@ -115,18 +115,21 @@ def archive_files(arc):
     return index, files
 
 
-def pick_prebuilt(stories, boards, per_board, max_age_h=24):
+def pick_prebuilt(stories, boards, per_board, max_age_h=24, mefi_max=25):
     """The stories most likely to be opened: the top few per board from the last day."""
     now = time.time()
     chosen, seen = [], set()
     for b in boards:
         pool = [s for s in stories if b in s["boards"] and now - s["ts"] < max_age_h * 3600]
-        pool.sort(key=lambda s: -(s.get("norm", 0) + 0.15 * len(s.get("related") or []) + 0.02 * (s.get("comments") or 0)))
+        pool.sort(key=lambda s: -(s.get("norm", 0) + 0.15 * len(s.get("related") or []) + 0.02 * ((s.get("comments") or 0) + (s.get("ccount") or 0))))
         for s in pool[:per_board]:
             if s["key"] not in seen:
                 seen.add(s["key"])
                 chosen.append(s)
-    return chosen
+    # MetaFilter threads can't be read from the browser, so its recent posts are always pre-built.
+    mefi = sorted((s for s in stories if s["id"].startswith("mefi:") and now - s["ts"] < 36 * 3600 and s["key"] not in seen),
+                  key=lambda s: -s["ts"])
+    return chosen + mefi[:mefi_max]
 
 
 def build():
@@ -228,6 +231,9 @@ def build():
     sep = [x["name"] for x in cfg.get("boards", []) if x.get("gallery") or x.get("layout")]
     tk = talk.pick([(s, d, prebuilt[s["key"]]) for s, d in results if s["key"] in prebuilt], time.time(), sep)
     fp.save_json(os.path.join(OUT, "data", "talk.json"), tk)
+    rd = [t for s, d in results if not d.get("error") for t in d.get("threads", []) if t.get("comments") and (t["source"].endswith(" readers") or "MetaFilter" in t["source"] or t["source"] == "FanFare")]
+    print(f"Readers' comments and MetaFilter: {len(rd)} threads with comments, {sum(len(t['comments']) for t in rd)} comments:",
+          ", ".join(sorted({t["source"] for t in rd}))[:600])
     print(f"Best conversations: {len(tk['top'])} picked from {len(tk['n'])} discussions:",
           "; ".join(f"{x['b']}: {x['h'][:50]} ({x['n']} comments, {x['a']} people, score {x['v']})" for x in tk["top"]))
 
@@ -250,7 +256,7 @@ def build():
         for k, v in d.items():
             if v is None or v == "" or (k == "thread_url" and v == d.get("url")):
                 continue
-            if top and (k == "score" or (k == "key" and v == key_from_url(d.get("url"))) or (k == "source_kind" and v == "rss") or (k == "feed" and v == d.get("source"))
+            if top and (k in ("score", "cfeed", "ccount") or (k == "key" and v == key_from_url(d.get("url"))) or (k == "source_kind" and v == "rss") or (k == "feed" and v == d.get("source"))
                         or (k == "domain" and v == plain_host(d.get("url")))):
                 continue
             if not top and (k == "score" or (k in ("id", "comments") and not d.get("comments") and "title" in d)):
