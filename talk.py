@@ -9,7 +9,7 @@ out, because a fight a headline was written to start isn't a good conversation. 
 
 data/talk.json:
   t    built at
-  top  up to MAX picks, one per board: k (story key), pre (its discussion file), h (headline),
+  top  up to MAX picks, one per board (the page spreads them across sections): k (story key), pre (its discussion file), h (headline),
        b (board), n (comments), a (people), p (places), q (a top comment excerpt: a author,
        x text, s place, u thread link) and r (the best reply to it from someone else, or none)
   n    {pre id: comment count} for every pre-built discussion, so the page can say
@@ -18,7 +18,7 @@ data/talk.json:
 import math
 import re
 
-MAX = 8
+MAX = 14  # the page shows 3-4, spread across sections (talk.js), and the rest behind "More"
 MIN_SUBST = 3    # comments with 25+ words
 MIN_EXCH = 2     # replies to a different person
 
