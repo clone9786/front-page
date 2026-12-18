@@ -33,6 +33,9 @@
 .pv-read { max-width:680px; margin:0 auto; font:18px/1.6 var(--serif); }
 .pv-read p { margin:0 0 1em; }
 .pv-stream { max-width:680px; margin:0 auto; }
+.pv-newer { position:sticky; height:0; z-index:11; display:flex; justify-content:center; align-items:flex-start; }
+.pv-newer .btn { box-shadow:var(--shadow); }
+.pv-last { max-width:680px; margin:0 auto; padding:14px 0; text-align:center; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); border-bottom:1px solid var(--line); }
 .pv-post { padding:14px 0 22px; border-bottom:1px solid var(--line); }
 .pv-post .meta { margin:0 0 8px; }
 .pv-post .meta .sp { flex:1; }
@@ -126,7 +129,7 @@ const pvTime = s => (Date.parse(s) || 0) / 1000;
 // --- one fetcher per kind; each returns [{title, kind, thumb, src, link, ts, snippet}] ---
 const PV_FETCH = {
   async lemmy(s, cur) {
-    const page = cur || 1, d = await pvFetch(`https://${s.inst}/api/v3/post/list?community_name=${encodeURIComponent(s.name)}&sort=Hot&limit=30&page=${page}&show_nsfw=true`, "json");
+    const page = cur || 1, d = await pvFetch(`https://${s.inst}/api/v3/post/list?community_name=${encodeURIComponent(s.name)}&sort=New&limit=30&page=${page}&show_nsfw=true`, "json");
     return pvPage((d.posts || []).length ? page + 1 : null, (d.posts || []).filter(pv => !pv.post.removed && !pv.post.deleted).map(pv => {
       const p = pv.post, m = pvMedia(p.url), body = (p.body || "").trim();
       const kind = m.kind !== "link" ? m.kind : !p.url && body.length > 400 ? "text" : "link";
@@ -147,8 +150,8 @@ const PV_FETCH = {
   async redgifs(s, cur) {
     const tok = await pvRedgifsToken(), page = cur || 1;
     const q = s.mode === "users" ? `users/${encodeURIComponent(s.name)}/search?order=new&count=40`
-      : s.mode === "niches" ? `niches/${encodeURIComponent(s.name)}/gifs?order=trending&count=40`
-      : `gifs/search?search_text=${encodeURIComponent(s.name)}&order=trending&count=40`;
+      : s.mode === "niches" ? `niches/${encodeURIComponent(s.name)}/gifs?order=new&count=40`
+      : `gifs/search?search_text=${encodeURIComponent(s.name)}&order=new&count=40`;
     const d = await pvFetch("https://api.redgifs.com/v2/" + q + "&page=" + page, "json", {Authorization: "Bearer " + tok});
     return pvPage(page < (d.pages || 0) ? page + 1 : null, (d.gifs || []).map(pvRedgif));
   },
@@ -341,7 +344,7 @@ const pvFavKey = x => x.src || x.link;
 const pvIsFav = x => PV.fav.some(f => pvFavKey(f) === pvFavKey(x));
 function pvToggleFav(x) {
   const k = pvFavKey(x), had = pvIsFav(x);
-  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, w: x.w, h: x.h, full: x.full, saved: Date.now()}, ...PV.fav].slice(0, 1000);
+  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, est: x.est, w: x.w, h: x.h, full: x.full, saved: Date.now()}, ...PV.fav].slice(0, 1000);
   pvSave(); return !had;
 }
 // Preview-only pictures (a board whose API is off): opening one reads its post page for the full file.
@@ -356,22 +359,56 @@ window.pvFull = async (p, i) => {
     if (PV_OPEN === i && PV_LIST[i] === p) pvViewer(i);
   } catch (e) {}
 };
+// --- the stream is newest first, by when each thing was posted ---
+// Sources are read a page at a time, so a post is shown only once no source with more pages could still
+// have something newer (PV_EDGE): every page loaded after that is older than everything above it, and
+// "load more" only ever adds to the end. Things with no posting date (plain pages, some picture boards)
+// are dated by when this browser first saw them, so they're new once and then sink with everything else.
+let PV_POOL = [], PV_OLDEST = {}, PV_SEEN = null, PV_SEEN_T = 0, PV_LAST = null;
+const pvNewest = (a, b) => b.ts - a.ts;
+function pvStamp(items) {
+  if (!PV_SEEN) { try { PV_SEEN = JSON.parse(localStorage.fpPvSeen || "{}"); } catch (e) { PV_SEEN = {}; } }
+  const now = Date.now() / 1000; let changed = false;
+  items.forEach((x, i) => { if (x.ts) return; const k = pvKey(x); if (!PV_SEEN[k]) { PV_SEEN[k] = Math.round(now) - i; changed = true; } x.ts = PV_SEEN[k]; x.est = 1; });
+  if (changed) { clearTimeout(PV_SEEN_T); PV_SEEN_T = setTimeout(() => {
+    const keep = Object.entries(PV_SEEN).filter(([, t]) => t > now - 30 * 86400).sort((a, b) => b[1] - a[1]).slice(0, 6000);
+    PV_SEEN = Object.fromEntries(keep); try { localStorage.fpPvSeen = JSON.stringify(PV_SEEN); } catch (e) {}
+  }, 1000); }
+  return items;
+}
+// The oldest post loaded from any source that still has more pages: nothing older is shown yet.
+const pvEdge = () => Math.max(-Infinity, ...Object.keys(PV_NEXT).filter(l => PV_NEXT[l] && l in PV_OLDEST).map(l => PV_OLDEST[l]));
+// Newer posts that arrive after you've started scrolling wait behind a "newer" button instead of pushing the page.
+function pvWaiting() {
+  if (!PV_ITEMS?.length) return [];
+  const have = new Set(PV_ITEMS.map(pvKey)), bottom = PV_ITEMS[PV_ITEMS.length - 1].ts, edge = pvEdge();
+  return PV_POOL.filter(x => x.ts > bottom && x.ts >= edge && !have.has(pvKey(x)));
+}
+function pvRelease(first) {
+  const edge = pvEdge(), have = new Set((PV_ITEMS || []).map(pvKey));
+  const ready = PV_POOL.filter(x => x.ts >= edge && !have.has(pvKey(x))).sort(pvNewest);
+  if (first || !PV_ITEMS || !PV_ITEMS.length) { PV_ITEMS = ready; return "all"; }
+  const bottom = PV_ITEMS[PV_ITEMS.length - 1].ts, newer = ready.filter(x => x.ts > bottom);
+  if (newer.length && window.scrollY < 300 && PV_OPEN < 0) { PV_ITEMS = PV_ITEMS.concat(ready).sort(pvNewest); return "all"; }
+  PV_ITEMS = PV_ITEMS.concat(ready.filter(x => x.ts <= bottom)); return "end";
+}
 async function pvLoad(more) {
   if (more && (PV_LOADING || !Object.values(PV_NEXT).some(Boolean))) return;
   const gen = more ? PV_GEN : ++PV_GEN, status = more ? PV_STATUS : {};
-  if (!more) PV_NEXT = {};
+  if (!more) { PV_NEXT = {}; PV_POOL = []; PV_OLDEST = {}; if (PV_LAST === null) { PV_LAST = +localStorage.fpPvLast || 0; localStorage.fpPvLast = Math.round(Date.now() / 1000); } }
   PV_LOADING = true;
-  const lines = more ? PV.sources.filter(l => PV_NEXT[l]) : PV.sources;
-  // Show what has arrived as sources finish (slow or rate-limited sites don't hold up the rest);
-  // later arrivals are added at the end, so nothing jumps under your thumb.
+  // Next pages only from the sources holding the line (their oldest post is the newest of the oldests).
+  const lines = more ? PV.sources.filter(l => PV_NEXT[l]).sort((a, b) => (PV_OLDEST[b] ?? Infinity) - (PV_OLDEST[a] ?? Infinity)).slice(0, 6) : PV.sources;
+  // Show what has arrived as sources finish (slow or rate-limited sites don't hold up the rest).
   let pend = [], timer = 0, shown = !!more;
   const flush = () => {
     clearTimeout(timer); timer = 0;
-    if (gen !== PV_GEN || !pend.length) return;
-    const fresh = roundRobin(pend); pend = [];  // every source gets a turn, like the rest of Front Page
-    const seen = new Set((PV_ITEMS || []).map(pvKey)), uniq = fresh.filter(x => { const k = pvKey(x); if (seen.has(k)) return false; seen.add(k); return true; });
-    PV_ITEMS = (shown && PV_ITEMS ? PV_ITEMS : []).concat(uniq); PV_STATUS = status;
-    if ($("#view").value === "private") pvRender(shown);
+    if (gen !== PV_GEN) return;
+    const seen = new Set(PV_POOL.map(pvKey));
+    for (const x of pend.flat()) { const k = pvKey(x); if (!seen.has(k)) { seen.add(k); PV_POOL.push(x); } }
+    pend = []; PV_STATUS = status;
+    const how = pvRelease(!shown);
+    if ($("#view").value === "private") pvRender(how === "end");
     shown = true;
   };
   if (!more) PV_ITEMS = null;
@@ -380,20 +417,18 @@ async function pvLoad(more) {
     if (!s) { status[line] = {err: "not a link this can read"}; return; }
     try {
       const r = await PV_FETCH[s.kind](s, more ? PV_NEXT[line] : null);
-      const items = (await pvResolve(r.items)).filter(x => x.title || x.thumb || x.src).map(x => ({...x, from: pvName(line)}));
+      const items = pvStamp((await pvResolve(r.items)).filter(x => x.title || x.thumb || x.src).map(x => ({...x, from: pvName(line)})));
+      if (gen !== PV_GEN) return;
       PV_NEXT[line] = items.length ? r.next : null;
+      if (items.length) PV_OLDEST[line] = Math.min(PV_OLDEST[line] ?? Infinity, ...items.map(x => x.ts));
       const old = more && status[line] && !status[line].err ? status[line] : {n: 0, kinds: []};
       status[line] = {n: old.n + items.length, kinds: [...new Set([...old.kinds, ...items.map(x => pvGroup(x.kind))])]};
-      if (gen !== PV_GEN) return;
       pend.push(items); if (!more && !timer) timer = setTimeout(flush, shown ? 2500 : 1200);
     } catch (e) { PV_NEXT[line] = null; if (!more) status[line] = {err: e.message, blocked: e instanceof PvBlocked}; }
   }));
   PV_LOADING = false;
   if (gen !== PV_GEN) return;
-  PV_STATUS = status;
-  if (pend.length) flush();
-  else if (!shown) { PV_ITEMS = PV_ITEMS || []; if ($("#view").value === "private") pvRender(); }
-  else if ($("#view").value === "private" && !more) pvRender(true);  // final statuses (Sources count, open-directly links)
+  flush();  // also when nothing new came: a source running out of pages lets held posts through
 }
 // Sources that refuse to be read here still get a one-tap link that opens them in the browser.
 function pvDirectHTML() {
@@ -505,7 +540,7 @@ function pvMediaHTML(p, i) {
 function pvPostHTML(p, i) {
   const text = p.kind === "text";
   return `<article class="pv-post ${text ? "is-text" : ""}">
-    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><button class="pv-fav${pvIsFav(p) ? " on" : ""}" data-pv-fav="${i}" aria-pressed="${pvIsFav(p)}" aria-label="Save">&#9829;</button><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></div>
+    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts && !p.est ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><button class="pv-fav${pvIsFav(p) ? " on" : ""}" data-pv-fav="${i}" aria-pressed="${pvIsFav(p)}" aria-label="Save">&#9829;</button><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></div>
     ${p.title ? (text ? `<h3 class="hl"><button data-pv-open="${i}">${esc(p.title)}</button></h3>` : `<p class="pv-t">${esc(p.title)}</p>`) : ""}
     ${pvMediaHTML(p, i)}
     ${text ? `${p.snippet ? `<p class="dek">${esc(p.snippet)}</p>` : ""}<button class="btn" data-pv-open="${i}">Read</button>` : ""}
@@ -537,7 +572,12 @@ function pvRender(appended) {
   if (PV_SRC && !froms.includes(PV_SRC)) PV_SRC = "";
   PV_LIST = PV_FILTER === "saved" ? PV.fav.slice() : all.filter(x => (PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER) && (!PV_SRC || x.from === PV_SRC));
   const more = PV_LOADING || Object.values(PV_NEXT).some(Boolean);
-  const stream = () => PV_LIST.map(pvPostHTML).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : PV_LIST.length ? `<div class="empty">That's everything from your sources for now.</div>` : "");
+  // A line where what you saw last visit begins, so repeats are easy to spot and skip.
+  const line = PV_LAST && PV_FILTER !== "saved" ? j => j > 0 && PV_LIST[j].ts <= PV_LAST && PV_LIST[j - 1].ts > PV_LAST ? `<div class="pv-last">Older than your last visit</div>` : "" : () => "";
+  const posts = from => PV_LIST.slice(from).map((p, j) => line(from + j) + pvPostHTML(p, from + j)).join("");
+  const wait = PV_FILTER === "saved" ? 0 : pvWaiting().length;
+  const newer = wait ? `<div class="pv-newer" style="top:${(document.querySelector("header.top")?.offsetHeight || 0) + 10}px"><button class="btn" data-pv="newer">${wait} newer ${wait === 1 ? "post" : "posts"} &#8593;</button></div>` : "";
+  const stream = () => posts(0) + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : PV_LIST.length ? `<div class="empty">That's everything from your sources for now.</div>` : "");
   // Loading more only adds to the end, so what you're watching doesn't jump.
   if (appended && $(".pv-stream")) { const box = $(".pv-stream"), have = box.querySelectorAll(".pv-post").length;
     // keep the header current without redrawing the stream: Sources count, open-directly links, source picker
@@ -547,12 +587,13 @@ function pvRender(appended) {
     if (dir) dir.outerHTML = dh || "<span hidden></span>"; else if (dh) $(".pv-h")?.insertAdjacentHTML("afterend", dh);
     const ps = $("#pvSrc"); if (ps && ps.options.length - 1 < froms.length) ps.innerHTML = `<option value="">All ${froms.length} sources</option>` + froms.map(f => `<option${f === PV_SRC ? " selected" : ""}>${esc(f)}</option>`).join("");
     $("#pvMore")?.remove(); box.querySelector(":scope > .empty")?.remove();
-    box.insertAdjacentHTML("beforeend", PV_LIST.slice(have).map((p, j) => pvPostHTML(p, have + j)).join("") + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : `<div class="empty">That's everything from your sources for now.</div>`));
+    const nb = $(".pv-newer"); if (nb) nb.outerHTML = newer || "<span hidden></span>"; else if (newer) box.insertAdjacentHTML("beforebegin", newer);
+    box.insertAdjacentHTML("beforeend", posts(have) + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : `<div class="empty">That's everything from your sources for now.</div>`));
     return pvWatch(); }
   const bad = Object.values(PV_STATUS).filter(s => s.err).length;
   const body = none ? "" : PV_ITEMS === null ? `<div class="empty">Loading your sources…</div>` : !PV_LIST.length ? `<div class="empty">Nothing new from your sources${bad ? " that can be shown here" : ""}.</div>` :
-    `<div class="pv-stream">${stream()}</div>`;
-  $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Everything from the sources you added, in one stream. Never on Today.</p></div>
+    `${newer}<div class="pv-stream">${stream()}</div>`;
+  $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Everything from the sources you added, newest first. Never on Today.</p></div>
     <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_BLUR ? "Unblur" : "Blur"}</button><button class="btn" data-pv="reload">Refresh</button>`}
     <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : `Sources${bad ? ` (${bad} can't load)` : ""}`}</button></div></div>
     ${showManage ? pvManageHTML() : pvDirectHTML()}
@@ -588,6 +629,7 @@ document.addEventListener("click", async e => {
   if (a) { const k = a.dataset.pv;
     if (k === "manage") { PV_MANAGE = !PV_MANAGE; pvRender(); }
     else if (k === "blur") { PV_BLUR = !PV_BLUR; pvRender(); }
+    else if (k === "newer") { PV_ITEMS = PV_ITEMS.concat(pvWaiting()).sort(pvNewest); window.scrollTo(0, 0); pvRender(); }
     else if (k === "reload") { PV_ITEMS = null; window.scrollTo(0, 0); pvRender(); }
     else if (k === "paste") { const bad = pvAddLines($("#pvPaste").value); if (bad.length && $("#pvPaste")) $("#pvPaste").value = bad.join("\n"); }
     else if (k === "export") pvExport();
