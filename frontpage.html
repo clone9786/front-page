@@ -364,7 +364,7 @@
     <span class="brand" data-b="Front page">Front<b>.</b>Page</span>
     <span class="dateline" id="status"></span>
     <nav class="seg" id="seg">
-      <button data-view="today">Today</button><button data-view="news">News</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button><button data-swipe class="pv-on" hidden>Swipe</button>
+      <button data-view="today">Today</button><button data-view="news">News</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button>
     </nav>
     <div class="tools">
       <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -564,7 +564,7 @@ function renderBoards() {
   const unread = unreadCounts();
   const inPrivate = $("#view").value === "private";
   const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
-  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab ${inPrivate ? "on" : ""}" data-view="private">Private</button><button class="tab" data-swipe>Swipe</button>` : "") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
+  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab ${inPrivate ? "on" : ""}" data-view="private">Private</button>` : "") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
@@ -576,7 +576,7 @@ function openSheet(kind) {
   const rest = DATA.boards.filter(b => !known.has(b) && b !== DATA.newsroom); if (rest.length) groups.push(["More", rest]);
   const btn = b => `<button class="${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
   const body = kind === "more"
-    ? `<div class="sheet-acts">${[["saved", "Saved"], ["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}${PV.on ? `<button data-swipe>Swipe</button>` : ""}
+    ? `<div class="sheet-acts">${[["saved", "Saved"], ["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
         <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
         <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
         <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
