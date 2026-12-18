@@ -35,7 +35,6 @@
 .pv-stream { max-width:680px; margin:0 auto; }
 .pv-newer { position:sticky; height:0; z-index:11; display:flex; justify-content:center; align-items:flex-start; }
 .pv-newer .btn { box-shadow:var(--shadow); }
-.pv-last { max-width:680px; margin:0 auto; padding:14px 0; text-align:center; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); border-bottom:1px solid var(--line); }
 .pv-post { padding:14px 0 22px; border-bottom:1px solid var(--line); }
 .pv-post .meta { margin:0 0 8px; }
 .pv-post .meta .sp { flex:1; }
@@ -96,6 +95,7 @@ class PvBlocked extends Error {}
 // At most two requests at a time to any one site, so a long list of links on one site doesn't trip its
 // rate limit; a "slow down" (429) answer waits and tries again, up to three times.
 const PV_HOST = {}, PV_API = {};
+const PV_VIA_RELAY = new Set();
 async function pvSlot(host, job) {
   const q = PV_HOST[host] = PV_HOST[host] || {n: 0, wait: []};
   if (q.n >= 2) await new Promise(r => q.wait.push(r));
@@ -109,16 +109,21 @@ async function pvFetch(url, as, headers) {
       const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
       try {
         const r = await fetch(u, {signal: c.signal, referrerPolicy: "no-referrer", headers: h || {}});
-        if (r.status === 429 && i < 3) { await new Promise(w => setTimeout(w, (+r.headers.get("retry-after") || 2 * (i + 1)) * 1000)); continue; }
+        // A busy site: wait and retry a few times, but never hold a place in line for long (a long
+        // "come back later" used to stall every other request to that site).
+        if (r.status === 429 && i < 3) { const w = +r.headers.get("retry-after") || 2 * (i + 1); if (w > 10) throw new Error("the site is busy, try again later"); await new Promise(f => setTimeout(f, w * 1000)); continue; }
         if (!r.ok) throw new Error("the site answered " + r.status); return as === "json" ? await r.json() : await r.text();
       } finally { clearTimeout(t); }
     }
   });
-  const relayOnly = /^https:\/\/a\.4cdn\.org\//.test(url);  // 4chan's API only lets 4chan itself read it from a browser
+  // 4chan's API only lets 4chan itself read it from a browser; other sites that refused once this visit
+  // go straight to the relay too, so a list of many links from one site costs half the requests.
+  const relayOnly = /^https:\/\/a\.4cdn\.org\//.test(url) || PV_VIA_RELAY.has(host);
   try { if (relayOnly) throw new TypeError("relay only"); return await go(url, headers); }
   catch (e) {
     if (e.name === "AbortError") throw new Error("timed out");
     if (!(e instanceof TypeError)) throw e;  // a CORS block shows up as a TypeError
+    PV_VIA_RELAY.add(host);
     if (!PV.relay) throw new PvBlocked("this site doesn't let other sites read it directly. Set up your private relay below to read it.");
     try { return await go(pvRelayURL(PV.relay, url), headers); }
     catch (e2) { throw new Error("your relay couldn't read it (" + (e2.name === "AbortError" ? "timed out" : e2.message) + ")"); }
@@ -176,7 +181,8 @@ const PV_FETCH = {
       const src = new URL(img.getAttribute("src"), s.base).href;
       items.push({title: "", kind: "image", thumb: src, src, full: "post", link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: "", id: +id});
     }
-    await pvBooruDates(s.base, items);
+    // Dates are a nicety: give up after 12 s rather than hold the posts back.
+    await Promise.race([pvBooruDates(s.base, items), new Promise(r => setTimeout(r, 12000))]);
     return pvPage(items.length ? pid + 1 : null, items);
   },
   // Danbooru-style board (/posts?tags=…): its public posts.json, in either of the two common shapes.
@@ -464,6 +470,9 @@ async function pvLoad(more) {
       PV_NEXT[line] = items.length ? r.next : null;
       if (items.length) PV_OLDEST[line] = Math.min(PV_OLDEST[line] ?? Infinity, ...items.map(x => x.ts));
       const old = more && status[line] && !status[line].err ? status[line] : {n: 0, kinds: []};
+      // A first page with nothing readable (a block page, a "too many requests" page) counts as can't-load,
+      // so it gets a tap-to-open link instead of silently showing nothing.
+      if (!more && !items.length) { status[line] = {err: "nothing readable came back"}; return; }
       status[line] = {n: old.n + items.length, kinds: [...new Set([...old.kinds, ...items.map(x => pvGroup(x.kind))])]};
       pend.push(items); if (!more && !timer) timer = setTimeout(flush, shown ? 2500 : 1200);
     } catch (e) { PV_NEXT[line] = null; if (!more) status[line] = {err: e.message, blocked: e instanceof PvBlocked}; }
@@ -610,13 +619,14 @@ function pvRender(appended) {
   const all = PV_ITEMS || [], groups = ["pictures", "clips", "stories", "links"].filter(g => all.some(x => pvGroup(x.kind) === g));
   if (PV.fav.length) groups.push("saved");
   if (PV_FILTER !== "all" && !groups.includes(PV_FILTER)) PV_FILTER = "all";
-  const froms = [...new Set(all.map(x => x.from))].sort((a, b) => a.localeCompare(b));
+  // Every source that has sent posts, not only those already in the stream (older posts from quieter
+  // sources wait their turn there, but picking the source shows all of them at once).
+  const froms = [...new Set([...all, ...PV_POOL].map(x => x.from))].sort((a, b) => a.localeCompare(b));
   if (PV_SRC && !froms.includes(PV_SRC)) PV_SRC = "";
-  PV_LIST = PV_FILTER === "saved" ? PV.fav.slice() : all.filter(x => (PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER) && (!PV_SRC || x.from === PV_SRC));
+  const base = PV_SRC ? PV_POOL.filter(x => x.from === PV_SRC).sort(pvNewest) : all;
+  PV_LIST = PV_FILTER === "saved" ? PV.fav.slice() : base.filter(x => (PV_FILTER === "all" || pvGroup(x.kind) === PV_FILTER) && (!PV_SRC || x.from === PV_SRC));
   const more = PV_LOADING || Object.values(PV_NEXT).some(Boolean);
-  // A line where what you saw last visit begins, so repeats are easy to spot and skip.
-  const line = PV_LAST && PV_FILTER !== "saved" ? j => j > 0 && PV_LIST[j].ts <= PV_LAST && PV_LIST[j - 1].ts > PV_LAST ? `<div class="pv-last">Older than your last visit</div>` : "" : () => "";
-  const posts = from => PV_LIST.slice(from).map((p, j) => line(from + j) + pvPostHTML(p, from + j)).join("");
+  const posts = from => PV_LIST.slice(from).map((p, j) => pvPostHTML(p, from + j)).join("");
   const wait = PV_FILTER === "saved" ? 0 : pvWaiting().length;
   const newer = wait ? `<div class="pv-newer" style="top:${(document.querySelector("header.top")?.offsetHeight || 0) + 10}px"><button class="btn" data-pv="newer">${wait} newer ${wait === 1 ? "post" : "posts"} &#8593;</button></div>` : "";
   const stream = () => posts(0) + (more ? `<div id="pvMore" class="empty">Loading more…</div>` : PV_LIST.length ? `<div class="empty">That's everything from your sources for now.</div>` : "");
