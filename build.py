@@ -380,6 +380,7 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "topics.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "archive.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "talk.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "swipe.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
         with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:
