@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 sys.path.insert(0, HERE)
-TYPES = {"rss", "news", "lemmy", "lemmy_topic", "hn_front", "hn_search", "bsky_search", "fourchan"}
+TYPES = {"rss", "news", "lemmy", "lemmy_topic", "hn_front", "hn_search", "bsky_search", "fourchan", "mefi"}
 
 
 class ConfigTest(unittest.TestCase):
@@ -41,7 +41,7 @@ class ConfigTest(unittest.TestCase):
             self.assertTrue(b["sources"], b["name"])
             for s in b["sources"]:
                 self.assertIn(s["type"], TYPES, (b["name"], s))
-                if s["type"] == "rss":
+                if s["type"] in ("rss", "mefi"):
                     self.assertTrue(s["url"].startswith("https://"), s)
                 if s["type"] in ("news", "lemmy_topic", "hn_search", "bsky_search"):
                     self.assertTrue(s.get("query"), s)

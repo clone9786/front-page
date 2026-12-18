@@ -531,6 +531,14 @@
           "covers": [
             "CineShots"
           ]
+        },
+        {
+          "type": "mefi",
+          "name": "FanFare",
+          "url": "https://rss.metafilter.com/fanfare.rss",
+          "covers": [
+            "TrueFilm"
+          ]
         }
       ]
     },
@@ -1258,6 +1266,12 @@
             "PAWilds"
           ],
           "name": "PA Wilds news"
+        },
+        {
+          "type": "mefi",
+          "name": "MetaFilter",
+          "url": "https://www.metafilter.com/tags/pittsburgh/rss",
+          "max_age_days": 14
         }
       ]
     },
@@ -1867,6 +1881,12 @@
           "covers": [
             "askscience"
           ]
+        },
+        {
+          "type": "mefi",
+          "name": "MetaFilter",
+          "url": "https://www.metafilter.com/tags/space/rss",
+          "max_age_days": 7
         }
       ]
     },
@@ -2287,6 +2307,11 @@
           "covers": [
             "100yearsago"
           ]
+        },
+        {
+          "type": "mefi",
+          "name": "MetaFilter",
+          "url": "https://www.metafilter.com/tags/history/rss"
         }
       ]
     },
@@ -2434,6 +2459,12 @@
           "covers": [
             "PhilosophyofScience"
           ]
+        },
+        {
+          "type": "mefi",
+          "name": "MetaFilter",
+          "url": "https://www.metafilter.com/tags/philosophy/rss",
+          "max_age_days": 7
         }
       ]
     },
@@ -3303,6 +3334,19 @@
           "query": "\"ad campaign\" backlash OR \"brand backlash\"",
           "covers": [
             "HailCorporate"
+          ]
+        },
+        {
+          "type": "mefi",
+          "name": "MetaFilter",
+          "url": "https://rss.metafilter.com/metafilter.rss"
+        },
+        {
+          "type": "mefi",
+          "name": "Ask MetaFilter",
+          "url": "https://rss.metafilter.com/ask.rss",
+          "covers": [
+            "explainlikeimfive"
           ]
         }
       ]
