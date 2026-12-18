@@ -96,7 +96,10 @@
     const ok = s => s && !STATE.hidden[s.key] && !(STATE.mutedSources || []).includes(s.source);
     const back = DATA.stories.filter(s => s.pre && SEEN[s.key] && ok(s) && (TALK.n[s.pre] || 0) - SEEN[s.key].n >= 3)
       .map(s => ({s, d: TALK.n[s.pre] - SEEN[s.key].n})).sort((a, b) => b.d - a.d).slice(0, 3);
-    const picks = (TALK.top || []).filter(x => ok(by.get(x.k)) && !muted(x.q.a) && !back.some(b => b.s.key === x.k));
+    // Breadth first: one per section until every section has had a turn, then the rest in order.
+    const pool = (TALK.top || []).filter(x => ok(by.get(x.k)) && !muted(x.q.a) && !back.some(b => b.s.key === x.k)), used = new Set(), picks = [];
+    for (const x of pool) if (!used.has(groupOf(x.b))) { used.add(groupOf(x.b)); picks.push(x); }
+    for (const x of pool) if (!picks.includes(x)) picks.push(x);
     if (!picks.length && !back.length) { el.innerHTML = ""; return; }
     const n = isMobile() ? 3 : 4, shown = showAll ? picks : picks.slice(0, n);
     el.innerHTML = `<section class="tk" aria-labelledby="tk-h"><span class="kicker" id="tk-h">Best conversations</span>
