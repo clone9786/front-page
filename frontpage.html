@@ -1490,7 +1490,7 @@ function pvViewer(i) {
   const media = p.kind === "text" ? `<div class="pv-read" id="pvRead">${p.body ? p.body.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("") : "<p class='empty'>Loading the story…</p>"}</div>`
     : p.kind === "video" ? `<video src="${esc(p.src)}" ${still ? "" : "autoplay"} loop muted playsinline controls poster="${esc(p.thumb)}"></video>`
     : p.kind === "link" ? (p.thumb ? `<img src="${esc(p.thumb)}" alt="" referrerpolicy="no-referrer">` : `<p class="empty">This post links elsewhere.</p>`)
-    : `<img src="${esc(p.src || p.thumb)}" alt="" referrerpolicy="no-referrer" onerror="if('${esc(p.thumb)}'&&this.src!=='${esc(p.thumb)}')this.src='${esc(p.thumb)}'">`;
+    : `<img src="${esc(p.src || p.thumb)}" alt="" referrerpolicy="${p.ref ? "origin" : "no-referrer"}" onerror="if('${esc(p.thumb)}'&&this.src!=='${esc(p.thumb)}')this.src='${esc(p.thumb)}'">`;
   document.body.insertAdjacentHTML("beforeend", `<div class="pv-view ${p.kind === "text" ? "text" : ""}" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
     <div class="bar2"><button class="btn" data-pvv="close">&#8592; Back</button><span class="sp"></span>
       <button class="btn" data-pvv="prev" aria-label="Previous" ${i ? "" : "disabled"}>&#8249;</button><button class="btn" data-pvv="next" aria-label="Next" ${i < PV_LIST.length - 1 ? "" : "disabled"}>&#8250;</button></div>
