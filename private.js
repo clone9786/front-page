@@ -141,7 +141,7 @@ const PV_FETCH = {
       const p = pv.post, m = pvMedia(p.url), body = (p.body || "").trim();
       const kind = m.kind !== "link" ? m.kind : !p.url && body.length > 400 ? "text" : "link";
       return {title: p.name || "", kind, thumb: p.thumbnail_url || (m.kind === "image" || m.kind === "gif" ? m.src : ""), src: m.src,
-              link: `https://${s.inst}/post/${p.id}`, ts: pvTime(p.published), snippet: body.slice(0, 220), body: kind === "text" ? body : ""};
+              link: `https://${s.inst}/post/${p.id}`, ts: pvTime(p.published), snippet: body.slice(0, 220), body: kind === "text" ? body : "", by: pv.creator?.name};
     }));
   },
   async bsky(s, cur) {
@@ -173,7 +173,7 @@ const PV_FETCH = {
       const posts = [...new DOMParser().parseFromString(x, "text/xml").querySelectorAll("post")];
       return pvPage(posts.length ? pid + 1 : null, posts.map(e => { const a = k => e.getAttribute(k) || "", m = pvMedia(a("file_url"));
         return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: a("preview_url"), src: m.src, w: +a("width") || 0, h: +a("height") || 0,
-          link: `${s.base}?page=post&s=view&id=${a("id")}`, ts: pvTime(a("created_at")), snippet: ""}; }).filter(Boolean));
+          link: `${s.base}?page=post&s=view&id=${a("id")}`, ts: pvTime(a("created_at")), snippet: "", tags: pvTags(a("tags"))}; }).filter(Boolean));
     }
     const off = pid * 20, d = new DOMParser().parseFromString(await pvFetch(`${s.base}?page=post&s=list&tags=${t}&pid=${off}`, "text"), "text/html");
     const seen = new Set(), items = [];
@@ -194,7 +194,8 @@ const PV_FETCH = {
     return pvPage(list.length ? page + 1 : null, list.map(q => {
       const f = q.files?.original || q.file || {}, m = pvMedia(f.url || q.file_url || q.large_file_url || "");
       return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: q.files?.preview?.jpg || q.preview?.url || q.preview_file_url || "", src: m.src,
-        w: f.width || q.image_width || 0, h: f.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: "", ref: 1};
+        w: f.width || q.image_width || 0, h: f.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: "", ref: 1,
+        tags: pvTags(q.tag_string_general ?? q.tag_string ?? q.tags?.general), by: pvTags(q.tag_string_artist ?? q.tags?.artist)[0]};
     }).filter(Boolean));
   },
   async masto(s, cur) {
@@ -288,7 +289,9 @@ function pvPage(next, items) { return {next, items}; }
 let PV_RG_TOKEN = null;
 async function pvRedgifsToken() { return PV_RG_TOKEN || (PV_RG_TOKEN = (await pvFetch("https://api.redgifs.com/v2/auth/temporary", "json")).token); }
 const pvRedgif = g => ({title: (g.description || (g.tags || []).slice(0, 4).join(", ") || g.userName || ""), kind: "video",
-  thumb: g.urls?.poster || g.urls?.thumbnail || "", src: g.urls?.sd || g.urls?.hd || "", link: "https://www.redgifs.com/watch/" + g.id, ts: g.createDate || 0, snippet: "", w: g.width, h: g.height});
+  thumb: g.urls?.poster || g.urls?.thumbnail || "", src: g.urls?.sd || g.urls?.hd || "", link: "https://www.redgifs.com/watch/" + g.id, ts: g.createDate || 0, snippet: "", w: g.width, h: g.height, tags: pvTags(g.tags), by: g.userName});
+// Tags and creator ride along unseen in Private; the Swipe tab learns from them.
+const pvTags = t => (Array.isArray(t) ? t : String(t || "").trim().split(/\s+/)).filter(Boolean).map(x => String(x).toLowerCase().replace(/_/g, " ")).slice(0, 25);
 // Posts that only link to a clip page (common on Lemmy) get the clip itself, so it plays in place.
 async function pvResolve(items) {
   const rg = items.filter(x => x.kind === "link" && /^https?:\/\/(www\.|v3\.)?redgifs\.com\/(watch|ifr)\/[a-z]+/i.test(x.src)).slice(0, 30);
@@ -308,9 +311,9 @@ function pvBskyPosts(feed) {
   const out = [];
   for (const f of feed || []) {
     const p = f.post; if (!p || f.reason) continue;  // skip reposts: show what the source itself posted
-    const e = p.embed?.media || p.embed, rkey = p.uri.split("/").pop(), link = `https://bsky.app/profile/${p.author.handle}/post/${rkey}`, text = p.record?.text || "";
-    if (e?.$type?.startsWith("app.bsky.embed.images")) for (const im of e.images || []) out.push({title: text, kind: "image", thumb: im.thumb, src: im.fullsize, link, ts: pvTime(p.indexedAt), snippet: "", w: im.aspectRatio?.width, h: im.aspectRatio?.height});
-    else if (e?.$type?.startsWith("app.bsky.embed.video")) out.push({title: text, kind: "video", thumb: e.thumbnail || "", src: e.playlist, link, ts: pvTime(p.indexedAt), snippet: ""});
+    const by = p.author.handle, e = p.embed?.media || p.embed, rkey = p.uri.split("/").pop(), link = `https://bsky.app/profile/${p.author.handle}/post/${rkey}`, text = p.record?.text || "";
+    if (e?.$type?.startsWith("app.bsky.embed.images")) for (const im of e.images || []) out.push({title: text, kind: "image", thumb: im.thumb, src: im.fullsize, link, ts: pvTime(p.indexedAt), snippet: "", by, w: im.aspectRatio?.width, h: im.aspectRatio?.height});
+    else if (e?.$type?.startsWith("app.bsky.embed.video")) out.push({title: text, kind: "video", thumb: e.thumbnail || "", src: e.playlist, link, ts: pvTime(p.indexedAt), snippet: "", by});
   }
   return out;
 }
@@ -320,7 +323,7 @@ function pvMastoPosts(list) {
     const s = st.reblog || st, text = pvText(s.content);
     for (const a of s.media_attachments || []) {
       const kind = a.type === "image" ? "image" : a.type === "gifv" ? "gif" : a.type === "video" ? "video" : null;
-      if (kind) out.push({title: text, kind, thumb: a.preview_url || a.url, src: a.url, link: s.url || s.uri, ts: pvTime(s.created_at), snippet: ""});
+      if (kind) out.push({title: text, kind, thumb: a.preview_url || a.url, src: a.url, link: s.url || s.uri, ts: pvTime(s.created_at), snippet: "", by: s.account?.acct});
     }
   }
   return out;

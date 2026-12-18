@@ -364,7 +364,7 @@
     <span class="brand" data-b="Front page">Front<b>.</b>Page</span>
     <span class="dateline" id="status"></span>
     <nav class="seg" id="seg">
-      <button data-view="today">Today</button><button data-view="news">News</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button>
+      <button data-view="today">Today</button><button data-view="news">News</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button><button data-swipe class="pv-on" hidden>Swipe</button>
     </nav>
     <div class="tools">
       <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -420,7 +420,6 @@ document.addEventListener("visibilitychange", () => {
   else if (lookAway && Date.now() - lookAway > 20 * 60e3 && !selected && $("#view").value !== "private") { LAST_LOOK = Math.floor(lookAway / 1000); load(); }
 });
 const isNew0 = s => LAST_LOOK && s.ts > LAST_LOOK && !STATE.seen[s.key];
-// Dots only help when they pick out a few stories; after a long absence nearly everything is new, so stay calm.
 let NEW_FOR = null, NEW_ON = false;
 const isNew = s => {
   if (NEW_FOR !== DATA) { NEW_FOR = DATA; const recent = DATA.stories.filter(x => Date.now()/1000 - x.ts < 36 * 3600); NEW_ON = recent.length > 0 && recent.filter(isNew0).length / recent.length <= 0.4; }
@@ -547,7 +546,6 @@ const moodOf = b => groupOf(b).toLowerCase().replace(/[^a-z]+/g, "-"), kick = b 
 // Picture boards (config "gallery": true, e.g. Wallpapers) live only in their own tab: never on Today,
 // Latest, Unread or search from the front page, so a wall of images can't crowd out the news.
 const isGal = b => (DATA.gallery || []).includes(b);
-// Boards with their own tab (picture boards, and News) stay out of Today, Latest, Unread and front-page search.
 const isSep = b => (DATA.separate || DATA.gallery || []).includes(b);
 const galStory = s => s.boards.every(isSep);
 // Fair share on the front page: a section with many boards (Leagues has 9) counts as at most 4 boards,
@@ -566,7 +564,7 @@ function renderBoards() {
   const unread = unreadCounts();
   const inPrivate = $("#view").value === "private";
   const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
-  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab ${inPrivate ? "on" : ""}" data-view="private">Private</button>` : "") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
+  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab ${inPrivate ? "on" : ""}" data-view="private">Private</button><button class="tab" data-swipe>Swipe</button>` : "") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
@@ -578,7 +576,7 @@ function openSheet(kind) {
   const rest = DATA.boards.filter(b => !known.has(b) && b !== DATA.newsroom); if (rest.length) groups.push(["More", rest]);
   const btn = b => `<button class="${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
   const body = kind === "more"
-    ? `<div class="sheet-acts">${[["saved", "Saved"], ["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
+    ? `<div class="sheet-acts">${[["saved", "Saved"], ["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}${PV.on ? `<button data-swipe>Swipe</button>` : ""}
         <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
         <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
         <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
@@ -597,7 +595,6 @@ function metaInner(s, showBoard) {
   return `${showBoard ? kick(s.boards[0]) : ""}<span class="src ${showBoard ? "dot" : ""}">${esc(s.source)}</span>
     <span class="dot">${ago(s.ts)}</span>${s.comments ? `<span class="dot">${s.comments} comment${s.comments === 1 ? "" : "s"}</span>` : ""}${others.length ? `<span class="dot">+${others.length} source${others.length > 1 ? "s" : ""}</span>` : ""}${g ? `<span class="dot lg" title="Diamond Ledger model forecast">Model: ${esc(fav(g).name)} ${fav(g).pct}%</span>` : ""}${s.bait ? `<span class="dot bait" title="Written to stir you up or tease, not to inform, so it ranks lower">${s.bait} headline</span>` : ""}`;
 }
-// Diamond Ledger: upcoming games with the Ledger model's forecast. Read-only, linked back to the Ledger.
 let LG_MAP = null, LG_FOR = null;
 function LG() {
   if (LG_FOR !== DATA) { LG_FOR = DATA; LG_MAP = Object.fromEntries(((DATA.ledger || {}).games || []).map(g => [g.id, g])); }
@@ -847,7 +844,6 @@ function newsOutlets(s) {
   const all = [s.source, ...(s.also || []).map(a => a.source), ...(s.related || []).map(r => r.source)];
   return [...new Set(all.filter(Boolean))];
 }
-// The newsroom version of a story: if a community post leads the cluster, show the newsroom's headline instead.
 function newsFace(s) {
   if (s.desk) return {title: s.title, source: s.source, body: s.body, image: s.image, desk: s.desk};
   const r = (s.related || []).find(r => r.desk) || s;
@@ -924,7 +920,6 @@ function galOpen(i) {
   PV_LIST = GAL.map(s => ({kind: "image", src: s.url, thumb: s.image, title: s.title + (s.w ? ` · ${s.w}×${s.h}` : ""), from: s.source, ts: s.ts, link: s.thread_url}));
   pvViewer(i);
 }
-// Masthead weather, from the build (Open-Meteo, credited in the footer). Hidden when it's more than 3 hours old.
 function wxText() {
   const w = DATA.weather; if (!w || Date.now()/1000 - w.at > 3 * 3600) return "";
   return `${w.place} ${w.now}°, ${w.sky}, high ${w.hi}°` + (w.rain >= 40 ? `, ${w.rain}% chance of ${/snow/.test(w.day_sky) ? "snow" : "rain"}` : "");
@@ -1290,6 +1285,7 @@ document.addEventListener("click", async e => {
   const t = e.target;
   if (t.id === "sheet") return closeSheet();
   if (t.closest("[data-brief]")) return briefHide();
+  if (t.closest("[data-swipe]")) return closeSheet(), loadPrivate().then(() => loadJS("swipe.js", "Swipe")).then(() => SW.open()).catch(e => toast(e.message));
   const nv = t.closest("[data-view]");
   if (nv) { closeSheet(); if (selected) closeStory(); $("#view").value = nv.dataset.view; if (nv.dataset.view !== "private") localStorage.fpView = nv.dataset.view; $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return; }
   const nn = t.closest("[data-nav]"); if (nn) return openSheet(nn.dataset.nav);
