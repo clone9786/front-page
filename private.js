@@ -6,6 +6,8 @@
 .pv-h .note { color:var(--faint); font-size:13px; margin:6px 0 0; }
 .pv-fav { border:0; background:none; color:var(--faint); font-size:18px; min-width:40px; min-height:40px; cursor:pointer; }
 .pv-fav.on { color:var(--accent); }
+.pv-hide { border:0; background:none; color:var(--faint); font-size:15px; min-width:40px; min-height:40px; cursor:pointer; }
+.pv-hide:hover, .pv-hide:focus-visible { color:var(--text); }
 .pv-src { display:flex; align-items:center; gap:8px; margin:0 0 14px; font-size:13px; color:var(--dim); }
 .pv-src select { font:inherit; font-size:14px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:8px 14px; max-width:100%; min-height:40px; }
 .pv-connect { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 18px; margin:0 0 18px; }
@@ -373,7 +375,7 @@ async function pvPull() {
     // A device with an empty list always takes the relay's copy, so a fresh phone can never wipe it.
     if (Array.isArray(d.sources) && d.sources.length && ((+d.updated || 0) > PV.updated || !PV.sources.length)) {
       const changed = d.sources.join("\n") !== PV.sources.join("\n");
-      PV.sources = d.sources; PV.fav = Array.isArray(d.fav) ? d.fav : PV.fav; PV.updated = +d.updated; pvSave(true);
+      PV.sources = d.sources; PV.fav = Array.isArray(d.fav) ? d.fav : PV.fav; PV.hid = Array.isArray(d.hid) ? d.hid : PV.hid; PV_HID = null; PV.updated = +d.updated; pvSave(true);
       if (changed) { PV_ITEMS = null; if ($("#view").value === "private") pvRender(); }
     } else if (PV.updated > (+d.updated || 0) && PV.sources.length) pvPush(true);
     else if (!PV.sources.length && $("#view").value === "private") pvRender();
@@ -382,13 +384,21 @@ async function pvPull() {
 function pvPush(now) {
   if (!PV.relay || PV_SYNC === "off" || !PV.sources.length) return;  // never send an empty list over the saved one
   clearTimeout(PV_PUSH_T);
-  PV_PUSH_T = setTimeout(() => fetch(pvListURL(), {method: "PUT", body: JSON.stringify({sources: PV.sources, fav: PV.fav, updated: PV.updated})})
+  PV_PUSH_T = setTimeout(() => fetch(pvListURL(), {method: "PUT", body: JSON.stringify({sources: PV.sources, fav: PV.fav, hid: PV.hid, updated: PV.updated})})
     .then(r => { PV_SYNC = r.ok ? "on" : r.status === 501 ? "off" : "error"; }).catch(() => { PV_SYNC = "error"; }), now ? 0 : 1500);
 }
 window.pvPush = pvPush;
 // The same picture often sits under several tags or sites: show it once.
 const pvKey = x => { const f = String(x.src || x.link || "").split(/[?#]/)[0].split("/").pop().replace(/^(thumbnail|sample)_/, "").replace(/\.[a-z0-9]+$/i, ""); return f.length >= 16 ? f : x.link + "|" + x.src; };
 const pvFavKey = x => x.src || x.link;
+// Posts b hid: kept by picture (pvKey), so the same picture stays hidden under any tag or site.
+// The newest 5,000 are kept, in this browser and in the relay with the list.
+let PV_HID = null;
+const pvHidden = x => (PV_HID || (PV_HID = new Set(PV.hid))).has(pvKey(x));
+function pvHide(x, on) {
+  const k = pvKey(x); PV.hid = PV.hid.filter(h => h !== k); if (on) PV.hid.unshift(k);
+  PV.hid = PV.hid.slice(0, 5000); PV_HID = null; pvSave();
+}
 const pvIsFav = x => PV.fav.some(f => pvFavKey(f) === pvFavKey(x));
 function pvToggleFav(x) {
   const k = pvFavKey(x), had = pvIsFav(x);
@@ -589,9 +599,10 @@ function pvMediaHTML(p, i) {
   return "";
 }
 function pvPostHTML(p, i) {
+  if (PV_FILTER !== "saved" && pvHidden(p)) return `<article class="pv-post" hidden></article>`;
   const text = p.kind === "text";
   return `<article class="pv-post ${text ? "is-text" : ""}">
-    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts && !p.est ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><button class="pv-fav${pvIsFav(p) ? " on" : ""}" data-pv-fav="${i}" aria-pressed="${pvIsFav(p)}" aria-label="Save">&#9829;</button><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></div>
+    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts && !p.est ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><button class="pv-fav${pvIsFav(p) ? " on" : ""}" data-pv-fav="${i}" aria-pressed="${pvIsFav(p)}" aria-label="Save">&#9829;</button><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a>${PV_FILTER === "saved" ? "" : `<button class="pv-hide" data-pv-hide="${i}" aria-label="Hide this post" title="Hide">&#10005;</button>`}</div>
     ${p.title ? (text ? `<h3 class="hl"><button data-pv-open="${i}">${esc(p.title)}</button></h3>` : `<p class="pv-t">${esc(p.title)}</p>`) : ""}
     ${pvMediaHTML(p, i)}
     ${text ? `${p.snippet ? `<p class="dek">${esc(p.snippet)}</p>` : ""}<button class="btn" data-pv-open="${i}">Read</button>` : ""}
@@ -696,6 +707,10 @@ document.addEventListener("click", async e => {
     const on = pvToggleFav(x); fv.classList.toggle("on", on); fv.setAttribute("aria-pressed", on);
     if (PV_FILTER === "saved" && !on) pvRender();
     return toast(on ? "Saved to \u2665 Saved" : "Removed from Saved", () => { pvToggleFav(x); pvRender(); }); }
+  const hd = t.closest("[data-pv-hide]"); if (hd) { const x = PV_LIST[+hd.dataset.pvHide], post = hd.closest(".pv-post"); if (!x) return;
+    // Take it out where it stands, without redrawing, so the stream doesn't jump.
+    pvHide(x, true); post.hidden = true;
+    return toast("Hidden. It won't show again", () => { pvHide(x, false); post.hidden = false; }); }
   const op = t.closest("[data-pv-open]"); if (op) return pvViewer(+op.dataset.pvOpen);
 });
 window.pvRender = pvRender;
