@@ -1460,12 +1460,12 @@ const PV = (() => {
   try {
     const v = JSON.parse(localStorage.fpPrivate || "{}");
     const sources = (Array.isArray(v.sources) ? v.sources : []).map(x => typeof x === "string" ? x : x && x.url ? x.url : x && x.inst ? `https://${x.inst}/c/${x.name}` : null).filter(Boolean);
-    return {on: true, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], updated: +v.updated || 0};
-  } catch (e) { return {on: true, sources: [], relay: "", fav: [], updated: 0}; }
+    return {on: true, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], hid: Array.isArray(v.hid) ? v.hid : [], updated: +v.updated || 0};
+  } catch (e) { return {on: true, sources: [], relay: "", fav: [], hid: [], updated: 0}; }
 })();
 let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
 // pulled: the list just came from the relay, so don't stamp it as a new change or send it back.
-function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
+function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, hid: PV.hid, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
 function pvSet(on) {
   PV.on = on; if (!on) { PV.sources = []; PV.relay = ""; PV_ITEMS = null; localStorage.removeItem("fpPrivate"); } else pvSave();
   document.querySelectorAll(".pv-on").forEach(x => x.hidden = !on);
@@ -1483,7 +1483,8 @@ function renderPrivate(appended) {
   $("#list").innerHTML = `<p class="intro">Loading your sources…</p>`;
   loadPrivate().then(() => window.pvRender(appended)).catch(e => { $("#list").innerHTML = `<div class="empty">${esc(e.message)}. Check your connection and try again.</div>`; });
 }
-function pvViewer(i) {
+function pvViewer(i, d) {
+  while (d && PV_LIST[i] && PV_FILTER !== "saved" && pvHidden(PV_LIST[i])) i += d;  // swipe past hidden posts
   document.querySelector(".pv-view")?.remove(); PV_OPEN = i;
   const p = PV_LIST[i]; if (!p) return;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1507,12 +1508,12 @@ function pvViewer(i) {
 function pvClose() { document.querySelector(".pv-view")?.remove(); PV_OPEN = -1; }
 document.addEventListener("click", e => {
   const t = e.target;
-  const v = t.closest("[data-pvv]"); if (v) { const k = v.dataset.pvv; if (k === "close") pvClose(); else pvViewer(PV_OPEN + (k === "next" ? 1 : -1)); return; }
+  const v = t.closest("[data-pvv]"); if (v) { const k = v.dataset.pvv; if (k === "close") pvClose(); else { const d = k === "next" ? 1 : -1; pvViewer(PV_OPEN + d, d); } return; }
 });
 document.addEventListener("keydown", e => {
   if (PV_OPEN < 0) return;
   if (e.key === "Escape") { e.stopImmediatePropagation(); pvClose(); }
-  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") pvViewer(Math.max(0, Math.min(PV_LIST.length - 1, PV_OPEN + (e.key === "ArrowRight" ? 1 : -1))));
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const d = e.key === "ArrowRight" ? 1 : -1; pvViewer(Math.max(0, Math.min(PV_LIST.length - 1, PV_OPEN + d)), d); }
 }, true);
 // Swipe left or right in the full-screen viewer for the next or previous item.
 let PV_TX = null;
@@ -1520,7 +1521,7 @@ document.addEventListener("touchstart", e => { PV_TX = PV_OPEN >= 0 && e.touches
 document.addEventListener("touchend", e => {
   if (!PV_TX || PV_OPEN < 0 || e.target.closest(".pv-read")) return;
   const dx = e.changedTouches[0].clientX - PV_TX[0], dy = e.changedTouches[0].clientY - PV_TX[1]; PV_TX = null;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { const j = PV_OPEN + (dx < 0 ? 1 : -1); if (j >= 0 && j < PV_LIST.length) pvViewer(j); }
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { const d = dx < 0 ? 1 : -1, j = PV_OPEN + d; if (j >= 0 && j < PV_LIST.length) pvViewer(j, d); }
 }, {passive: true});
 // Clips stop when the app goes to the background.
 document.addEventListener("visibilitychange", () => {
