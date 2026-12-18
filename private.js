@@ -174,8 +174,9 @@ const PV_FETCH = {
       const img = a.querySelector("img"), id = (a.getAttribute("href").match(/[?&]id=(\d+)/) || [])[1];
       if (!img || !id || seen.has(id)) continue; seen.add(id);
       const src = new URL(img.getAttribute("src"), s.base).href;
-      items.push({title: "", kind: "image", thumb: src, src, full: "post", link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: ""});
+      items.push({title: "", kind: "image", thumb: src, src, full: "post", link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: "", id: +id});
     }
+    await pvBooruDates(s.base, items);
     return pvPage(items.length ? pid + 1 : null, items);
   },
   // Danbooru-style board (/posts?tags=…): its public posts.json, in either of the two common shapes.
@@ -185,7 +186,7 @@ const PV_FETCH = {
     return pvPage(list.length ? page + 1 : null, list.map(q => {
       const f = q.files?.original || q.file || {}, m = pvMedia(f.url || q.file_url || q.large_file_url || "");
       return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: q.files?.preview?.jpg || q.preview?.url || q.preview_file_url || "", src: m.src,
-        w: f.width || q.image_width || 0, h: f.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: ""};
+        w: f.width || q.image_width || 0, h: f.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: "", ref: 1};
     }).filter(Boolean));
   },
   async masto(s, cur) {
@@ -227,6 +228,47 @@ const PV_FETCH = {
   },
 };
 const PV_CHAN = {};
+// List pages of a picture board carry no dates, but post numbers only go up. So read the "Posted:" date
+// of a few posts (kept in this browser; a post's date never changes) and place the rest between them.
+// Without this, those posts sank under every dated source in the newest-first stream.
+let PV_DATES = null, PV_DQ = {};
+function pvPosted(base, id) {
+  const k = base + "#" + id;
+  return PV_DQ[k] || (PV_DQ[k] = pvFetch(`${base}?page=post&s=view&id=${id}`, "text").then(h => {
+    const m = h.match(/Posted:\s*(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):(\d\d)/);
+    return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000) : 0;
+  }, () => 0));
+}
+// One site at a time, so each list page can reuse the dates the one before it just looked up.
+const PV_DLOCK = {};
+function pvBooruDates(base, items) {
+  const run = (PV_DLOCK[base] || Promise.resolve()).then(() => pvBooruDates1(base, items), () => pvBooruDates1(base, items));
+  PV_DLOCK[base] = run.catch(() => {});
+  return run;
+}
+async function pvBooruDates1(base, items) {
+  const ids = items.map(x => x.id).filter(Boolean);
+  if (!ids.length) return;
+  if (!PV_DATES) { try { PV_DATES = JSON.parse(localStorage.fpPvDates || "{}"); } catch (e) { PV_DATES = {}; } }
+  const known = PV_DATES[base] || (PV_DATES[base] = {});
+  const anchors = () => Object.entries(known).map(([i, t]) => [+i, t]).filter(a => a[1]).sort((a, b) => a[0] - b[0]);
+  const hi = Math.max(...ids), lo = Math.min(...ids), A = anchors();
+  // Need a dated post at or above the newest here, and at or below the oldest (or close to it).
+  const need = [];
+  if (!A.length || A[A.length - 1][0] < hi) need.push(hi);
+  if (!A.length || A[0][0] > lo || hi - lo > 50 && !A.some(a => a[0] <= lo && a[0] >= lo - (hi - lo))) need.push(lo);
+  for (const id of new Set(need)) { const t = await pvPosted(base, id); if (t) known[id] = t; }
+  const B = anchors();
+  if (!B.length) return;
+  for (const x of items) {
+    if (!x.id) continue;
+    let a = null, b = null;
+    for (const p of B) { if (p[0] <= x.id) a = p; if (p[0] >= x.id && !b) b = p; }
+    x.ts = a && b ? (b[0] === a[0] ? a[1] : Math.round(a[1] + (b[1] - a[1]) * (x.id - a[0]) / (b[0] - a[0]))) : (a || b)[1];
+  }
+  const keep = B.slice(-300); PV_DATES[base] = Object.fromEntries(keep);
+  try { localStorage.fpPvDates = JSON.stringify(PV_DATES); } catch (e) {}
+}
 // One 4chan request at a time, at least 1.1 s apart, across every board (4chan's API rule).
 let PV_CHAN_Q = Promise.resolve();
 function pvChanGet(url) {
@@ -344,7 +386,7 @@ const pvFavKey = x => x.src || x.link;
 const pvIsFav = x => PV.fav.some(f => pvFavKey(f) === pvFavKey(x));
 function pvToggleFav(x) {
   const k = pvFavKey(x), had = pvIsFav(x);
-  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, est: x.est, w: x.w, h: x.h, full: x.full, saved: Date.now()}, ...PV.fav].slice(0, 1000);
+  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, est: x.est, w: x.w, h: x.h, full: x.full, ref: x.ref, saved: Date.now()}, ...PV.fav].slice(0, 1000);
   pvSave(); return !had;
 }
 // Preview-only pictures (a board whose API is off): opening one reads its post page for the full file.
@@ -533,7 +575,7 @@ function pvMediaHTML(p, i) {
   const ratio = p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}"` : "";
   const err = "this.closest('.pv-m').classList.add('gone')";
   if (p.kind === "video") return `<div class="pv-m"${ratio}><video src="${esc(p.src)}" poster="${esc(p.thumb)}" muted loop playsinline controls preload="metadata" onerror="${err}"></video></div>`;
-  if (p.kind === "image" || p.kind === "gif") return `<button class="pv-m" data-pv-open="${i}" aria-label="Open full screen"${ratio}><img src="${esc(p.src || p.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.t!=='1'&&'${esc(p.thumb)}'){this.dataset.t='1';this.src='${esc(p.thumb)}'}else{${err}}"></button>`;
+  if (p.kind === "image" || p.kind === "gif") return `<button class="pv-m" data-pv-open="${i}" aria-label="Open full screen"${ratio}><img src="${esc(p.src || p.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="${p.ref ? "origin" : "no-referrer"}" onerror="if(this.dataset.t!=='1'&&'${esc(p.thumb)}'){this.dataset.t='1';this.src='${esc(p.thumb)}'}else{${err}}"></button>`;
   if (p.kind === "link" && p.thumb) return `<a class="pv-m" href="${esc(p.src || p.link)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${err}"></a>`;
   return "";
 }
