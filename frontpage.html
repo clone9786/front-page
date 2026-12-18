@@ -838,7 +838,7 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const brief = briefingHTML(used, ok, score), newN = !brief && LAST_LOOK ? CURRENT.filter(isNew0).length : 0, wx = brief ? "" : wxText();
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
+  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${tk("today")}${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
@@ -945,7 +945,7 @@ function renderList() {
     html = `<p class="intro">${title}${view === "saved" && !q ? " · kept in this browser, ready to read with no signal" : ""}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
       (CURRENT.length ? CURRENT.map(storyHTML).join("") + (waiting ? `<p class="empty" role="status">Loading older stories…</p>` : "") : waiting ? `<div class="empty" role="status">Loading…</div>` :
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`) +
-      (q && DATA.arch?.length && !waiting ? `<div id="arch"></div>` : "");
+      (q && DATA.arch?.length && !waiting ? `<div id="arch"></div>` : view === "saved" && !q ? tk("saved") : "");
   }
   $("#list").innerHTML = html;
   if ($("#arch")) loadJS("archive.js", "").then(() => $("#arch") && archRender($("#arch"), q)).catch(() => {});
@@ -993,7 +993,7 @@ function commentHTML(c, depth) {
   if (STATE.mutedAuthors.includes(c.author)) return "";
   const fresh = c.author_since && (Date.now()/1000 - c.author_since) < 14 * 86400;
   const long = (c.text || "").length > 900;
-  return `<div class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""} ${depth === 0 && CSORT === "best" && isQuip(c) ? "quip" : ""}">
+  return `<div data-ts="${c.ts || 0}" class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""} ${depth === 0 && CSORT === "best" && isQuip(c) ? "quip" : ""}">
     <div class="who"><span class="av" style="background:${hue(c.author)}">${esc((c.author || "?").replace(/^@/, "")[0].toUpperCase())}</span><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
       <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}${c.from ? ` · <a href="${esc(c.from.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(c.from.source)}</a>` : ""}</span><button class="tog" title="Collapse">&#8211;</button></div>
     <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
@@ -1036,7 +1036,6 @@ function renderDetail() {
   const nThreads = d.threads.reduce((n, t) => n + countTree(t.comments), 0);
   const tabs = [["source", `Discussion ${nThreads || ""}`], ["elsewhere", `Elsewhere ${d.elsewhere.length || ""}`],
                 ["takes", `Takes ${d.takes.length || ""}`]];
-  // Read here: the article's own words, without the site's ads, pop-ups, autoplay or "you might also like".
   const canRead = s.url && !(s.url === s.thread_url && /hn|lemmy|bsky|chan/.test(s.source_kind || "")) && !/\.(pdf|jpe?g|png|gif|mp4|webm)(\?|$)/i.test(s.url);
   if (d.art || canRead) tabs.unshift(["article", d.art ? "Article" : "Read here"]); else if (DTAB === "article") DTAB = "source";
   // Only show the AI tab when there is a take to read or one can be made; no dead "set it up" tab.
@@ -1045,7 +1044,6 @@ function renderDetail() {
   let inner = "";
   if (DTAB === "article") inner = d.art ? articleHTML(d.art, s) : d.art === 0 ? `<div class="empty">${esc(s.source)} doesn't let other apps read its pages${rlRelay() ? "" : " (your relay in Private can help with some sites)"}. <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open it &#8599;</a></div>` : (readHere(s), `<div class="empty" role="status">Getting the article…</div>`);
   else if (DTAB === "source") {
-    // Where it's being talked about, together: every place's comments in one list (each says where it's from), or one place.
     const pl = d.threads.filter(t => t.comments.length), one = pl[DPLACE];
     const mix = pl.length > 1 && !one ? [{source: "", comments: pl.flatMap(t => t.comments.map(c => ({...c, from: t})))}] : one ? [one] : pl;
     inner = nThreads ? (pl.length > 1 ? `<div class="places" role="group" aria-label="Where it's discussed">${[["all", "Together", nThreads], ...pl.map((t, i) => [i, t.source, countTree(t.comments)])].map(([k, n, c]) => `<button data-pl="${k}" aria-pressed="${(one ? DPLACE : "all") === String(k)}">${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "") + `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
@@ -1084,7 +1082,7 @@ function renderDetail() {
     <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
     ${inner}
     ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}</div>`;
-  $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none";
+  $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none"; tk("detail", d);
 }
 // ---- Read later, offline ----------------------------------------------------------------
 // Saving a story also keeps a copy in this browser: its discussion and, where the site allows it, the
@@ -1474,13 +1472,11 @@ function pvSet(on) {
   if (on) { $("#view").value = "private"; window.scrollTo(0, 0); } else if ($("#view").value === "private") $("#view").value = "today";
   renderList(); toast(on ? "Private section on, in this browser only" : "Private section off and its sources forgotten here");
 }
-// The rest of the Private section (sources, fetchers, the stream) is in private.js, loaded only when opened.
 const JS = {};
 const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
+const tk = (w, a) => window.FP_SHIM ? (setTimeout(() => loadJS("talk.js", "").then(() => TK[w](a)).catch(() => {})), `<div id="tk${w[0]}"></div>`) : "";  // talk.js
 const loadPrivate = () => loadJS("private.js", "the Private section");
-// Background from Wikipedia for the names in a story's headline (context.js, loaded when a story opens).
 const ctxSlot = s => (window.CTXH || {})[s.key] ?? (setTimeout(() => loadJS("context.js", "").then(() => window.ctxRender(s)).catch(() => {})), `<div id="ctx"></div>`);
-// Pokémon Cards: newest sets and their top cards' prices, drawn by tcg.js (hosted copy, that board only).
 const tcgSlot = b => b !== "Pokémon Cards" || !window.FP_SHIM ? "" : (setTimeout(() => loadJS("tcg.js", "").then(() => window.tcgRender()).catch(() => {})), `<div id="tcg"></div>`);
 function renderPrivate(appended) {
   if (window.pvRender) return window.pvRender(appended);

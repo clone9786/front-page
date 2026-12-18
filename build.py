@@ -32,6 +32,7 @@ import anime
 import ledger
 import weather
 import tcg
+import talk
 
 OUT = os.environ.get("FP_OUT") or os.path.join(fp.HERE, "site")
 
@@ -223,6 +224,13 @@ def build():
         prebuilt[s["key"]] = sid
         made += 1
 
+    # Best conversations: the pre-built discussions with the most real back-and-forth (talk.py).
+    sep = [x["name"] for x in cfg.get("boards", []) if x.get("gallery") or x.get("layout")]
+    tk = talk.pick([(s, d, prebuilt[s["key"]]) for s, d in results if s["key"] in prebuilt], time.time(), sep)
+    fp.save_json(os.path.join(OUT, "data", "talk.json"), tk)
+    print(f"Best conversations: {len(tk['top'])} picked from {len(tk['n'])} discussions:",
+          "; ".join(f"{x['b']}: {x['h'][:50]} ({x['n']} comments, {x['a']} people, score {x['v']})" for x in tk["top"]))
+
     # Published takes (news articles that link to a story) are worked out here,
     # so the browser never has to download every RSS item.
     by_link = {}
@@ -365,6 +373,7 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "context.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "topics.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "archive.js"), OUT)
+    shutil.copy(os.path.join(fp.HERE, "talk.js"), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
         with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:

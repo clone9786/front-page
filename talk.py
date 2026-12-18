@@ -1,0 +1,116 @@
+"""Best conversations: which pre-built discussions have real back-and-forth (build time, stdlib only).
+
+A thread scores for people talking *with* each other, not for size or applause: comments with
+something to say (25+ words), replies from a different person (an exchange), how many people took
+part, and how many places it's discussed. Everything is on a log scale, so a 900-comment thread
+doesn't bury a good 40-comment one. Votes are never used. Rage-bait and teaser headlines are left
+out, because a fight a headline was written to start isn't a good conversation.
+
+data/talk.json:
+  t    built at
+  top  up to MAX picks, one per board: k (story key), pre (its discussion file), h (headline),
+       b (board), n (comments), a (people), p (places), q (a top comment excerpt: a author,
+       x text, s place, u thread link) and r (the best reply to it from someone else, or none)
+  n    {pre id: comment count} for every pre-built discussion, so the page can say
+       "N new comments" on a conversation you've already read
+"""
+import math
+import re
+
+MAX = 8
+MIN_SUBST = 3    # comments with 25+ words
+MIN_EXCH = 2     # replies to a different person
+
+
+def walk(nodes, parent=None):
+    for c in nodes or []:
+        yield c, parent
+        yield from walk(c.get("replies"), c)
+
+
+def words(t):
+    return len((t or "").split())
+
+
+def count(nodes):
+    return sum(1 + count(c.get("replies")) for c in nodes or [])
+
+
+def substance(c):
+    """Same idea as the page's own "best" sort: length, the conversation it started, links."""
+    t = c.get("text") or ""
+    v = min(words(t), 150) / 30 + 1.5 * math.log2(1 + count(c.get("replies"))) + (0.7 if re.search(r"https?://", t) else 0)
+    return v * 0.3 if len(t) < 70 and not c.get("replies") else v
+
+
+def excerpt(t, n):
+    t = re.sub(r"\s+", " ", t or "").strip()
+    if len(t) <= n:
+        return t
+    cut = t[:n].rsplit(" ", 1)[0].rstrip(",;:-–—")
+    return cut + "…"
+
+
+def score(d):
+    """(score, comments, people) for one discussion; score 0 when it isn't a conversation."""
+    threads = [t for t in d.get("threads") or [] if t.get("comments")]
+    people, subst, exch, n = set(), 0, 0, 0
+    for t in threads:
+        for c, p in walk(t["comments"]):
+            n += 1
+            a = c.get("author")
+            if a:
+                people.add((t.get("source"), a))
+            w = words(c.get("text"))
+            if w >= 25:
+                subst += 1
+            if p is not None and a and a != p.get("author") and w >= 8:
+                exch += 1
+    if subst < MIN_SUBST or exch < MIN_EXCH:
+        return 0, n, len(people)
+    v = math.log2(1 + subst) + 1.5 * math.log2(1 + exch) + 0.5 * math.log2(1 + len(people)) + 0.5 * (len(threads) - 1)
+    return round(v, 2), n, len(people)
+
+
+def highlight(d):
+    """The most substantial top comment (20+ words) and its best reply from someone else."""
+    best = None
+    for t in d.get("threads") or []:
+        for c in t.get("comments") or []:
+            if not c.get("author") or words(c.get("text")) < 20:
+                continue
+            if best is None or substance(c) > substance(best[0]):
+                best = (c, t)
+    if not best:
+        return None, None
+    c, t = best
+    q = {"a": c["author"], "x": excerpt(c.get("text"), 280), "s": t.get("source", ""), "u": t.get("thread_url", "")}
+    rs = [r for r in c.get("replies") or [] if r.get("author") and r["author"] != c["author"] and words(r.get("text")) >= 8]
+    r = max(rs, key=substance) if rs else None
+    return q, ({"a": r["author"], "x": excerpt(r.get("text"), 200)} if r else None)
+
+
+def pick(items, now, skip_boards=()):
+    """items: [(story, discussion, pre id)]. Returns the talk.json dict."""
+    out = {"t": int(now), "top": [], "n": {}}
+    scored = []
+    for s, d, sid in items:
+        v, n, people = score(d)
+        out["n"][sid] = n
+        if v and not s.get("bait") and s["boards"][0] not in skip_boards:
+            scored.append((v, s, d, sid, n, people))
+    scored.sort(key=lambda x: -x[0])
+    boards = set()
+    for v, s, d, sid, n, people in scored:
+        if s["boards"][0] in boards:
+            continue
+        q, r = highlight(d)
+        if not q:
+            continue
+        boards.add(s["boards"][0])
+        out["top"].append({"k": s["key"], "pre": sid, "h": s["title"], "b": s["boards"][0], "n": n, "a": people,
+                           "p": list(dict.fromkeys(t.get("source", "") for t in d["threads"] if t.get("comments"))),
+                           "q": q, **({"r": r} if r else {}), "v": v})
+        if len(out["top"]) >= MAX:
+            break
+    return out
