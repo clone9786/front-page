@@ -23,7 +23,19 @@ const label = f => { const [k, ...r] = f.split(":"), v = r.join(":"); return k =
 const SW_KIND = f => f.split(":")[0];
 // A mix: a named set of sources, creators and tags. While one is on, the deck deals only posts with one of them.
 const mixSet = () => { const m = T.mixes.find(m => m.name === T.mix); return m ? new Set(m.f) : null; };
-const inMix = (x, ms = mixSet()) => !ms || feats(x).some(f => ms.has(f));
+const inMix = (x, ms = mixSet()) => (!ms || feats(x).some(f => ms.has(f))) && (!FOCUS || feats(x).includes(FOCUS));
+// "More like this": tap a source, creator or tag on a card and the deck deals only posts that share it.
+let FOCUS = "";
+function setFocus(f) {
+  FOCUS = FOCUS === f ? "" : f;
+  if (BACK) (SAVED ? SQ : POOL).unshift(BACK);
+  BACK = pick(); if (BACK) full(BACK); drawBack(); drawFocus(); drawFront();
+  if (FOCUS && POOL.filter(x => inMix(x)).length < 10) more(false);
+}
+function drawFocus() {
+  const el = $s(".sw-focus"); if (!el) return;
+  el.hidden = !FOCUS; el.innerHTML = FOCUS ? `More like <b>${esc(label(FOCUS))}</b> <button data-swf="${esc(FOCUS)}" aria-label="Back to everything">&#10005;</button>` : "";
+}
 function score(x) {
   const fs = feats(x);
   if (fs.some(f => T.mute[f])) return -1;
@@ -35,7 +47,7 @@ function score(x) {
 }
 
 // --- the deck: its own pool, newest pages first from every source ---
-let PAUSE = false, POOL = [], NEXT = {}, LOADING = 0, CUR = null, BACK = null, LAST = [], HIST = [], DONE = 0, OPEN = false, SOUND = false, ERR = 0;
+let SAVED = false, SQ = [], RECENT = [], PAUSE = false, POOL = [], NEXT = {}, LOADING = 0, CUR = null, BACK = null, LAST = [], HIST = [], DONE = 0, OPEN = false, SOUND = false, ERR = 0;
 const SEEN = new Set(T.seen);
 const isMedia = x => (x.kind === "image" || x.kind === "gif" || x.kind === "video") && x.src;
 function add(items) {
@@ -64,6 +76,7 @@ async function more(first) {
 // The best-scoring post, with a little chance mixed in so new things still turn up (about 1 in 7),
 // and never the same source three times running when something else is waiting.
 function pick() {
+  if (SAVED) { const i = SQ.findIndex(x => !FOCUS || feats(x).includes(FOCUS)); return i < 0 ? null : SQ.splice(i, 1)[0]; }
   const ms = mixSet(), ok = POOL.filter(x => score(x) >= 0 && inMix(x, ms));
   if (!ok.length) return null;
   let cand;
@@ -81,7 +94,7 @@ function deal() {
   if (CUR) { LAST = [CUR.from, ...LAST].slice(0, 2); full(CUR); }
   if (BACK) full(BACK);
   preload(); drawFront(); drawBack(); count();
-  if (POOL.length < 15) more(false);
+  if (!SAVED && POOL.length < 15) more(false);
 }
 // Preview-only pictures: fetch the full file from the post page (Private's helper), then redraw.
 function full(x) { if (x.full === "post" && window.pvFull) window.pvFull(x, -2).then(() => { if (x === CUR) drawFront(); else if (x === BACK) drawBack(); }); }
@@ -98,8 +111,9 @@ function mediaHTML(x, front) {
   const m = x.kind === "video"
     ? `<video class="sw-m" src="${esc(x.src)}" poster="${esc(x.thumb)}" ${front ? "autoplay" : ""} ${front && SOUND ? "" : "muted"} loop playsinline preload="${front ? "auto" : "metadata"}"></video>`
     : `<img class="sw-m" src="${esc(x.src)}" alt="${esc(x.title || "")}" referrerpolicy="${rp}" decoding="async" onerror="if(this.dataset.t!=='1'&&'${esc(x.thumb)}'){this.dataset.t='1';this.src='${esc(x.thumb)}'}">`;
-  const by = byOf(x) ? `<span>by ${esc(byOf(x))}</span>` : "", tags = (x.tags || []).slice(0, 4).map(t => `<span>#${esc(t)}</span>`).join("");
-  return `${blur}${m}<div class="sw-cap"><b>${esc(x.from)}</b>${by}${x.title ? `<p>${esc(x.title)}</p>` : ""}${tags ? `<div class="sw-tags">${tags}</div>` : ""}</div>
+  const chip = (f, txt, c = "") => `<button class="${c}${FOCUS === f ? " on" : ""}" data-swf="${esc(f)}" aria-pressed="${FOCUS === f}" title="More like this">${txt}</button>`;
+  const by = byOf(x) ? chip("by:" + byOf(x).toLowerCase(), "by " + esc(byOf(x)), "by") : "", tags = (x.tags || []).slice(0, 4).map(t => chip("tag:" + t, "#" + esc(t))).join("");
+  return `${blur}${m}<div class="sw-cap">${chip("src:" + x.from, `<b>${esc(x.from)}</b>`, "src")}${by}${x.title ? `<p>${esc(x.title)}</p>` : ""}${tags ? `<div class="sw-tags">${tags}</div>` : ""}</div>
     <div class="sw-stamp love">&#9829;</div><div class="sw-stamp less">Less</div><div class="sw-stamp skip">Skip</div>${x.kind === "video" ? `<div class="sw-snd" aria-hidden="true">${SOUND ? "&#128266;" : "&#128263;"}</div>` : ""}`;
 }
 function drawFront() {
@@ -117,6 +131,9 @@ function drawBack() { const el = $s(".sw-back"); if (el) el.innerHTML = BACK ? m
 function count() { const n = $s(".sw-n"); if (n) n.textContent = CUR && !PAUSE ? `${DONE % BATCH + 1} of ${BATCH}` : ""; }
 function endHTML() {
   if (!PV.sources.length) return `<div class="sw-end"><h2>Nothing to swipe yet</h2><p>Swipe reads the sources in your Private list. Add some there first.</p><button class="btn" data-sw="close">Back</button></div>`;
+  if (SAVED && !FOCUS) return `<div class="sw-end"><h2>That's all your saved posts</h2><p>${PV.fav.some(isMedia) ? "Go round them again, or back to everything." : "Save posts with ♥ and they'll play here."}</p>
+    ${PV.fav.some(isMedia) ? `<button class="btn" data-sw="saved-again">Again</button> ` : ""}<button class="btn" data-sw="everything">Everything</button></div>`;
+  if (FOCUS && !LOADING) return `<div class="sw-end"><h2>No more like ${esc(label(FOCUS))} right now</h2><p>More may turn up as other pages load.</p><button class="btn" data-swf="${esc(FOCUS)}">Back to everything</button></div>`;
   if (LOADING || PV_SYNC === "checking") return `<div class="sw-end"><div class="sw-spin" aria-hidden="true"></div><p>Getting the deck ready…</p></div>`;
   return `<div class="sw-end"><h2>You've seen it all</h2><p>Nothing new from your sources right now. Come back later, or go round again.</p>
     <button class="btn" data-sw="again">See them again</button> <button class="btn" data-sw="close">Done</button></div>`;
@@ -170,9 +187,10 @@ function act(how) {
     if (Math.abs(w - 1) < 0.01) delete T.w[f]; else T.w[f] = +w.toFixed(3);
   }
   if (how === "love" && !pvIsFav(x)) { pvToggleFav(x); faved = true; }
-  const k = pvKey(x); SEEN.add(k); T.seen.push(k); T.n++; DONE++;
+  const k = pvKey(x); if (!SAVED) { SEEN.add(k); T.seen.push(k); } T.n++; DONE++;
+  RECENT = [{x, how}, ...RECENT.filter(r => pvKey(r.x) !== k)].slice(0, 30);
   HIST = [{x, before, faved, k}, ...HIST].slice(0, 20);
-  save();
+  save(); if (faved) mixOpts();
   const el = $s(".sw-front"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const go = () => { CUR = null; deal(); if (DONE && DONE % BATCH === 0 && CUR) { PAUSE = true; $s(".sw-front").innerHTML = breakHTML(); $s(".sw-bot").classList.add("off"); } };
   if (still || !el) return go();
@@ -181,12 +199,20 @@ function act(how) {
   el.classList.add("fly", how); el.style.transform = tx;
   setTimeout(go, 220);
 }
+// Bring a post you passed back to the top of the deck (it can be swiped again).
+function bringBack(i) {
+  const r = RECENT[i]; if (!r) return;
+  RECENT.splice(i, 1); const k = pvKey(r.x); SEEN.delete(k); T.seen = T.seen.filter(s => s !== k); save();
+  if (BACK) (SAVED ? SQ : POOL).unshift(BACK);
+  BACK = CUR; CUR = r.x; PAUSE = false; full(CUR); taste(false); drawFront(); drawBack(); count();
+}
 function undo() {
   const h = HIST.shift(); if (!h) return toast("Nothing to undo");
   for (const [f, w] of Object.entries(h.before)) if (w === undefined) delete T.w[f]; else T.w[f] = w;
-  if (h.faved && pvIsFav(h.x)) pvToggleFav(h.x);
+  if (h.faved && pvIsFav(h.x)) { pvToggleFav(h.x); mixOpts(); }
   SEEN.delete(h.k); T.seen = T.seen.filter(k => k !== h.k); T.n = Math.max(0, T.n - 1); DONE = Math.max(0, DONE - 1); save();
-  if (BACK) POOL.unshift(BACK);
+  if (BACK) (SAVED ? SQ : POOL).unshift(BACK);
+  RECENT = RECENT.filter(r => r.x !== h.x);
   BACK = CUR; PAUSE = false;
   CUR = h.x; full(CUR); drawFront(); drawBack(); count();
 }
@@ -197,11 +223,14 @@ function down(e) {
   const el = e.target.closest(".sw-front"); if (!el || !CUR || PAUSE || e.target.closest("button, a")) return;
   if (e.pointerType === "mouse") e.preventDefault();  // no native picture drag
   D = {x: e.clientX, y: e.clientY, t: Date.now(), el, id: e.pointerId}; el.setPointerCapture?.(e.pointerId); el.classList.add("drag");
+  // Hold still for a moment to look closer: the post fills the screen, without caption or buttons.
+  D.hold = setTimeout(() => { if (D && Math.abs(D.dx || 0) < 8 && Math.abs(D.dy || 0) < 8) { D.peek = true; document.querySelector(".sw")?.classList.add("sw-peek"); clearTimeout(LT); } }, 380);
 }
 function move(e) {
   if (!D || e.pointerId !== D.id) return;
   const dx = e.clientX - D.x, dy = e.clientY - D.y;
-  D.dx = dx; D.dy = dy;
+  if (D.peek) return;
+  D.dx = dx; D.dy = dy; if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(D.hold);
   D.el.style.transform = `translate(${dx}px,${Math.min(dy, 0) * 0.9 + Math.max(dy, 0) * 0.2}px) rotate(${dx / 18}deg)`;
   const up = -dy > Math.abs(dx);
   D.el.style.setProperty("--love", up ? 0 : Math.max(0, Math.min(1, dx / 110)));
@@ -210,7 +239,8 @@ function move(e) {
 }
 function up(e) {
   if (!D || e.pointerId !== D.id) return;
-  const {dx = 0, dy = 0, el, t} = D; D = null; el.classList.remove("drag");
+  const {dx = 0, dy = 0, el, t, peek} = D; clearTimeout(D.hold); D = null; el.classList.remove("drag");
+  if (peek) { document.querySelector(".sw")?.classList.remove("sw-peek"); el.style.transform = ""; leanArm(); return; }
   ["--love", "--less", "--skip"].forEach(p => el.style.removeProperty(p));
   if (dx > 100) return act("love");
   if (dx < -100) return act("less");
@@ -239,6 +269,7 @@ function tasteHTML() {
   const empty = !rows.length ? `<p class="note">Nothing yet. Swipe a few and what you like (and don't) shows up here.</p>` : "";
   return `<div class="sw-taste" role="dialog" aria-label="Your taste"><div class="sw-th"><h2>Your taste</h2><button class="btn" data-sw="taste-x">Close</button></div>
     <p class="note">${T.n} swiped. Right and ♥ turn things up, left turns them down; muted things never show. Only in this browser.</p>
+    ${RECENT.length ? `<h3>Recently passed</h3><div class="sw-recent">${RECENT.map((r, i) => `<button data-swr="${i}" aria-label="Bring back: ${esc(r.x.title || r.x.from)}"><img src="${esc(r.x.thumb || (r.x.kind === "video" ? "" : r.x.src))}" alt="" loading="lazy" referrerpolicy="${r.x.ref ? "origin" : "no-referrer"}" onerror="this.remove()"><i>${r.how === "love" ? "&#9829;" : r.how === "less" ? "&#10005;" : ""}</i></button>`).join("")}</div><p class="note">Tap one to bring it back.</p>` : ""}
     <h3>Mixes</h3>${T.mixes.length ? `<ul>${T.mixes.map(m => `<li><span class="nm">${esc(m.name)}<small> · ${m.f.length} picked</small></span>
       <button data-sw="mix-play" data-m="${esc(m.name)}" aria-pressed="${T.mix === m.name}">${T.mix === m.name ? "On" : "Play"}</button><button data-sw="mix-del" data-m="${esc(m.name)}" aria-label="Delete ${esc(m.name)}">&#10005;</button></li>`).join("")}</ul>` : ""}
     <button class="btn sw-newmix" data-sw="mix-new">+ New mix</button>${empty}
@@ -253,13 +284,18 @@ function taste(on, mix) {
 // --- mixes ---
 function mixOpts() {
   const sel = $s(".sw-mix"); if (!sel) return;
-  sel.innerHTML = `<option value="">Everything</option>${T.mixes.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join("")}<option value="+">+ New mix…</option>`;
-  sel.value = T.mix;
+  const nfav = PV.fav.filter(isMedia).length;
+  sel.innerHTML = `<option value="">Everything</option>${nfav ? `<option value="&#9829;">&#9829; Saved (${nfav})</option>` : ""}${T.mixes.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join("")}<option value="+">+ New mix…</option>`;
+  sel.value = SAVED ? "\u2665" : T.mix;
 }
 function setMix(name) {
-  T.mix = name; save(); mixOpts(); taste(false);
-  if (CUR) POOL.unshift(CUR); if (BACK) POOL.unshift(BACK); CUR = BACK = null; PAUSE = false;
-  deal(); toast(name ? `Playing "${name}"` : "Playing everything");
+  const fav = name === "\u2665";
+  if (!SAVED) { if (CUR) POOL.unshift(CUR); if (BACK) POOL.unshift(BACK); }
+  SAVED = fav; CUR = BACK = null; PAUSE = false; FOCUS = ""; drawFocus();
+  // Your ♥ Saved, newest first: swiping here never marks them seen or changes what's saved.
+  if (fav) SQ = PV.fav.filter(isMedia).map(f => ({...f})); else T.mix = name;
+  save(); mixOpts(); taste(false);
+  deal(); toast(fav ? "Playing your saved posts" : name ? `Playing "${name}"` : "Playing everything");
 }
 // Pick from your sources, the creators and tags you've liked, and the tags in the deck right now.
 function mixHTML() {
@@ -296,7 +332,7 @@ function open() {
   OPEN = true; RET = document.activeElement; DONE = 0; PAUSE = false;
   document.body.insertAdjacentHTML("beforeend", `<div class="sw" role="dialog" aria-modal="true" aria-label="Swipe"><img class="sw-amb" alt="" aria-hidden="true"><img class="sw-amb" alt="" aria-hidden="true">
     <div class="sw-top"><button class="sw-x" data-sw="close" aria-label="Close Swipe">&#10005;</button><label class="sw-mixl"><span class="vh">Mix</span><select class="sw-mix" aria-label="Mix"></select></label><span class="sw-n" aria-live="polite"></span><button class="sw-x" data-sw="lean" aria-pressed="false" title="Lean back: hands-free">&#9654;</button><button class="btn" data-sw="taste">Your taste</button><div class="sw-prog" aria-hidden="true"></div></div>
-    <div class="sw-stage"><div class="sw-card sw-back" aria-hidden="true"></div><div class="sw-card sw-front"></div></div>
+    <div class="sw-stage"><div class="sw-card sw-back" aria-hidden="true"></div><div class="sw-card sw-front"></div><div class="sw-focus" hidden></div></div>
     <div class="sw-bot"><button data-sw="undo" aria-label="Undo last swipe" title="Undo">&#8634;</button><button class="less" data-sw="less" aria-label="Less of this" title="Less of this (←)">&#10005;</button>
       <button data-sw="skip" aria-label="Skip" title="Skip (↑)">&#8593;</button><button class="love" data-sw="love" aria-label="Love it, and save it" title="♥ (→)">&#9829;</button>
       <a class="sw-orig" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open the original" title="Original">&#8599;</a></div></div>`);
@@ -304,7 +340,7 @@ function open() {
   $s(".sw-mix").addEventListener("change", e => { const v = e.target.value; if (v === "+") { e.target.value = T.mix; taste(true, true); } else setMix(v); });
   const st = $s(".sw-stage");
   st.addEventListener("pointerdown", down); st.addEventListener("pointermove", move); st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
-  st.addEventListener("dragstart", e => e.preventDefault());
+  st.addEventListener("dragstart", e => e.preventDefault()); st.addEventListener("contextmenu", e => e.preventDefault());
   if (!PV_SYNC && PV.relay) { PV_SYNC = "checking"; pvPull().then(() => { if (!POOL.length && !CUR) more(true); }); }
   // Start from whatever Private already loaded this visit, then read every source's newest page.
   if (CUR) { drawFront(); drawBack(); count(); }
@@ -323,6 +359,8 @@ function close() {
 }
 document.addEventListener("click", e => {
   if (!OPEN) return;
+  const f = e.target.closest("[data-swf]"); if (f) { e.stopPropagation(); return setFocus(f.dataset.swf); }
+  const r = e.target.closest("[data-swr]"); if (r) return bringBack(+r.dataset.swr);
   const b = e.target.closest("[data-sw], [data-swt]"); if (!b) return;
   if (b.dataset.swt) return tasteAct(b);
   const k = b.dataset.sw;
@@ -337,6 +375,8 @@ document.addEventListener("click", e => {
   else if (k === "mix-del") { const m = T.mixes.find(m => m.name === b.dataset.m); T.mixes = T.mixes.filter(x => x !== m); if (T.mix === m.name) setMix(""); save(); mixOpts(); taste(true);
     toast(`Deleted "${m.name}"`, () => { T.mixes.push(m); save(); mixOpts(); taste(true); }); }
   else if (k === "mix-save") mixSave();
+  else if (k === "saved-again") setMix("\u2665");
+  else if (k === "everything") setMix("");
   else if (k === "go") { PAUSE = false; drawFront(); }
   else if (k === "again") { PAUSE = false; SEEN.clear(); T.seen = []; save(); taste(false); POOL = []; NEXT = {}; CUR = BACK = null; more(true); toast("Your swiped posts can come round again"); }
   else if (k === "forget-all") {
@@ -362,7 +402,7 @@ const css = document.createElement("style");
 css.textContent = `
 html.sw-on { overflow:hidden; } html.sw-on #toast { z-index:95; bottom:calc(96px + env(safe-area-inset-bottom)); }
 .sw-taste { touch-action:pan-y; }
-.sw { position:fixed; inset:0; z-index:90; overflow:hidden; display:flex; flex-direction:column; color-scheme:dark;
+.sw { position:fixed; inset:0; z-index:90; overflow:hidden; overflow:clip; display:flex; flex-direction:column; color-scheme:dark;
   --bg:#0c070e; --panel:#160d19; --sunk:#211427; --line:#2f1d35; --text:#f5e9f0; --dim:#c9b1c0; --faint:#9a8392; --accent:#f472b6; --down:#c4b5fd; --link:#f9a8d4;
   background:radial-gradient(60% 45% at 85% -5%, #f472b62e, transparent 70%), radial-gradient(55% 45% at -5% 105%, #7e22ce2b, transparent 70%), var(--bg); color:var(--text);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -397,7 +437,22 @@ html.sw-on { overflow:hidden; } html.sw-on #toast { z-index:95; bottom:calc(96px
 .sw-bg { pointer-events:none; -webkit-user-drag:none; position:absolute; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); object-fit:cover; filter:blur(28px) brightness(.45); }
 .sw-m { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
 .sw-cap { position:absolute; left:0; right:0; bottom:0; padding:40px 16px 14px; background:linear-gradient(transparent, #000c); font:13px var(--sans); color:#f5e9f0; pointer-events:none; }
-.sw-cap b { font-weight:600; margin-right:8px; } .sw-cap span { color:#c9b1c0; }
+.sw-cap button { pointer-events:auto; font:inherit; color:#c9b1c0; background:none; border:0; padding:4px 0; margin-right:10px; cursor:pointer; min-height:32px; }
+.sw-cap button.src { color:#f5e9f0; } .sw-cap b { font-weight:600; }
+.sw-cap button.on { color:var(--accent); }
+.sw-tags button { font-size:12px; padding:2px 10px; margin:0; border-radius:999px; background:#ffffff1f; color:#f5e9f0; min-height:28px; }
+.sw-tags button.on { background:var(--accent); color:#1a0a14; }
+.sw-focus { position:absolute; z-index:2; top:12px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:6px; padding:4px 4px 4px 14px; border-radius:999px; background:#000b; color:var(--text); font-size:14px; white-space:nowrap; max-width:80%; }
+.sw-focus b { color:var(--accent); font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+.sw-focus button { width:32px; height:32px; border-radius:999px; border:0; background:#ffffff22; color:var(--text); cursor:pointer; }
+.sw-recent { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
+.sw-recent button { position:relative; flex:none; width:64px; height:84px; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:var(--sunk); padding:0; cursor:pointer; }
+.sw-recent img { width:100%; height:100%; object-fit:cover; } .sw-recent i { position:absolute; right:4px; bottom:2px; font-style:normal; color:var(--accent); text-shadow:0 0 4px #000; }
+.sw-card { -webkit-touch-callout:none; }
+.sw-top, .sw-bot, .sw-cap, .sw-focus { transition:opacity .25s; }
+.sw-peek .sw-top, .sw-peek .sw-bot, .sw-peek .sw-cap, .sw-peek .sw-focus, .sw-peek .sw-snd { opacity:0; pointer-events:none; }
+.sw-peek .sw-stage { position:fixed; inset:0; margin:0; width:auto; z-index:5; }
+.sw-peek .sw-back { display:none; } .sw-peek .sw-front { border-radius:0; box-shadow:none; background:#000; }
 .sw-cap p { margin:4px 0 0; font:italic 17px/1.3 var(--serif); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .sw-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .sw-tags span { font-size:12px; padding:2px 8px; border-radius:999px; background:#ffffff1f; color:#f5e9f0; }
 .sw-tags.big { justify-content:center; margin:6px 0 18px; } .sw-tags.big span { font-size:14px; padding:4px 12px; background:var(--sunk); }
