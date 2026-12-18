@@ -79,6 +79,30 @@ class PrivateTest(unittest.TestCase):
         self.assertNotIn("api.github.com", js)
         self.assertNotRegex(js.lower(), r"\bgists?\b")  # ("register" is fine)
 
+    def test_newest_first_without_skipping(self):
+        # b, Dec 18: "sorted by upload date otherwise I'm just getting repeats of all the same stuff".
+        pv = (HERE / "private.js").read_text(encoding="utf-8")
+        self.assertIn("&sort=New&", pv)
+        self.assertNotIn("trending", pv)
+        self.assertNotIn("roundRobin", pv)
+        line = lambda start: next(l for l in pv.splitlines() if l.startswith(start)) + "\n"
+        code = ("let PV_NEXT = {}, PV_OLDEST = {}, PV_POOL = [], PV_ITEMS = null, PV_OPEN = -1; const window = {scrollY: 0};\n"
+                "const pvKey = x => x.k;\n" + line("const pvNewest") + line("const pvEdge") + fn("pvRelease") + """
+          const it = (k, ts) => ({k, ts});
+          // A busy source (page 1 reaches back to t=90, more pages to come) and a slow one with no more pages.
+          PV_POOL = [it("a1", 100), it("a2", 95), it("a3", 90), it("b1", 98), it("b2", 50)];
+          PV_NEXT = {a: 2, b: null}; PV_OLDEST = {a: 90, b: 50};
+          pvRelease(true); const first = PV_ITEMS.map(x => x.k);
+          // Page 2 of the busy source arrives: all older than what's shown, so it's added at the end.
+          PV_POOL.push(it("a4", 70), it("a5", 40)); PV_NEXT = {a: null, b: null}; PV_OLDEST.a = 40;
+          const how = pvRelease(false);
+          console.log(JSON.stringify([first, how, PV_ITEMS.map(x => x.k)]));""")
+        out = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True)
+        first, how, after = json.loads(out.stdout)
+        self.assertEqual(first, ["a1", "b1", "a2", "a3"])  # b2 waits: the busy source might have newer
+        self.assertEqual(how, "end")
+        self.assertEqual(after, ["a1", "b1", "a2", "a3", "a4", "b2", "a5"])
+
 
 if __name__ == "__main__":
     unittest.main()
