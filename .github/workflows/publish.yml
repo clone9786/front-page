@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['config.json', 'frontpage.py', 'frontpage.html', 'static.js', 'build.py', 'icon.png', '.github/workflows/publish.yml']
+    paths: ['config.json', 'frontpage.py', 'frontpage.html', '*.js', 'moods.css', 'build.py', 'icon.png', '.github/workflows/publish.yml']
 
 permissions:
   contents: read
