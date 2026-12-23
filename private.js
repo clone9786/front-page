@@ -79,6 +79,8 @@ function pvDetect(line) {
   let u; try { u = new URL(/^https?:\/\//i.test(t) ? t : "https://" + t); } catch (e) { return null; }
   if (!/^https?:$/.test(u.protocol) || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)) return null;
   const host = u.hostname.toLowerCase().replace(/^www\./, ""), p = u.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  // A story site's own tag search, recognized and marked by Search stories (finder.js). Not part of the stream.
+  if (u.hash === "#tags") return {kind: "tags", label: "Story tag search", url: u.href.split("#")[0], key: "tags:" + u.href.split("#")[0]};
   if (host === "bsky.app" && p[0] === "profile" && p[1]) {
     if (p[2] === "feed" && p[3]) return {kind: "bsky-feed", label: "Bluesky feed", actor: p[1], rkey: p[3], key: `bsky-feed:${p[1]}/${p[3]}`};
     return {kind: "bsky", label: "Bluesky", actor: p[1], key: `bsky:${p[1]}`};
@@ -477,7 +479,7 @@ async function pvLoad(more) {
   if (!more) { PV_NEXT = {}; PV_POOL = []; PV_OLDEST = {}; if (PV_LAST === null) { PV_LAST = +localStorage.fpPvLast || 0; localStorage.fpPvLast = Math.round(Date.now() / 1000); } }
   PV_LOADING = true;
   // Next pages only from the sources holding the line (their oldest post is the newest of the oldests).
-  const lines = more ? PV.sources.filter(l => PV_NEXT[l]).sort((a, b) => (PV_OLDEST[b] ?? Infinity) - (PV_OLDEST[a] ?? Infinity)).slice(0, 6) : PV.sources;
+  const lines = more ? PV.sources.filter(l => PV_NEXT[l]).sort((a, b) => (PV_OLDEST[b] ?? Infinity) - (PV_OLDEST[a] ?? Infinity)).slice(0, 6) : PV.sources.filter(l => pvDetect(l)?.kind !== "tags");
   // Show what has arrived as sources finish (slow or rate-limited sites don't hold up the rest).
   let pend = [], timer = 0, shown = !!more;
   const flush = () => {
@@ -522,7 +524,7 @@ function pvDirectHTML() {
 function pvName(line) {
   const s = pvDetect(line); if (!s) return line;
   return s.kind === "lemmy" ? `${s.name}@${s.inst}` : s.kind === "bsky" ? "@" + s.actor : s.kind === "bsky-feed" ? `${s.actor} · ${s.rkey}` : s.kind === "redgifs" ? `${s.mode} · ${s.name}` :
-    s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : s.kind === "chan" ? `4chan /${s.board}/` :
+    s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : s.kind === "tags" ? `Tag search on ${new URL(s.url).host.replace(/^www\./, "")}` : s.kind === "chan" ? `4chan /${s.board}/` :
     s.kind === "gbooru" || s.kind === "dbooru" ? s.host + (s.tags ? " · " + s.tags.replace(/_/g, " ") : "") : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
 }
 function pvAddLines(text) {
