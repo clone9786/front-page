@@ -98,6 +98,15 @@ class DecksTest(unittest.TestCase):
         self.assertEqual(got[:6], [False, False, None, True, None, False])
         self.assertEqual(got[6], [[["zombie"]]])
 
+    def test_tag_search_leaves_minors_out(self):
+        got = node(STUB + read("finder.js") + """
+          const t = (id, name, kids) => ({id, name, tagable: "1", children: kids && {tag: kids}});
+          const p = FD.plant({children: {tag: [t("1", "People", [t("2", "Adults"), t("3", "Adult / Teen"), t("4", "Infantile", [t("5", "Anything under it")])]), t("6", "Places")]}});
+          const x = (id, m = "100") => ["T " + id, id, "", m];
+          const r = FD.combine([[x("a"), x("b"), x("c")], [x("b"), x("c")]], [x("d"), x("e", "50")], [[x("C")], []]);
+          console.log(JSON.stringify([p.groups.map(g => g.tags.map(t => t.id)), p.bar, r.map(s => s.id)]))""")
+        self.assertEqual(got, [[["1", "2"], ["6"]], ["3", "4", "5"], ["b", "d"]])
+
     def test_suggestions(self):
         got = node(STUB + "\n".join(re.search(rf"\nfunction {n}\(.*?\n}}\n", read("private.js"), re.S).group(0) for n in ("pvParse", "pvDetect")) + read("finder.js") + """
           PV.sources = ["https://pics.example/posts?tags=have_it"];
