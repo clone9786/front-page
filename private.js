@@ -35,6 +35,19 @@
 .pv-read { max-width:680px; margin:0 auto; font:18px/1.6 var(--serif); }
 .pv-read p { margin:0 0 1em; }
 .pv-stream { max-width:680px; margin:0 auto; }
+.pv-tools { display:flex; gap:8px; margin:0 0 14px; overflow-x:auto; scrollbar-width:none; } .pv-tools .btn { min-height:40px; flex:none; font-size:14px; padding:0 12px; }
+.pv-decks { margin-left:10px; }
+.pv-wall { max-width:none; display:flex; flex-wrap:wrap; gap:6px; --h:230px; } .pv-wall::after { content:""; flex:1000 0 0; }
+.pv-wall .empty, .pv-wall #pvMore { flex:1 0 100%; order:1; }
+.pv-wall .pv-tile { border:0; padding:0; }
+.pv-tile { flex:var(--r, 1) 1 calc(var(--r, 1) * var(--h)); height:var(--h); max-width:calc(var(--r, 1) * var(--h) * 1.6); padding:0; border:0; }
+.pv-tile button { position:relative; display:block; width:100%; height:100%; padding:0; border:0; border-radius:6px; overflow:hidden; background:var(--sunk); color:var(--text); cursor:zoom-in; }
+.pv-tile img { width:100%; height:100%; object-fit:contain; display:block; }
+.pv-tile i { position:absolute; right:6px; bottom:6px; width:24px; height:24px; border-radius:999px; background:#000a; color:#fff; font:11px/24px var(--sans); text-align:center; }
+.pv-tile.words { --r:1.1; } .pv-tile.words button { padding:10px; text-align:left; cursor:pointer; } .pv-tile.words b { font:600 16px/1.25 var(--serif); display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; } .pv-tile.words small { color:var(--dim); font-size:12px; }
+.pv-seg { max-width:100%; overflow-x:auto; scrollbar-width:none; } .pv-seg button { flex:none; white-space:nowrap; }
+.pv-blur .pv-tile img { filter:blur(28px); }
+@media (max-width:900px) { .pv-decks { margin:-8px 0 14px; } .pv-wall { --h:150px; gap:4px; } }
 .pv-newer { position:sticky; height:0; z-index:11; display:flex; justify-content:center; align-items:flex-start; }
 .pv-newer .btn { box-shadow:var(--shadow); }
 .pv-post { padding:14px 0 22px; border-bottom:1px solid var(--line); }
@@ -173,7 +186,7 @@ const PV_FETCH = {
       const posts = [...new DOMParser().parseFromString(x, "text/xml").querySelectorAll("post")];
       return pvPage(posts.length ? pid + 1 : null, posts.map(e => { const a = k => e.getAttribute(k) || "", m = pvMedia(a("file_url"));
         return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: a("preview_url"), src: m.src, w: +a("width") || 0, h: +a("height") || 0,
-          link: `${s.base}?page=post&s=view&id=${a("id")}`, ts: pvTime(a("created_at")), snippet: "", tags: pvTags(a("tags"))}; }).filter(Boolean));
+          link: `${s.base}?page=post&s=view&id=${a("id")}`, ts: pvTime(a("created_at")), snippet: "", tags: pvTags(a("tags")), bar: pvBarred(a("tags"))}; }).filter(Boolean));
     }
     const off = pid * 20, d = new DOMParser().parseFromString(await pvFetch(`${s.base}?page=post&s=list&tags=${t}&pid=${off}`, "text"), "text/html");
     const seen = new Set(), items = [];
@@ -195,7 +208,8 @@ const PV_FETCH = {
       const f = q.files?.original || q.file || {}, m = pvMedia(f.url || q.file_url || q.large_file_url || "");
       return m.kind === "link" ? null : {title: "", kind: m.kind, thumb: q.files?.preview?.jpg || q.preview?.url || q.preview_file_url || "", src: m.src,
         w: f.width || q.image_width || 0, h: f.height || q.image_height || 0, link: `${s.origin}/posts/${q.id}`, ts: pvTime(q.created_at), snippet: "", ref: 1,
-        tags: pvTags(q.tag_string_general ?? q.tag_string ?? q.tags?.general), by: pvTags(q.tag_string_artist ?? q.tags?.artist)[0]};
+        tags: pvTags(q.tag_string_general ?? q.tag_string ?? q.tags?.general), by: pvTags(q.tag_string_artist ?? q.tags?.artist)[0],
+        bar: pvBarred(q.tag_string || Object.values(q.tags || {}).flat().join(" "))};
     }).filter(Boolean));
   },
   async masto(s, cur) {
@@ -289,9 +303,13 @@ function pvPage(next, items) { return {next, items}; }
 let PV_RG_TOKEN = null;
 async function pvRedgifsToken() { return PV_RG_TOKEN || (PV_RG_TOKEN = (await pvFetch("https://api.redgifs.com/v2/auth/temporary", "json")).token); }
 const pvRedgif = g => ({title: (g.description || (g.tags || []).slice(0, 4).join(", ") || g.userName || ""), kind: "video",
-  thumb: g.urls?.poster || g.urls?.thumbnail || "", src: g.urls?.sd || g.urls?.hd || "", link: "https://www.redgifs.com/watch/" + g.id, ts: g.createDate || 0, snippet: "", w: g.width, h: g.height, tags: pvTags(g.tags), by: g.userName});
+  thumb: g.urls?.poster || g.urls?.thumbnail || "", src: g.urls?.sd || g.urls?.hd || "", link: "https://www.redgifs.com/watch/" + g.id, ts: g.createDate || 0, snippet: "", w: g.width, h: g.height, tags: pvTags(g.tags), by: g.userName, snd: g.hasAudio});
 // Tags and creator ride along unseen in Private; the Swipe tab learns from them.
-const pvTags = t => (Array.isArray(t) ? t : String(t || "").trim().split(/\s+/)).filter(Boolean).map(x => String(x).toLowerCase().replace(/_/g, " ")).slice(0, 25);
+// Anything tagged or titled as involving minors is dropped everywhere in Private and its decks.
+const PV_BAR = /^(loli|lolis|lolicon|shota|shotas|shotacon|toddlercon|toddler|child|children|underage|minor|minors|preteen|young|cub|cubs|jailbait)$/;
+const pvBarred = raw => String(raw || "").toLowerCase().split(/\s+/).some(t => PV_BAR.test(t));
+const pvOK = x => !(x.tags || []).some(t => PV_BAR.test(t)) && !/\b(loli|lolicon|shota|shotacon|toddlercon|underage|preteen|jailbait)\b/i.test(x.title || "") && !x.bar;
+const pvTags = t => (Array.isArray(t) ? t : String(t || "").trim().split(/\s+/)).filter(Boolean).map(x => String(x).toLowerCase().replace(/_/g, " ")).slice(0, 40);
 // Posts that only link to a clip page (common on Lemmy) get the clip itself, so it plays in place.
 async function pvResolve(items) {
   const rg = items.filter(x => x.kind === "link" && /^https?:\/\/(www\.|v3\.)?redgifs\.com\/(watch|ifr)\/[a-z]+/i.test(x.src)).slice(0, 30);
@@ -346,7 +364,7 @@ function pvFeedItems(xml, base) {
   return out;
 }
 // A web page: links to pictures become picture cards; other links on the same site become story cards.
-function pvPageItems(html, base) {
+function pvPageItems(html, base, max = 80) {
   const d = new DOMParser().parseFromString(html, "text/html"), host = new URL(base).host, seen = new Set(), out = [];
   for (const a of d.querySelectorAll("a[href]")) {
     let href; try { href = new URL(a.getAttribute("href"), base); } catch (e) { continue; }
@@ -360,7 +378,7 @@ function pvPageItems(html, base) {
       const holder = a.closest("li, dt, dd, tr, p, article") || a.parentElement, around = (holder?.textContent || "").replace(/\s+/g, " ").trim();
       seen.add(k); out.push({title, kind: "text", thumb: "", src: "", link: k, ts: 0, snippet: around.replace(title, "").replace(/^[\s:–—-]+/, "").slice(0, 220)});
     }
-    if (out.length >= 80) break;
+    if (out.length >= max) break;
   }
   return out;
 }
@@ -405,7 +423,7 @@ function pvHide(x, on) {
 const pvIsFav = x => PV.fav.some(f => pvFavKey(f) === pvFavKey(x));
 function pvToggleFav(x) {
   const k = pvFavKey(x), had = pvIsFav(x);
-  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, est: x.est, w: x.w, h: x.h, full: x.full, ref: x.ref, saved: Date.now()}, ...PV.fav].slice(0, 1000);
+  PV.fav = had ? PV.fav.filter(f => pvFavKey(f) !== k) : [{title: x.title, kind: x.kind, thumb: x.thumb, src: x.src, link: x.link, from: x.from, ts: x.ts, est: x.est, w: x.w, h: x.h, full: x.full, ref: x.ref, tags: x.tags?.slice(0, 25), by: x.by, snd: x.snd, saved: Date.now()}, ...PV.fav].slice(0, 1000);
   pvSave(); return !had;
 }
 // Preview-only pictures (a board whose API is off): opening one reads its post page for the full file.
@@ -478,7 +496,7 @@ async function pvLoad(more) {
     if (!s) { status[line] = {err: "not a link this can read"}; return; }
     try {
       const r = await PV_FETCH[s.kind](s, more ? PV_NEXT[line] : null);
-      const items = pvStamp((await pvResolve(r.items)).filter(x => x.title || x.thumb || x.src).map(x => ({...x, from: pvName(line)})));
+      const items = pvStamp((await pvResolve(r.items)).filter(x => (x.title || x.thumb || x.src) && pvOK(x)).map(x => ({...x, from: pvName(line)})));
       if (gen !== PV_GEN) return;
       PV_NEXT[line] = items.length ? r.next : null;
       if (items.length) PV_OLDEST[line] = Math.min(PV_OLDEST[line] ?? Infinity, ...items.map(x => x.ts));
@@ -601,8 +619,16 @@ function pvMediaHTML(p, i) {
   if (p.kind === "link" && p.thumb) return `<a class="pv-m" href="${esc(p.src || p.link)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${err}"></a>`;
   return "";
 }
+// Wall view: whole pictures in even rows, nothing cropped. Tap one for full screen.
+let PV_WALL = localStorage.fpPvWall === "1";
+function pvTileHTML(p, i) {
+  const r = Math.min(2.4, Math.max(0.45, p.w && p.h ? p.w / p.h : 0.8)), pic = p.thumb || (p.kind === "video" ? "" : p.src);
+  if (p.kind === "text" || p.kind === "link" || !pic) return `<article class="pv-post pv-tile words"><button data-pv-open="${i}"><b>${esc(p.title || p.from)}</b><small>${esc(p.from)}</small></button></article>`;
+  return `<article class="pv-post pv-tile" style="--r:${r.toFixed(3)}"><button data-pv-open="${i}" aria-label="Open: ${esc(p.title || p.from)}"><img src="${esc(pic)}" alt="" loading="lazy" decoding="async" referrerpolicy="${p.ref ? "origin" : "no-referrer"}"${p.w && p.h ? "" : ` onload="this.closest('.pv-tile').style.setProperty('--r',Math.min(2.4,Math.max(.45,this.naturalWidth/this.naturalHeight)))"`} onerror="this.closest('.pv-tile').hidden=true">${p.kind === "video" ? `<i aria-hidden="true">&#9654;</i>` : ""}</button></article>`;
+}
 function pvPostHTML(p, i) {
   if (PV_FILTER !== "saved" && pvHidden(p)) return `<article class="pv-post" hidden></article>`;
+  if (PV_WALL && PV_FILTER !== "stories") return pvTileHTML(p, i);
   const text = p.kind === "text";
   return `<article class="pv-post ${text ? "is-text" : ""}">
     <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts && !p.est ? `<span class="dot">${ago(p.ts)}</span>` : ""}<span class="sp"></span><button class="pv-fav${pvIsFav(p) ? " on" : ""}" data-pv-fav="${i}" aria-pressed="${pvIsFav(p)}" aria-label="Save">&#9829;</button><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a>${PV_FILTER === "saved" ? "" : `<button class="pv-hide" data-pv-hide="${i}" aria-label="Hide this post" title="Hide">&#10005;</button>`}</div>
@@ -658,12 +684,13 @@ function pvRender(appended) {
     return pvWatch(); }
   const bad = Object.values(PV_STATUS).filter(s => s.err).length;
   const body = none ? "" : PV_ITEMS === null ? `<div class="empty">Loading your sources…</div>` : !PV_LIST.length ? `<div class="empty">Nothing new from your sources${bad ? " that can be shown here" : ""}.</div>` :
-    `${newer}<div class="pv-stream">${stream()}</div>`;
+    `${newer}<div class="pv-stream${PV_WALL && PV_FILTER !== "stories" ? " pv-wall" : ""}">${stream()}</div>`;
   $("#list").innerHTML = `<div class="pv-h"><div><span class="kicker">Private</span><p class="note">Everything from the sources you added, newest first. Never on Today.</p></div>
     <div class="btns">${none ? "" : `<button class="btn" data-pv="blur">${PV_BLUR ? "Unblur" : "Blur"}</button><button class="btn" data-pv="reload">Refresh</button>`}
     <button class="btn" data-pv="manage" aria-expanded="${showManage}">${showManage && !none ? "Done" : `Sources${bad ? ` (${bad} can't load)` : ""}`}</button></div></div>
     ${showManage ? pvManageHTML() : pvDirectHTML()}
-    ${groups.length > 1 || all.length ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g === "saved" ? "&#9829; Saved" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}<button data-swipe>Swipe</button></div>` : ""}
+    ${none ? "" : `<div class="pv-tools">${PV_FILTER === "stories" ? "" : `<button class="btn" data-deck="wall" aria-pressed="${PV_WALL}">${PV_WALL ? "Stream view" : "Wall view"}</button>`}<button class="btn" data-deck="suggest">More like my &#9829;s</button>${all.some(x => x.kind === "text") ? `<button class="btn" data-deck="stories">Search stories</button>` : ""}</div>`}
+    ${groups.length > 1 || all.length ? `<div class="seg pv-seg" role="tablist">${["all", ...groups].map(g => `<button role="tab" aria-selected="${PV_FILTER === g}" class="${PV_FILTER === g ? "on" : ""}" data-pv-f="${g}">${g === "all" ? "Everything" : g === "saved" ? "&#9829; Saved" : g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div><div class="seg pv-seg pv-decks"><button data-swipe>Swipe</button><button data-deck="versus">This or that</button><button data-deck="curve">Curveball</button></div>` : ""}
     ${froms.length > 1 && PV_FILTER !== "saved" ? `<label class="pv-src"><span>Source</span><select id="pvSrc"><option value="">All ${froms.length} sources</option>${froms.map(f => `<option${f === PV_SRC ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label>` : ""}
     <div class="${PV_BLUR ? "pv-blur" : ""}">${body}</div>`;
   $("#health").innerHTML = "";
@@ -689,8 +716,17 @@ async function pvCopy(text, okMsg) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) { const b = $("#pvPaste"); if (b) { b.value = text; b.select(); } toast("Copy it from the box"); }
 }
+// The other decks and finders load only when asked for.
+const PV_DECK = {
+  versus: () => loadJS("swipe.js", "This or that").then(() => loadJS("versus.js", "This or that")).then(() => VS.open()),
+  curve: () => loadJS("swipe.js", "Curveball").then(() => loadJS("curve.js", "Curveball")).then(() => SW.open("curve")),
+  suggest: () => loadJS("finder.js", "suggestions").then(() => FD.open("suggest")),
+  stories: () => loadJS("finder.js", "story search").then(() => FD.open("stories")),
+  wall: async () => { PV_WALL = !PV_WALL; localStorage.fpPvWall = PV_WALL ? "1" : ""; window.scrollTo(0, 0); pvRender(); },
+};
 document.addEventListener("click", async e => {
   const t = e.target;
+  const dk = t.closest("[data-deck]"); if (dk) return PV_DECK[dk.dataset.deck]().catch(err => toast(err.message));
   const a = t.closest("[data-pv]");
   if (a) { const k = a.dataset.pv;
     if (k === "manage") { PV_MANAGE = !PV_MANAGE; pvRender(); }

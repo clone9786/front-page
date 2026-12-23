@@ -4,15 +4,18 @@
 // where any of it can be turned up, down, muted or forgotten. Kept in this browser only (fpSwipe).
 // Private itself is untouched: this reads the same source list with its own loader. Loaded on demand,
 // after private.js, whose helpers (PV_FETCH, pvDetect, pvResolve, pvStamp, pvKey, ...) it uses.
+// The same deck also runs Curveball (mode "curve", curve.js): its own taste, its own posts, and picks that
+// lean away from what Swipe learned. This or that (versus.js) borrows readLine, kindOf and feats.
 (() => {
-const SK = "fpSwipe", STEP = {src: 1.2, by: 1.35, tag: 1.15}, LO = 0.25, HI = 4, BATCH = 50;
-let T;
+const KEYS = {swipe: "fpSwipe", curve: "fpCurve", versus: "fpVersus"}, STEP = {src: 1.2, by: 1.35, tag: 1.15}, LO = 0.25, HI = 4, BATCH = 50;
+let T, MODE = "swipe";
+const KEPT = {};  // the other mode's deck, set aside while this one is open
 function load() {
-  try { const d = JSON.parse(localStorage[SK] || "{}"); T = {w: d.w || {}, mute: d.mute || {}, seen: d.seen || [], n: d.n || 0, mixes: d.mixes || [], mix: d.mix || ""}; }
-  catch (e) { T = {w: {}, mute: {}, seen: [], n: 0, mixes: [], mix: ""}; }
+  try { const d = JSON.parse(localStorage[KEYS[MODE]] || "{}"); T = {w: d.w || {}, mute: d.mute || {}, seen: d.seen || [], n: d.n || 0, mixes: d.mixes || [], mix: d.mix || "", show: d.show || "", reach: d.reach ?? 0.5}; }
+  catch (e) { T = {w: {}, mute: {}, seen: [], n: 0, mixes: [], mix: "", show: "", reach: 0.5}; }
   if (!T.mixes.some(m => m.name === T.mix)) T.mix = "";
 }
-function save() { T.seen = T.seen.slice(-5000); try { localStorage[SK] = JSON.stringify(T); } catch (e) {} }
+function save() { T.seen = T.seen.slice(-5000); try { localStorage[KEYS[MODE]] = JSON.stringify(T); } catch (e) {} }
 load();
 
 // --- what a post is made of: its source, its creator and its tags ---
@@ -23,7 +26,9 @@ const label = f => { const [k, ...r] = f.split(":"), v = r.join(":"); return k =
 const SW_KIND = f => f.split(":")[0];
 // A mix: a named set of sources, creators and tags. While one is on, the deck deals only posts with one of them.
 const mixSet = () => { const m = T.mixes.find(m => m.name === T.mix); return m ? new Set(m.f) : null; };
-const inMix = (x, ms = mixSet()) => (!ms || feats(x).some(f => ms.has(f))) && (!FOCUS || feats(x).includes(FOCUS));
+// Pictures, GIFs or clips. A GIF is a .gif file or a short silent loop, where the site says it has no sound.
+const kindOf = x => x.kind === "image" ? "pic" : x.kind === "gif" || x.snd === false || (x.tags || []).some(t => /^(no (sound|audio)|silent)$/.test(t)) ? "gif" : "clip";
+const inMix = (x, ms = mixSet()) => (!T.show || kindOf(x) === T.show) && (!ms || feats(x).some(f => ms.has(f))) && (!FOCUS || feats(x).includes(FOCUS));
 // "More like this": tap a source, creator or tag on a card and the deck deals only posts that share it.
 let FOCUS = "";
 function setFocus(f) {
@@ -47,40 +52,69 @@ function score(x) {
 }
 
 // --- the deck: its own pool, newest pages first from every source ---
-let SAVED = false, SQ = [], RECENT = [], PAUSE = false, POOL = [], NEXT = {}, LOADING = 0, CUR = null, BACK = null, LAST = [], HIST = [], DONE = 0, OPEN = false, SOUND = false, ERR = 0;
-const SEEN = new Set(T.seen);
+let SAVED = false, SQ = [], RECENT = [], PAUSE = false, POOL = [], NEXT = {}, CUR = null, BACK = null, LAST = [], HIST = [], DONE = 0, OPEN = false, SOUND = false, ERR = 0;
+let SEEN = new Set(T.seen), OTHER = new Set();
+const LOADS = {swipe: 0, curve: 0};
+let DRY = 0;  // page loads in a row that turned up nothing to show; stops at 4 until you ask for more
+// What the other decks have already shown, so each one stays fresh.
+function elsewhere(mode) {
+  const out = new Set();
+  for (const m in KEYS) if (m !== mode) try { for (const k of JSON.parse(localStorage[KEYS[m]] || "{}").seen || []) out.add(k); } catch (e) {}
+  return out;
+}
+function setMode(m) {
+  if (m !== MODE) {
+    KEPT[MODE] = {T, SEEN, SAVED, SQ, RECENT, POOL, NEXT, CUR, BACK, LAST, HIST, FOCUS}; MODE = m;
+    const k = KEPT[m];
+    if (k) ({T, SEEN, SAVED, SQ, RECENT, POOL, NEXT, CUR, BACK, LAST, HIST, FOCUS} = k);
+    else { load(); SEEN = new Set(T.seen); SAVED = false; SQ = []; RECENT = []; POOL = []; NEXT = {}; CUR = BACK = null; LAST = []; HIST = []; FOCUS = ""; }
+  }
+  OTHER = elsewhere(m);
+}
 const isMedia = x => (x.kind === "image" || x.kind === "gif" || x.kind === "video") && x.src;
 function add(items) {
   const have = new Set(POOL.map(pvKey)); if (CUR) have.add(pvKey(CUR)); if (BACK) have.add(pvKey(BACK));
-  for (const x of items) { const k = pvKey(x); if (!isMedia(x) || have.has(k) || SEEN.has(k) || pvHidden(x)) continue; have.add(k); POOL.push(x); }
+  for (const x of items) { const k = pvKey(x); if (!isMedia(x) || have.has(k) || SEEN.has(k) || pvHidden(x) || !pvOK(x)) continue; have.add(k); POOL.push(x); }
   if (OPEN && !CUR) deal(); else if (OPEN) { if (!BACK) BACK = pick(); drawBack(); count(); }
 }
-async function fetchLine(line, cur) {
-  const s = pvDetect(line); if (!s || !PV_FETCH[s.kind]) { NEXT[line] = null; return; }
-  try {
-    const r = await PV_FETCH[s.kind](s, cur);
-    const items = pvStamp((await pvResolve(r.items)).map(x => ({...x, from: pvName(line)})));
-    NEXT[line] = items.length ? r.next : null; add(items);
-  } catch (e) { NEXT[line] = null; ERR++; }
+// One page of one source, ready to deal: {items, next}.
+async function readLine(line, cur, spec) {
+  const s = spec || pvDetect(line); if (!s || !PV_FETCH[s.kind]) return {items: [], next: null};
+  const r = await PV_FETCH[s.kind](s, cur), from = pvName(line);
+  const items = pvStamp((await pvResolve(r.items)).map(x => ({...x, from}))).filter(pvOK);
+  return {items, next: items.length ? r.next : null};
 }
+async function fetchLine(line, cur) {
+  try { const r = await readLine(line, cur); (MODE === "swipe" ? NEXT : KEPT.swipe.NEXT)[line] = r.next; into("swipe", r.items); }
+  catch (e) { (MODE === "swipe" ? NEXT : KEPT.swipe.NEXT)[line] = null; ERR++; }
+}
+// Pages that land after you've switched decks still go to the deck that asked for them.
+function into(m, items) { if (m === MODE) add(items); else KEPT[m].POOL.push(...items); }
 async function more(first) {
-  if (LOADING) return;
-  const ms = mixSet(), pri = l => (ms?.has("src:" + pvName(l)) ? 10 : 0) + wt("src:" + pvName(l));
-  const lines = first ? PV.sources : PV.sources.filter(l => NEXT[l] && !T.mute["src:" + pvName(l)])
-    .sort((a, b) => pri(b) - pri(a)).slice(0, 6);
-  if (!lines.length) { if (OPEN && !CUR) drawFront(); return; }
-  LOADING++; if (OPEN && !CUR) drawFront();
-  await Promise.all(lines.map(l => fetchLine(l, first ? null : NEXT[l])));
-  LOADING--; if (OPEN && !CUR) deal(); else if (OPEN) count();
+  const m = MODE; if (LOADS[m]) return;
+  let jobs;
+  if (m === "curve") jobs = [CV.more(items => into("curve", items)).catch(() => {})];
+  else {
+    const ms = mixSet(), pri = l => (ms?.has("src:" + pvName(l)) ? 10 : 0) + wt("src:" + pvName(l));
+    const lines = first ? PV.sources : PV.sources.filter(l => NEXT[l] && !T.mute["src:" + pvName(l)])
+      .sort((a, b) => pri(b) - pri(a)).slice(0, 6);
+    if (!lines.length) { if (OPEN && !CUR) drawFront(); return; }
+    jobs = lines.map(l => fetchLine(l, first ? null : NEXT[l]));
+  }
+  LOADS[m]++; if (OPEN && !CUR) drawFront();
+  await Promise.all(jobs);
+  LOADS[m]--; if (m !== MODE || !OPEN) return;
+  if (!CUR) deal(); else { if (!BACK) { BACK = pick(); drawBack(); } count(); }
 }
 // The best-scoring post, with a little chance mixed in so new things still turn up (about 1 in 7),
 // and never the same source three times running when something else is waiting.
 function pick() {
-  if (SAVED) { const i = SQ.findIndex(x => !FOCUS || feats(x).includes(FOCUS)); return i < 0 ? null : SQ.splice(i, 1)[0]; }
-  const ms = mixSet(), ok = POOL.filter(x => score(x) >= 0 && inMix(x, ms));
+  if (SAVED) { const i = SQ.findIndex(x => inMix(x, null)); return i < 0 ? null : SQ.splice(i, 1)[0]; }
+  const ms = mixSet(), ok = POOL.filter(x => score(x) >= 0 && inMix(x, ms) && !SEEN.has(pvKey(x)) && !OTHER.has(pvKey(x)));
   if (!ok.length) return null;
   let cand;
-  if (Math.random() < 0.15) cand = ok[Math.floor(Math.random() * ok.length)];
+  if (MODE === "curve") cand = CV.pick(ok, x => score(x), T.reach, LAST[0]);
+  else if (Math.random() < 0.15) cand = ok[Math.floor(Math.random() * ok.length)];
   else {
     const rank = ok.map(x => [x, score(x) * (0.85 + Math.random() * 0.3)]).sort((a, b) => b[1] - a[1]);
     const same = LAST.length >= 2 && LAST[0] === LAST[1] ? LAST[0] : null;
@@ -94,7 +128,8 @@ function deal() {
   if (CUR) { LAST = [CUR.from, ...LAST].slice(0, 2); full(CUR); }
   if (BACK) full(BACK);
   preload(); drawFront(); drawBack(); count();
-  if (!SAVED && POOL.length < 15) more(false);
+  if (BACK) DRY = 0;
+  if (!SAVED && (POOL.length < 15 || !BACK) && DRY < 4) { DRY++; more(false); }
 }
 // Preview-only pictures: fetch the full file from the post page (Private's helper), then redraw.
 function full(x) { if (x.full === "post" && window.pvFull) window.pvFull(x, -2).then(() => { if (x === CUR) drawFront(); else if (x === BACK) drawBack(); }); }
@@ -113,7 +148,8 @@ function mediaHTML(x, front) {
     : `<img class="sw-m" src="${esc(x.src)}" alt="${esc(x.title || "")}" referrerpolicy="${rp}" decoding="async" onerror="if(this.dataset.t!=='1'&&'${esc(x.thumb)}'){this.dataset.t='1';this.src='${esc(x.thumb)}'}">`;
   const chip = (f, txt, c = "") => `<button class="${c}${FOCUS === f ? " on" : ""}" data-swf="${esc(f)}" aria-pressed="${FOCUS === f}" title="More like this">${txt}</button>`;
   const by = byOf(x) ? chip("by:" + byOf(x).toLowerCase(), "by " + esc(byOf(x)), "by") : "", tags = (x.tags || []).slice(0, 4).map(t => chip("tag:" + t, "#" + esc(t))).join("");
-  return `${blur}${m}<div class="sw-cap">${chip("src:" + x.from, `<b>${esc(x.from)}</b>`, "src")}${by}${x.title ? `<p>${esc(x.title)}</p>` : ""}${tags ? `<div class="sw-tags">${tags}</div>` : ""}</div>
+  const why = MODE === "curve" ? CV.why(x) : [];
+  return `${blur}${m}<div class="sw-cap">${why.length ? `<div class="sw-why">Not your usual: ${why.map(t => "#" + esc(t)).join(" ")}</div>` : ""}${chip("src:" + x.from, `<b>${esc(x.from)}</b>`, "src")}${by}${x.title ? `<p>${esc(x.title)}</p>` : ""}${tags ? `<div class="sw-tags">${tags}</div>` : ""}</div>
     <div class="sw-stamp love">&#9829;</div><div class="sw-stamp less">Less</div><div class="sw-stamp skip">Skip</div>${x.kind === "video" ? `<div class="sw-snd" aria-hidden="true">${SOUND ? "&#128266;" : "&#128263;"}</div>` : ""}`;
 }
 function drawFront() {
@@ -131,10 +167,13 @@ function drawBack() { const el = $s(".sw-back"); if (el) el.innerHTML = BACK ? m
 function count() { const n = $s(".sw-n"); if (n) n.textContent = CUR && !PAUSE ? `${DONE % BATCH + 1} of ${BATCH}` : ""; }
 function endHTML() {
   if (!PV.sources.length) return `<div class="sw-end"><h2>Nothing to swipe yet</h2><p>Swipe reads the sources in your Private list. Add some there first.</p><button class="btn" data-sw="close">Back</button></div>`;
+  if (MODE === "curve" && !CV.sites().length) return `<div class="sw-end"><h2>Nothing to search yet</h2><p>Curveball looks for new things on the tag-searchable sites already in your list. Add one of those to your sources first.</p><button class="btn" data-sw="close">Back</button></div>`;
+  if (T.show && !LOADS[MODE]) return `<div class="sw-end"><h2>No more ${{pic: "pictures", gif: "GIFs", clip: "clips"}[T.show]} right now</h2><p>Show everything, or look for more.</p><button class="btn" data-sw="show-all">Show everything</button> <button class="btn" data-sw="look">Look for more</button></div>`;
   if (SAVED && !FOCUS) return `<div class="sw-end"><h2>That's all your saved posts</h2><p>${PV.fav.some(isMedia) ? "Go round them again, or back to everything." : "Save posts with ♥ and they'll play here."}</p>
     ${PV.fav.some(isMedia) ? `<button class="btn" data-sw="saved-again">Again</button> ` : ""}<button class="btn" data-sw="everything">Everything</button></div>`;
-  if (FOCUS && !LOADING) return `<div class="sw-end"><h2>No more like ${esc(label(FOCUS))} right now</h2><p>More may turn up as other pages load.</p><button class="btn" data-swf="${esc(FOCUS)}">Back to everything</button></div>`;
-  if (LOADING || PV_SYNC === "checking") return `<div class="sw-end"><div class="sw-spin" aria-hidden="true"></div><p>Getting the deck ready…</p></div>`;
+  if (FOCUS && !LOADS[MODE]) return `<div class="sw-end"><h2>No more like ${esc(label(FOCUS))} right now</h2><p>More may turn up as other pages load.</p><button class="btn" data-swf="${esc(FOCUS)}">Back to everything</button></div>`;
+  if (MODE === "curve" && !LOADS[MODE]) return `<div class="sw-end"><h2>Nothing new came back</h2><p>The sites may be busy. Try again in a minute.</p><button class="btn" data-sw="look">Look again</button> <button class="btn" data-sw="close">Done</button></div>`;
+  if (LOADS[MODE] || PV_SYNC === "checking") return `<div class="sw-end"><div class="sw-spin" aria-hidden="true"></div><p>Getting the deck ready…</p></div>`;
   return `<div class="sw-end"><h2>You've seen it all</h2><p>Nothing new from your sources right now. Come back later, or go round again.</p>
     <button class="btn" data-sw="again">See them again</button> <button class="btn" data-sw="close">Done</button></div>`;
 }
@@ -186,10 +225,12 @@ function act(how) {
     const st = STEP[SW_KIND(f)] || 1.15, w = Math.min(HI, Math.max(LO, wt(f) * (how === "love" ? st : 1 / st)));
     if (Math.abs(w - 1) < 0.01) delete T.w[f]; else T.w[f] = +w.toFixed(3);
   }
+  // Curveball feels its way out: a ♥ takes the next picks further from your usual, a "less" brings them closer.
+  const reach = T.reach; if (MODE === "curve") T.reach = +Math.min(0.95, Math.max(0.15, T.reach + (how === "love" ? 0.04 : how === "less" ? -0.03 : 0))).toFixed(2);
   if (how === "love" && !pvIsFav(x)) { pvToggleFav(x); faved = true; }
   const k = pvKey(x); if (!SAVED) { SEEN.add(k); T.seen.push(k); } T.n++; DONE++;
   RECENT = [{x, how}, ...RECENT.filter(r => pvKey(r.x) !== k)].slice(0, 30);
-  HIST = [{x, before, faved, k}, ...HIST].slice(0, 20);
+  HIST = [{x, before, faved, k, reach}, ...HIST].slice(0, 20);
   save(); if (faved) mixOpts();
   const el = $s(".sw-front"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const go = () => { CUR = null; deal(); if (DONE && DONE % BATCH === 0 && CUR) { PAUSE = true; $s(".sw-front").innerHTML = breakHTML(); $s(".sw-bot").classList.add("off"); } };
@@ -209,6 +250,7 @@ function bringBack(i) {
 function undo() {
   const h = HIST.shift(); if (!h) return toast("Nothing to undo");
   for (const [f, w] of Object.entries(h.before)) if (w === undefined) delete T.w[f]; else T.w[f] = w;
+  T.reach = h.reach;
   if (h.faved && pvIsFav(h.x)) { pvToggleFav(h.x); mixOpts(); }
   SEEN.delete(h.k); T.seen = T.seen.filter(k => k !== h.k); T.n = Math.max(0, T.n - 1); DONE = Math.max(0, DONE - 1); save();
   if (BACK) (SAVED ? SQ : POOL).unshift(BACK);
@@ -269,10 +311,11 @@ function tasteHTML() {
   const empty = !rows.length ? `<p class="note">Nothing yet. Swipe a few and what you like (and don't) shows up here.</p>` : "";
   return `<div class="sw-taste" role="dialog" aria-label="Your taste"><div class="sw-th"><h2>Your taste</h2><button class="btn" data-sw="taste-x">Close</button></div>
     <p class="note">${T.n} swiped. Right and ♥ turn things up, left turns them down; muted things never show. Only in this browser.</p>
+    ${MODE === "curve" ? `<h3>How far out</h3><p class="note">${T.reach < 0.35 ? "Close to home" : T.reach < 0.6 ? "A step or two away from your usual" : T.reach < 0.8 ? "Well outside your usual" : "As far out as it goes"}. A ♥ takes it further, a left swipe brings it closer. Swipe's taste is only read here, never changed.</p><div class="sw-far" aria-hidden="true"><i style="width:${Math.round(T.reach * 100)}%"></i></div>` : ""}
     ${RECENT.length ? `<h3>Recently passed</h3><div class="sw-recent">${RECENT.map((r, i) => `<button data-swr="${i}" aria-label="Bring back: ${esc(r.x.title || r.x.from)}"><img src="${esc(r.x.thumb || (r.x.kind === "video" ? "" : r.x.src))}" alt="" loading="lazy" referrerpolicy="${r.x.ref ? "origin" : "no-referrer"}" onerror="this.remove()"><i>${r.how === "love" ? "&#9829;" : r.how === "less" ? "&#10005;" : ""}</i></button>`).join("")}</div><p class="note">Tap one to bring it back.</p>` : ""}
-    <h3>Mixes</h3>${T.mixes.length ? `<ul>${T.mixes.map(m => `<li><span class="nm">${esc(m.name)}<small> · ${m.f.length} picked</small></span>
+    ${MODE === "curve" ? empty : `<h3>Mixes</h3>${T.mixes.length ? `<ul>${T.mixes.map(m => `<li><span class="nm">${esc(m.name)}<small> · ${m.f.length} picked</small></span>
       <button data-sw="mix-play" data-m="${esc(m.name)}" aria-pressed="${T.mix === m.name}">${T.mix === m.name ? "On" : "Play"}</button><button data-sw="mix-del" data-m="${esc(m.name)}" aria-label="Delete ${esc(m.name)}">&#10005;</button></li>`).join("")}</ul>` : ""}
-    <button class="btn sw-newmix" data-sw="mix-new">+ New mix</button>${empty}
+    <button class="btn sw-newmix" data-sw="mix-new">+ New mix</button>${empty}`}
     ${grp("Sources", sort(by("src")))}${grp("Creators", sort(by("by")))}${grp("Tags", sort(by("tag")))}
     <div class="sw-reset"><button class="btn" data-sw="again">Show posts I've swiped again</button> <button class="btn" data-sw="forget-all">Forget all of it</button></div></div>`;
 }
@@ -280,6 +323,11 @@ function taste(on, mix) {
   $s(".sw-taste")?.remove();
   if (on) { clearTimeout(LT); $s(".sw-stage").insertAdjacentHTML("beforeend", mix ? mixHTML() : tasteHTML()); ($s(".sw-taste input") || $s(".sw-taste button"))?.focus(); }
   else leanArm();
+}
+function setShow(v) {
+  T.show = v; save(); PAUSE = false; DRY = 0;
+  for (const x of [BACK, CUR]) if (x) (SAVED ? SQ : POOL).unshift(x);
+  CUR = BACK = null; const s = $s(".sw-show"); if (s) s.value = v; taste(false); deal();
 }
 // --- mixes ---
 function mixOpts() {
@@ -327,23 +375,26 @@ function tasteAct(b) {
 
 // --- open and close ---
 let RET = null;
-function open() {
+function open(mode = "swipe") {
   if (OPEN) return;
+  setMode(mode); const curve = mode === "curve";
   OPEN = true; RET = document.activeElement; DONE = 0; PAUSE = false;
-  document.body.insertAdjacentHTML("beforeend", `<div class="sw" role="dialog" aria-modal="true" aria-label="Swipe"><img class="sw-amb" alt="" aria-hidden="true"><img class="sw-amb" alt="" aria-hidden="true">
-    <div class="sw-top"><button class="sw-x" data-sw="close" aria-label="Close Swipe">&#10005;</button><label class="sw-mixl"><span class="vh">Mix</span><select class="sw-mix" aria-label="Mix"></select></label><span class="sw-n" aria-live="polite"></span><button class="sw-x" data-sw="lean" aria-pressed="false" title="Lean back: hands-free">&#9654;</button><button class="btn" data-sw="taste">Your taste</button><div class="sw-prog" aria-hidden="true"></div></div>
+  document.body.insertAdjacentHTML("beforeend", `<div class="sw" role="dialog" aria-modal="true" aria-label="${curve ? "Curveball" : "Swipe"}"><img class="sw-amb" alt="" aria-hidden="true"><img class="sw-amb" alt="" aria-hidden="true">
+    <div class="sw-top"><button class="sw-x" data-sw="close" aria-label="Close">&#10005;</button>${curve ? `<b class="sw-name1">Curveball</b>` : `<label class="sw-mixl"><span class="vh">Mix</span><select class="sw-mix" aria-label="Mix"></select></label>`}<select class="sw-show" aria-label="Show"><option value="">All</option><option value="pic">Pics</option><option value="gif">GIFs</option><option value="clip">Clips</option></select><span class="sw-n" aria-live="polite"></span><button class="sw-x" data-sw="lean" aria-pressed="false" title="Lean back: hands-free">&#9654;</button><button class="btn" data-sw="taste" aria-label="Your taste">Taste</button><div class="sw-prog" aria-hidden="true"></div></div>
     <div class="sw-stage"><div class="sw-card sw-back" aria-hidden="true"></div><div class="sw-card sw-front"></div><div class="sw-focus" hidden></div></div>
     <div class="sw-bot"><button data-sw="undo" aria-label="Undo last swipe" title="Undo">&#8634;</button><button class="less" data-sw="less" aria-label="Less of this" title="Less of this (←)">&#10005;</button>
       <button data-sw="skip" aria-label="Skip" title="Skip (↑)">&#8593;</button><button class="love" data-sw="love" aria-label="Love it, and save it" title="♥ (→)">&#9829;</button>
       <a class="sw-orig" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open the original" title="Original">&#8599;</a></div></div>`);
   document.documentElement.classList.add("sw-on"); mixOpts();
-  $s(".sw-mix").addEventListener("change", e => { const v = e.target.value; if (v === "+") { e.target.value = T.mix; taste(true, true); } else setMix(v); });
+  $s(".sw-show").value = T.show; $s(".sw-show").addEventListener("change", e => setShow(e.target.value)); drawFocus();
+  $s(".sw-mix")?.addEventListener("change", e => { const v = e.target.value; if (v === "+") { e.target.value = T.mix; taste(true, true); } else setMix(v); });
   const st = $s(".sw-stage");
   st.addEventListener("pointerdown", down); st.addEventListener("pointermove", move); st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
   st.addEventListener("dragstart", e => e.preventDefault()); st.addEventListener("contextmenu", e => e.preventDefault());
   if (!PV_SYNC && PV.relay) { PV_SYNC = "checking"; pvPull().then(() => { if (!POOL.length && !CUR) more(true); }); }
   // Start from whatever Private already loaded this visit, then read every source's newest page.
   if (CUR) { drawFront(); drawBack(); count(); }
+  else if (curve) { drawFront(); more(true); }
   else {
     if (typeof PV_POOL !== "undefined" && PV_POOL.length) { add(PV_POOL); for (const l in PV_NEXT) if (PV_NEXT[l]) NEXT[l] = NEXT[l] ?? PV_NEXT[l]; }
     if (!CUR) drawFront();
@@ -377,6 +428,8 @@ document.addEventListener("click", e => {
   else if (k === "mix-save") mixSave();
   else if (k === "saved-again") setMix("\u2665");
   else if (k === "everything") setMix("");
+  else if (k === "show-all") setShow("");
+  else if (k === "look") { if (MODE === "swipe" && !Object.values(NEXT).some(Boolean)) toast("That's everything your sources have for now"); else { DRY = 0; more(false); } }
   else if (k === "go") { PAUSE = false; drawFront(); }
   else if (k === "again") { PAUSE = false; SEEN.clear(); T.seen = []; save(); taste(false); POOL = []; NEXT = {}; CUR = BACK = null; more(true); toast("Your swiped posts can come round again"); }
   else if (k === "forget-all") {
@@ -443,8 +496,13 @@ html.sw-on { overflow:hidden; } html.sw-on #toast { z-index:95; bottom:calc(96px
 .sw-tags button { font-size:12px; padding:2px 10px; margin:0; border-radius:999px; background:#ffffff1f; color:#f5e9f0; min-height:28px; }
 .sw-tags button.on { background:var(--accent); color:#1a0a14; }
 .sw-focus { position:absolute; z-index:2; top:12px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:6px; padding:4px 4px 4px 14px; border-radius:999px; background:#000b; color:var(--text); font-size:14px; white-space:nowrap; max-width:80%; }
+.sw-focus[hidden] { display:none; }
 .sw-focus b { color:var(--accent); font-weight:600; overflow:hidden; text-overflow:ellipsis; }
 .sw-focus button { width:32px; height:32px; border-radius:999px; border:0; background:#ffffff22; color:var(--text); cursor:pointer; }
+.sw-show { height:40px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:14px var(--sans); padding:0 8px; }
+.sw-name1 { flex:1; font:italic 19px var(--serif); }
+.sw-why { font-size:12px; color:var(--accent); margin-bottom:2px; }
+.sw-far { height:5px; border-radius:999px; background:var(--line); overflow:hidden; } .sw-far i { display:block; height:100%; background:var(--accent); }
 .sw-recent { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
 .sw-recent button { position:relative; flex:none; width:64px; height:84px; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:var(--sunk); padding:0; cursor:pointer; }
 .sw-recent img { width:100%; height:100%; object-fit:cover; } .sw-recent i { position:absolute; right:4px; bottom:2px; font-style:normal; color:var(--accent); text-shadow:0 0 4px #000; }
@@ -483,7 +541,7 @@ html.sw-on { overflow:hidden; } html.sw-on #toast { z-index:95; bottom:calc(96px
 .sw-taste li { display:flex; align-items:center; gap:4px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
 .sw-taste li.muted .nm { text-decoration:line-through; color:var(--faint); }
 .sw-taste .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.sw-taste .bar { position:relative; display:block; max-width:140px; height:5px; margin-top:6px; border-radius:999px; background:var(--line); overflow:hidden; }
+.sw-taste .bar { position:relative; display:block; max-width:140px; height:5px; margin:6px 0 0; border-radius:999px; background:var(--line); overflow:hidden; }
 .sw-taste .bar i { position:absolute; left:0; top:0; bottom:0; background:var(--accent); }
 .sw-taste li button { min-width:40px; height:40px; flex:none; border-radius:999px; border:1px solid var(--line); background:var(--sunk); color:var(--text); font-size:14px; cursor:pointer; padding:0 10px; }
 .sw-reset { margin-top:22px; display:flex; flex-wrap:wrap; gap:8px; }
@@ -491,5 +549,5 @@ html.sw-on { overflow:hidden; } html.sw-on #toast { z-index:95; bottom:calc(96px
 @media (prefers-reduced-motion: reduce) { .sw-front, .sw-front.fly, .sw-amb { transition:none; } .sw-pop, .sw-spin, .sw-front.in { animation:none; } }
 `;
 document.head.appendChild(css);
-window.SW = {open, close, score, feats, _T: () => T};
+window.SW = {open, close, score, feats, kindOf, isMedia, readLine, elsewhere, label, _T: () => T};
 })();
