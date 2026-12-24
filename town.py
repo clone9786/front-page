@@ -354,6 +354,8 @@ def fetch(old, get, get_text, get_news, now=None, log=print):
     def run(name):
         hours, make = jobs[name]
         had = old.get(name)
+        if name == "roads" and had and any(len(r) < 9 for r in had["items"]):   # kept from before closures carried their hours
+            had = dict(had, at=0)
         if had and now - had["at"] < hours * 3600 - 600:
             return had
         try:

@@ -33,6 +33,7 @@ import ledger
 import reading
 import weather
 import tcg
+import film
 import town
 import talk
 
@@ -171,7 +172,15 @@ def build():
         except Exception as e:  # never sink a build
             print("  town:", type(e).__name__, e)
             return (cached or {}).get("town") or {}
-    with ThreadPoolExecutor(max_workers=6) as lx:
+    def fl():
+        try:
+            return film.fetch((cached or {}).get("film"), lambda u: fp.get_json(u, timeout=40, tries=2),
+                              lambda u: fp.http_get(u, 30, accept="text/html,application/rss+xml", tries=2).decode("utf-8", "replace"))
+        except Exception as e:  # never sink a build
+            print("  film:", type(e).__name__, e)
+            return (cached or {}).get("film") or {}
+    with ThreadPoolExecutor(max_workers=7) as lx:
+        ffut = lx.submit(fl)
         cfut = lx.submit(tw)
         rfut = lx.submit(rd)
         lfut = lx.submit(ledger.fetch, cfg, lambda u: fp.get_json(u, timeout=30, tries=2))
@@ -183,11 +192,11 @@ def build():
         wx_now = wfut.result()
         tcg_now = tfut.result()
         read_now, shelf = rfut.result()
-        town_now = cfut.result()
+        town_now, film_now = cfut.result(), ffut.result()
         ani, ani_err = afut.result() if afut else (None, None)
     if tcg_now:
         fp.CACHE["tcg"] = tcg_now
-    fp.CACHE["reading"], fp.CACHE["town"] = read_now, town_now
+    fp.CACHE["reading"], fp.CACHE["town"], fp.CACHE["film"] = read_now, town_now, film_now
     if ani:
         fp.CACHE["anime"] = ani
     if games:
@@ -408,10 +417,12 @@ def build():
         shutil.copy(os.path.join(fp.HERE, f), OUT)
     town.write(town_now, OUT)
     print(town.say(town_now))
+    film.write(film_now, town_now, OUT)
+    print(film.say(film_now))
     rj = reading.write(read_now, shelf, OUT)
     print(f"Reading Room: {len(rj['books'])} novels ({', '.join(b['title'] + ' ' + str(b['n']) for b in rj['books'])}); poem: {(rj.get('poem') or {}).get('title')}; "
           f"long read: {(rj.get('long') or {}).get('title')}; art: {(rj.get('art') or {}).get('title')} ({len(read_now.get('art_pool') or [])} in the pool)")
-    for f in ("play.js", "world.json", "read.js", "town.js"):  # the Game Room and its map, the Reading Room, Around Town
+    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json"):  # the rooms, with the Game Room's map and the taste trainer's list
         shutil.copy(os.path.join(fp.HERE, f), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open

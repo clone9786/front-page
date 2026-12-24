@@ -383,7 +383,7 @@
   <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
   <select id="view" hidden>
     <option value="today">Today</option><option value="news">News</option><option value="feed">Latest</option><option value="unread">Unread</option>
-    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="room">Game Room</option><option value="read">Reading Room</option><option value="town">Around Town</option>
+    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="room">Game Room</option><option value="read">Reading Room</option><option value="town">Around Town</option><option value="film">At the Movies</option>
   </select>
 </header>
 <main id="main">
@@ -560,16 +560,16 @@ const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charC
 function unreadCounts() {
   const u = {}; DATA.stories.forEach(s => { if (!s.kept && !STATE.seen[s.key] && !STATE.hidden[s.key] && !galStory(s)) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
 }
-const ROOMS = [["town", "Around Town", "town.js"], ["read", "Reading Room", "read.js"], ["room", "Game Room", "play.js"]];
+const ROOMS = [["film", "At the Movies", "film.js"], ["town", "Around Town", "town.js"], ["read", "Reading Room", "read.js"], ["room", "Game Room", "play.js"]], RM = ROOMS.map(r => r[0]);
 function renderBoards() {
   const unread = unreadCounts();
-  const inPrivate = ["private", "room", "read", "town"].includes($("#view").value);
+  const inPrivate = ["private", ...RM].includes($("#view").value);
   const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
   $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab" data-view="private">Private</button>` : "") + ROOMS.map(([v, n]) => `<button class="tab" data-view="${v}">${n}</button>`).join("") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
-  $("#sort").style.display = ["today", "private", "news", "room", "read", "town"].includes(v) ? "none" : "";
+  $("#sort").style.display = ["today", "private", "news", ...RM].includes(v) ? "none" : "";
 }
 function openSheet(kind) {
   const unread = unreadCounts(), known = new Set(GROUPS.flatMap(g => g[1]));
@@ -928,7 +928,7 @@ function wxText() {
 function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
-  document.documentElement.dataset.mood = ["private", "news", "room", "read", "town"].includes(view) ? view : board !== "Front page" && !["saved", "hidden"].includes(view) && !q ? moodOf(board) : "";
+  document.documentElement.dataset.mood = ["private", "news", ...RM].includes(view) ? view : board !== "Front page" && !["saved", "hidden"].includes(view) && !q ? moodOf(board) : "";
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
   const rm = ROOMS.find(r => r[0] === view);
   if (rm && !q) return renderBoards(), void loadJS(rm[2], rm[1]).then(() => $("#view").value === view && window[view].open()).catch(e => toast(e.message));
@@ -1301,7 +1301,7 @@ document.addEventListener("click", async e => {
     closeSheet(); if (selected) closeStory();
     if (b.closest(".modal")) { e.preventDefault(); b.closest(".modal").remove(); }
     board = b.dataset.b; localStorage.fpBoard = board;
-    if (["saved", "hidden", "private", "news", "room", "read", "town"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
+    if (["saved", "hidden", "private", "news", ...RM].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
   }
   const az = t.closest("[data-asz]"); if (az) { localStorage.fpArt = Math.max(15, Math.min(25, (+localStorage.fpArt || 19) + 2 * az.dataset.asz)); return renderDetail(); }
@@ -1402,7 +1402,7 @@ function partsFor(view, q) {
   const all = () => [...new Set(Object.entries(P).filter(([b]) => !isSep(b)).flatMap(([, f]) => f))];
   if (q) return board === "Front page" ? all() : P[board] || [];
   if (isGal(board) && view !== "saved" && view !== "hidden") return P[board] || [];
-  if (["today", "news", "private", "room", "read", "town"].includes(view)) return [];
+  if (["today", "news", "private", ...RM].includes(view)) return [];
   if (view === "saved") return [...new Set(Object.values(P).flat())];
   return board === "Front page" ? all() : P[board] || [];
 }
