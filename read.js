@@ -1,6 +1,6 @@
 // The Reading Room, loaded only when its tab is opened:
 //   a novel in ten-minute installments (public domain, Project Gutenberg; data/n/<book>/<n>.json)
-//   one artwork a day, in the museum's own words (Art Institute of Chicago, with Wikipedia on the artist)
+//   one artwork a day, in the museum's own words (Cleveland Museum of Art, with Wikipedia on the artist)
 //   the Sunday long read (Longreads' editors), the big question (written by Claude, and says so), a poem
 // Where you are in a book is fpState.novel {book: {i, t, d}} (i = next installment, d = the day you last
 // finished one), so the Sync link carries it. No streaks, no nagging; reading ahead is always allowed.
@@ -98,15 +98,14 @@
     Painting: "Let your eye land wherever it wants, and notice where that was. Then work out what sent it there: the brightest spot, a face, or a line leading in.", "": "Give it a slow half minute before you read on. Decide what the most important thing in it is, then see if the museum agrees."};
   function artHTML() {
     const a = R.art; if (!a) return "";
-    const src = w => `https://www.artic.edu/iiif/2/${encodeURIComponent(a.img)}/full/${w},/0/default.jpg`, look = LOOK[a.style] || LOOK[a.type] || LOOK[""];
-    const ps = a.x.split("\n").filter(Boolean);
-    return `<section class="rd-art"><span class="kicker">Today's artwork</span><h2>${esc(a.title)}</h2><p class="dim">${esc([a.artist, a.date].filter(Boolean).join(", "))}</p>
-      <a href="${esc(src(1686))}" target="_blank" rel="noopener noreferrer" aria-label="See it larger"><img src="${esc(src(843))}" alt="${esc(a.title)}${a.artist ? ", by " + esc(a.artist) : ""}" loading="lazy" referrerpolicy="no-referrer"></a>
+    const look = LOOK[a.style.replace(/ (\(arts\)|art)$/, "")] || LOOK[a.type] || LOOK[""], pic = u => /^https:\/\//.test(u || "") ? esc(u) : "";
+    return `<section class="rd-art"><span class="kicker">Today's artwork</span><h2>${esc(a.title)}</h2><p class="dim">${esc([a.artist, a.date].filter(Boolean).join(", "))}${a.from ? `<br>${esc(a.from)}` : ""}</p>
+      <a href="${pic(a.big)}" target="_blank" rel="noopener noreferrer" aria-label="See it larger"><img src="${pic(a.img)}" alt="${esc(a.title)}${a.artist ? ", by " + esc(a.artist) : ""}" loading="lazy" referrerpolicy="no-referrer"></a>
       <div class="look"><p><b>Before you read</b></p><p>${esc(look)}</p></div>
-      <h3>What you're looking at</h3>${ps.map(p => `<p>${esc(p)}</p>`).join("")}
+      <h3>What you're looking at</h3>${a.x.split("\n").filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("")}${a.fact ? `<p><b>Did you know?</b> ${esc(a.fact)}</p>` : ""}
       ${a.moment ? `<h3>The moment: ${esc(a.moment.t.replace(/ \(.*\)/, ""))}</h3><p>${esc(a.moment.x)} ${ext(a.moment.u, "Wikipedia")}</p>` : ""}
       ${a.who ? `<h3>The artist: ${esc(a.who.t)}</h3><p>${esc(a.who.x)} ${ext(a.who.u, "Wikipedia")}</p>` : a.about ? `<h3>The artist</h3><p>${esc(a.about)}</p>` : ""}
-      <p class="dim">${esc([a.medium, a.size, a.on ? "On view in " + a.on : ""].filter(Boolean).join(" · "))}. “Before you read” by Claude. Description by the ${ext("https://www.artic.edu/artworks/" + a.id, "Art Institute of Chicago")}, CC BY.</p></section>`;
+      <p class="dim">${esc([a.medium, a.size].filter(Boolean).join(" · "))}. “Before you read” by Claude. The rest of the story is from the ${ext(a.url, "Cleveland Museum of Art")}${/\d/.test(a.on) ? ", where it hangs now" : ""}.</p></section>`;
   }
   function longHTML() {
     const l = R.long; if (!l) return "";

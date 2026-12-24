@@ -4,7 +4,7 @@
              kept in ./books (its own actions/cache entry, never in git). A book is never asked for again.
   poem       one short classic a day (PoetryDB, public domain)
   long read  one piece a week, on Sunday, from the editors' picks at Longreads (headline, blurb and link)
-  art        one famous public-domain work a day from the Art Institute of Chicago's open API: the museum's
+  art        one highlight a day from the Cleveland Museum of Art's open access API (CC0): the museum's
              own words, plus Wikipedia's on the artist and the movement. Never pottery or tableware (b's rule).
 
 Every part keeps its last good copy, and a failure never sinks a build.
@@ -207,10 +207,17 @@ def longread(items, before):
 
 
 # ------------------------------------------------------------------ art
-ART = "https://api.artic.edu/api/v1/artworks/search?"
-ART_FIELDS = "id,title,artist_title,artist_display,date_display,medium_display,dimensions,description,style_title,artwork_type_title,classification_title,image_id,is_public_domain,place_of_origin,gallery_title"
-ART_TYPES = {"Painting", "Sculpture", "Print", "Drawing and Watercolor", "Photograph", "Miniature Painting", "Mixed Media", "Mask", "Relief", "Architectural fragment"}
-POTS = re.compile(r"\b(pottery|ceramics?|earthenware|stoneware|porcelain|terracotta vessel|vessel|vase|jar|jug|bowl|cup|plate|dish|teapot|tableware|silver|furniture|chair|textile)\b", re.I)
+ART = "https://openaccess-api.clevelandart.org/api/artworks/?"
+ART_FIELDS = "id,title,creators,creation_date,technique,type,culture,description,did_you_know,current_location,images,url,measurements"
+ART_TYPES = {"Painting", "Sculpture", "Print", "Drawing", "Photograph", "Portrait Miniature", "Mask"}
+POTS = re.compile(r"\b(pottery|ceramics?|earthenware|stoneware|porcelain|vessel|vase|jar|jug|bowl|cup|plate|dish|teapot|tableware|furniture|chair|textile)\b", re.I)
+# Words in the museum's text that name a movement or a period -> its Wikipedia page. First match wins.
+MOMENTS = [("Post-Impressionis", "Post-Impressionism"), ("Impressionis", "Impressionism"), ("Cubis", "Cubism"), ("Surrealis", "Surrealism"), ("Expressionis", "Expressionism"), ("Fauvis", "Fauvism"),
+           ("Pre-Raphaelite", "Pre-Raphaelite Brotherhood"), ("Hudson River School", "Hudson River School"), ("Symbolis", "Symbolism (arts)"), ("Neoclassic", "Neoclassicism"), ("Rococo", "Rococo"),
+           ("Baroque", "Baroque"), ("Mannerist", "Mannerism"), ("Romantic movement", "Romanticism"), ("Romanticism", "Romanticism"), ("Realist", "Realism (arts)"), ("Realism", "Realism (arts)"), ("Caravaggi", "Caravaggisti"),
+           ("Renaissance", "Renaissance art"), ("Gothic", "Gothic art"), ("Romanesque", "Romanesque art"), ("Byzantine", "Byzantine art"), ("ukiyo-e", "Ukiyo-e"), ("Zen", "Zen"), ("Edo period", "Edo period"),
+           ("Song dynasty", "Song dynasty"), ("Ming dynasty", "Ming dynasty"), ("Tang dynasty", "Tang dynasty"), ("Chola", "Chola dynasty"), ("Mughal", "Mughal painting"), ("Gandhara", "Gandhara"), ("Buddhis", "Buddhist art"),
+           ("Cycladic", "Cycladic art"), ("Hellenistic", "Hellenistic art"), ("Yoruba", "Yoruba art"), ("Benin", "Benin Bronzes"), ("Maya", "Maya art"), ("Pharaoh", "Art of ancient Egypt"), ("Greek", "Ancient Greek art"), ("Roman", "Roman art")]
 
 
 def clean(t):
@@ -218,19 +225,20 @@ def clean(t):
 
 
 def art_pool(get_json):
+    """The Cleveland Museum of Art's highlights that are free to use (CC0) and come with the museum's own story."""
+    d = get_json(ART + urllib.parse.urlencode({"cc0": 1, "has_image": 1, "highlight": 1, "limit": 1000, "fields": ART_FIELDS}))
     pool = []
-    for page in (1, 2, 3):
-        q = urllib.parse.urlencode({"query[term][is_boosted]": "true", "fields": ART_FIELDS, "limit": 100, "page": page})
-        d = get_json(ART + q)
-        for a in d.get("data") or []:
-            text = clean(a.get("description"))
-            what = " ".join(str(a.get(k) or "") for k in ("medium_display", "classification_title", "title"))
-            if a.get("is_public_domain") and a.get("image_id") and a.get("artwork_type_title") in ART_TYPES and len(text) > 350 and not POTS.search(what):
-                pool.append({"id": a["id"], "title": a["title"], "artist": a.get("artist_title") or "", "about": a.get("artist_display") or "", "date": a.get("date_display") or "",
-                             "medium": a.get("medium_display") or "", "size": (a.get("dimensions") or "").split(";")[0], "x": text, "style": a.get("style_title") or "", "type": a["artwork_type_title"],
-                             "place": a.get("place_of_origin") or "", "on": a.get("gallery_title") or "", "img": a["image_id"]})
-        if page >= int((d.get("pagination") or {}).get("total_pages") or 1):
-            break
+    for a in d.get("data") or []:
+        text, img = clean(a.get("description")), a.get("images") or {}
+        web, big = (img.get("web") or {}).get("url"), (img.get("print") or {}).get("url")
+        if not web or a.get("type") not in ART_TYPES or len(text) < 300 or POTS.search(f"{a.get('technique')} {a.get('title')}"):
+            continue
+        who = next((c for c in a.get("creators") or [] if c.get("role") == "artist"), {})
+        full = f"{who.get('description') or ''} {(a.get('culture') or [''])[0]} {text}"
+        name = re.sub(r"\s*\(.*", "", who.get("description") or "")
+        pool.append({"id": a["id"], "title": a["title"], "artist": name, "about": clean(who.get("biography") or ""), "date": a.get("creation_date") or "", "from": (a.get("culture") or [""])[0],
+                     "medium": a.get("technique") or "", "size": (a.get("measurements") or "").split(";")[0].split("(")[0].strip(), "x": text, "fact": clean(a.get("did_you_know")), "type": a["type"],
+                     "style": next((p for w, p in MOMENTS if w in full), ""), "on": a.get("current_location") or "", "img": web, "big": big or web, "url": a.get("url") or ""})
     return pool
 
 
@@ -252,9 +260,8 @@ def art_today(pool, day, seen, get_json):
     if not left:
         return None
     a = dict(random.Random("art" + day).choice(sorted(left, key=lambda x: x["id"])))
-    a["who"] = wiki(a["artist"], get_json) if a["artist"] and not re.search(r"unknown|ancient|anonymous", a["artist"], re.I) else None
-    style = a["style"]
-    a["moment"] = wiki({"Modernism": "Modern art", "Realism": "Realism (arts)", "Romanticism": "Romanticism"}.get(style, style), get_json) if style and style.lower() != "21st century" and not re.match(r"\d|chinese$|japanese \(", style, re.I) else None
+    a["who"] = wiki(a["artist"], get_json) if a["artist"] and not re.search(r"unknown|unidentified|anonymous|workshop|follower|attributed", a["artist"], re.I) else None
+    a["moment"] = wiki(a["style"], get_json)
     return a
 
 
@@ -287,7 +294,7 @@ def fetch(old, folder, get_json, get_text, get_longreads, now=None, log=print):
     part("long", "week", sunday, lr)
 
     def art():
-        if not r.get("art_pool") or time.time() - r.get("art_at", 0) > 30 * 86400:
+        if not r.get("art_pool") or "big" not in r["art_pool"][0] or time.time() - r.get("art_at", 0) > 30 * 86400:
             pool = art_pool(get_json)
             if pool:
                 r["art_pool"], r["art_at"] = pool, int(time.time())
@@ -295,6 +302,8 @@ def fetch(old, folder, get_json, get_text, get_longreads, now=None, log=print):
         if v:
             r["art_seen"] = ((r.get("art_seen") or []) + [v["id"]])[-200:]
         return v
+    if "big" not in (r.get("art") or {}):   # from before the switch to Cleveland (Chicago's pictures can't be shown on other sites)
+        r.pop("art", None)
     part("art", "day", day, art)
     try:
         shelf = books(folder, get_text, log)
