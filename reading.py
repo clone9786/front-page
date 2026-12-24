@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 WORDS = 2200        # about ten minutes
 BOOKS_PER_BUILD = 3  # the shelf fills over a few builds instead of asking Gutenberg for everything at once
-BOOK_VERSION = {120: 2}  # part of the file name (1 if not listed): bump a book here to have it cut again
+BOOK_VERSION = {120: 2, 2554: 2}  # part of the file name (1 if not listed): bump a book here to have it cut again
 
 # Gutenberg number, title, author, year, one line on why. The title is checked against the file itself.
 SHELF = [
@@ -92,6 +92,8 @@ def chapters(ps):
     # "CHAPTER I" / "The Old Sea-dog": a short line right under a bare number is the chapter's name.
     out, part = [], ""
     for h, b in secs:
+        if b and re.match(r"[A-Z’' ]*(?:PREFACE|INTRODUCTION)\.?$", b[0]):   # it sits right under the contents list's last line
+            h, b, part = b[0], b[1:], ""
         m = PART.match(h)
         if m and words(b) < 60:   # "PART TWO" on its own page: say so in front of each of its chapters
             part = re.sub(r"[A-Za-z]+", lambda x: x[0] if re.fullmatch(r"[IVXLCDM]+", x[0]) else x[0].capitalize(), m.group(1)) + ", "

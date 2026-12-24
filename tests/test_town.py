@@ -64,6 +64,14 @@ class PartsTest(unittest.TestCase):
         k = town.kitchens(lambda u: {"result": {"records": [row("A", 1, "Inspected & Permitted"), row("A", 4, "Ordered to Close"), row("B", 5, "Consumer Alert"), row("C", 6, "Follow Up Required")]}}, NOW)
         self.assertEqual([(i[0], i[4], i[5]) for i in k["items"]], [("A", "ordered to close", D(-1)), ("B", "consumer alert", "")])
 
+    def test_closures_say_their_hours(self):
+        self.assertEqual(town.hours({"weekday_hours": "24/7 - 24/7"}), "")
+        self.assertEqual(town.hours({"weekday_hours": "ALL", "weekend_hours": "ALL"}), "")
+        self.assertEqual(town.hours({"weekday_hours": "07:00 - 17:00", "weekend_hours": "07:00 - 17:00"}), "7 AM to 5 PM")
+        self.assertEqual(town.hours({"weekday_hours": "9AM-3PM", "weekend_hours": "7AM - 5PM"}), "9 AM to 3 PM weekdays, 7 AM to 5 PM weekends")
+        self.assertEqual(town.hours({"weekday_hours": "8PM-5AM", "weekend_hours": None, "work_description": "ONLY 1 TUNNEL WILL BE CLOSED"}), "8 PM to 5 AM weekdays, one direction at a time")
+        self.assertEqual(town.cap("LIBERTY TUNL"), "Liberty Tunnel")
+
     def test_everything_down_keeps_the_last_copy(self):
         def down(*_):
             raise OSError("down")

@@ -58,7 +58,7 @@
     const ok = e => !KIND || e.k === KIND, list = all.filter(x => ok(x[1])), runs = runsAll.filter(ok);
     const meta = e => [e.p, e.free ? "Free" : e.c].filter(Boolean).map(esc).join(" · ");
     let last = "";
-    return `<section><span class="kicker">What's on</span><h2>${{today: "Tonight in town", weekend: "This weekend", soon: "The next two weeks"}[WHEN]}</h2>
+    return `<section><span class="kicker">What's on</span><h2>${{today: new Date().getHours() < 15 ? "Today in town" : "Tonight in town", weekend: "This weekend", soon: "The next two weeks"}[WHEN]}</h2>
       <div class="tw-pick" role="group" aria-label="When">${[["today", "Today"], ["weekend", "Weekend"], ["soon", "Next two weeks"]].map(([v, n]) => `<button data-tw-when="${v}" aria-pressed="${v === WHEN}">${n}</button>`).join("")}</div>
       ${kinds.length > 1 ? `<div class="tw-pick" role="group" aria-label="Kind">${kinds.map(k => `<button data-tw-kind="${esc(k)}" aria-pressed="${k === KIND}">${esc(k)}</button>`).join("")}</div>` : ""}
       ${list.length ? `<ul>${cut("ev", list, 12).map(([[d, t], e, also]) => { const h = d !== last && WHEN !== "today" ? `<h3>${dayName(last = d)}</h3>` : ""; return `<li>${h}<b>${ext(e.u, esc(e.t))}</b><span>${[clock(t), meta(e)].filter(Boolean).join(" · ")}${also.length ? ` · also ${also.slice(0, 3).map(x => md(x[0])).join(", ")}${also.length > 3 ? " and more" : ""}` : ""}</span></li>`; }).join("")}</ul>${more("ev", list.length, 12)}` : `<p class="dim">${WHEN === "today" ? "Nothing left on the calendars for today." : "Nothing on the calendars yet."}</p>`}
@@ -93,11 +93,11 @@
   function roadRows() {
     const q = ST.trim().toLowerCase(), today = iso(new Date());
     const rs = T.roads.items.filter(r => r[4] >= today && (q ? (r[0] + " " + r[1] + " " + r[2]).toLowerCase().includes(q) : r[6]));
-    const by = new Map(); rs.forEach(r => { const k = r[0] + r[5] + r[7]; by.has(k) ? by.get(k).push(r) : by.set(k, [r]); });
+    const by = new Map(); rs.forEach(r => { const k = r[0] + r[5] + r[7] + r[8]; by.has(k) ? by.get(k).push(r) : by.set(k, [r]); });
     const g = [...by.values()].sort((a, b) => b[0][5] - a[0][5] || natural(a[0][0], b[0][0]));
     if (!g.length) return `<p class="dim">${q ? `No permitted closures on “${esc(ST)}” in the next week.` : "No main road closures on the books."}</p>`;
     return `<ul>${cut("rd", g, 7).map(v => { const r = v[0], a = v.map(x => x[3]).sort()[0], b = v.map(x => x[4]).sort().at(-1), full = v[0][5];
-      return `<li><b>${esc(r[0])}: ${full ? "closed" : "lane closed"}</b><span>${v.slice(0, 2).map(x => `${esc(x[1])} to ${esc(x[2])}`).join("; ")}${v.length > 2 ? ` and ${v.length - 2} more ${v.length === 3 ? "block" : "blocks"}` : ""} · ${a > today ? "starts " + md(a) + ", " : ""}until ${md(b)}${r[7] ? " · " + esc(r[7]) : ""}</span></li>`; }).join("")}</ul>${more("rd", g.length, 7)}`;
+      return `<li><b>${esc(r[0])}: ${full ? "closed" : "lane closed"}${r[8] ? " " + esc(r[8]) : ""}</b><span>${v.slice(0, 2).map(x => `${esc(x[1])} to ${esc(x[2])}`).join("; ")}${v.length > 2 ? ` and ${v.length - 2} more ${v.length === 3 ? "block" : "blocks"}` : ""} · ${a > today ? "starts " + md(a) + ", " : ""}until ${md(b)}${r[7] ? " · " + esc(r[7]) : ""}</span></li>`; }).join("")}</ul>${more("rd", g.length, 7)}`;
   }
   function roadsHTML() {
     if (!T.roads && !(T.roadnews || {}).items?.length) return "";

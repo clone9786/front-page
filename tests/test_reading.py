@@ -35,6 +35,10 @@ class NovelTest(unittest.TestCase):
         parts = reading.installments(book(["PART I", "CHAPTER I", "CHAPTER II", "PART II", "CHAPTER I", "CHAPTER II"], paras=80))
         self.assertEqual([p["t"] for p in parts], ["Part I, Chapter I", "Part I, Chapter II", "Part II, Chapter I", "Part II, Chapter II"])
 
+    def test_preface_after_the_contents_list(self):
+        t = book(["PART I", "CHAPTER I", "CHAPTER II", "EPILOGUE"], paras=80).replace("EPILOGUE\n\nPART I", "EPILOGUE\n\nTRANSLATOR’S PREFACE\n\n" + "\n\n".join([PARA] * 50) + "\n\nPART I")
+        self.assertEqual([p["t"] for p in reading.installments(t)][:2], ["Translator’s Preface", "Part I, Chapter I"])
+
     def test_chapter_name_under_its_number(self):
         parts = reading.installments(book(["PART ONE--The Old Buccaneer", "XII\nCouncil of War", "XIII\nThe Man of the Island", "PART TWO--The Sea Cook", "XIV\nI Go to Bristol"], paras=80))
         self.assertEqual([p["t"] for p in parts], ["Part One, Chapter XII: Council of War", "Part One, Chapter XIII: The Man of the Island", "Part Two, Chapter XIV: I Go to Bristol"])

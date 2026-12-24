@@ -39,7 +39,8 @@ def ckan(get, rid, limit, sort, fields, **filters):
 
 def cap(s):
     """PENN AVE -> Penn Ave"""
-    return re.sub(r"\d*[A-Za-z']+", lambda m: m.group(0).capitalize(), (s or "").strip())
+    s = re.sub(r"\bTUNL\b", "TUNNEL", re.sub(r"\bBRG\b|\bBR$", "BRIDGE", (s or "").strip()))
+    return re.sub(r"\bMc([a-z])", lambda m: "Mc" + m[1].upper(), re.sub(r"\d*[A-Za-z']+", lambda m: m.group(0).capitalize(), s))
 
 
 # ------------------------------------------------------------------ events
@@ -81,6 +82,8 @@ def events(get, now):
                 break
     except Exception as x:
         errs.append(x)
+    for x in errs:
+        print("  town: events:", type(x).__name__, x)
     if not rows and errs:
         raise errs[0]
     out = {}
@@ -109,10 +112,31 @@ WHY = [(r"water|sewer|lead service", "water or sewer work"), (r"gas|peoples|colu
        (r"streetscape|project|construction|crane|building", "construction"), (r"event|parade|race|festival|block party", "an event"), (r"electric|duquesne light|pole", "electric work"), (r"moving|dumpster|pod", "a move or a dumpster")]
 
 
+def hours(r):
+    """"" when it's shut around the clock, otherwise the permit's own hours: a tunnel closed 8 PM to 5 AM isn't just "closed"."""
+    def nice(t):
+        m = re.fullmatch(r"\s*(\d{1,2})(?::(\d\d))?\s*([AP]M)?\s*(?:-|TO)\s*(\d{1,2})(?::(\d\d))?\s*([AP]M)?\s*", (t or "").upper())
+        if not m:
+            return ""
+        def one(h, mi, ap):
+            h = int(h)
+            ap = ap or ("AM" if h % 24 < 12 else "PM")
+            return f"{h % 12 or 12}{':' + mi if mi and mi != '00' else ''} {ap}"
+        return one(*m.groups()[:3]) + " to " + one(*m.groups()[3:])
+    a, b = nice(r.get("weekday_hours")), nice(r.get("weekend_hours"))
+    none = lambda k: (r.get(k) or "NONE").strip().upper() == "NONE"
+    side = ", one direction at a time" if re.search(r"only (?:1|one) (?:tunnel|direction|lane)", r.get("work_description") or "", re.I) else ""
+    if a and (b == a):
+        return a + side
+    if a:
+        return a + (f" weekdays, {b} weekends" if b else " weekdays" if none("weekend_hours") else "") + side
+    return b + " weekends" if b and none("weekday_hours") else ""
+
+
 def roads(get, now):
     today = datetime.fromtimestamp(now, ET).strftime("%Y-%m-%d")
     soon = datetime.fromtimestamp(now + 7 * 86400, ET).strftime("%Y-%m-%d")
-    f = ["primary_street", "from_street", "to_street", "from_date", "to_date", "full_closure", "travel_lane", "permit_type", "work_description", "special_instructions"]
+    f = ["primary_street", "from_street", "to_street", "from_date", "to_date", "full_closure", "travel_lane", "permit_type", "work_description", "special_instructions", "weekday_hours", "weekend_hours"]
     seen = {}
     for full in (True, False):
         for r in ckan(get, CLOSURES, 6000, "to_date desc", f, full_closure=full):
@@ -127,7 +151,7 @@ def roads(get, now):
             k = (r["primary_street"], r.get("from_street"), r.get("to_street"), full)
             if k not in seen or a < seen[k][3]:
                 seen[k] = [cap(r["primary_street"]), cap(r.get("from_street")), cap(r.get("to_street")), a, b, 1 if full else 0, 1 if MAIN.match(r["primary_street"]) else 0,
-                           next((y for x, y in WHY if re.search(x, w)), "")]
+                           next((y for x, y in WHY if re.search(x, w)), ""), hours(r)]
     rows = sorted(seen.values(), key=lambda r: (-r[6], -r[5], r[0], r[1]))
     return {"items": rows[:900]}
 
