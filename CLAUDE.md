@@ -171,6 +171,7 @@ Rules for color:
 | `town.py` / `town.js` | The Around Town tab (see 65): Pittsburgh's public records at build time, and the page. |
 | `sports.py` / `sports.js` / `blackgold.json` | The Sports Desk tab (see 67). |
 | `mission.py` / `mission.js` / `puzzles.json` | The Mission Control tab (see 68). |
+| `kitchen.py` / `kitchen.js` / `almanac.json` | The Kitchen Table tab (see 69). |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -365,6 +366,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Who got hacked:** Have I Been Pwned (CC BY 4.0, credited). Sensitive sites are left out (`breaches`). **Update your stuff:** CISA's list of holes under attack plus endoflife.date versions; b's devices are in `localStorage.fpStuff`, this browser only.
     - **Python puzzle:** `puzzles.json`, 48 written by Claude, one a day, no streaks. A test runs every one and compares the answer.
     - The build log prints `Mission Control:`.
+69. **The Kitchen Table** (b, Dec 24, ideas 62, 63, 67, 69, 74, 77). A tab (view `kitchen`, `kitchen.js` lazy, `kitchen.py` at build → `data/kitchen.json`). Not to be confused with `kitchens`, the restaurant inspections in town.py.
+    - **Prices** (b: "we could lowkey become our own source for pittsburgh inflation"): AAA's daily gas average for seven cities (four state pages once a day, 10 s apart because their robots.txt asks; never more), kept day by day in cache.json `kitchen.gas.h` as our own record; Zillow's monthly rent index for all eight, Athens, Ohio included; BLS average grocery prices, US only because the Northeast series stopped; BEA goods price levels through FRED (Cleveland's code changed and has no series). BLS allows 25 requests a day without a key: one is used.
+    - **Your basket:** b's own price notes in `fpState.basket` (synced; a removal stays as `{off:1}`). `index()` gives a personal Pittsburgh inflation number once three things have been noted twice, 30+ days apart. No other people's prices, no invented ones.
+    - **Numbers to watch:** 2027 dates in `almanac.json`, copied from BLS, BEA, Census and Fed calendars. **Each December, add the next year** (`year` and every `d`); the section hides when it runs out.
+    - **Scams:** FTC alerts and the Attorney General's posts (WordPress API). The "how it opens" lines are Claude's examples, matched by subject, and say so.
+    - **Garden:** 24 half-month entries; seed dates from Phipps's Pittsburgh calendar. **Trout:** the Fish and Boat Commission's own schedule page, eight counties, once a day; 2027 opening dates are `SEASON` in kitchen.js (update yearly). **Workout:** `fpState.moves`, a log with no streaks.
+    - The build log prints `Kitchen Table:`. `tests/test_kitchen.py`.
 
 ## Backlog (in rough order)
 

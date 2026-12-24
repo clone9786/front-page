@@ -91,7 +91,7 @@ def station(get_text, now):
 
 JOBS = [("text", "Talking and writing"), ("webdev", "Building apps and websites"), ("agent", "Long jobs on its own"), ("search", "Looking things up"),
         ("document", "Reading long files"), ("vision", "Understanding pictures"), ("text_to_image", "Making pictures"), ("text_to_video", "Making video")]
-MAKERS = {"openai": "OpenAI", "google": "Google", "anthropic": "Anthropic", "meta": "Meta", "xai": "xAI", "alibaba": "Alibaba", "bytedance": "ByteDance", "deepseek": "DeepSeek", "amazon": "Amazon",
+MAKERS = {"microsoft-ai": "Microsoft", "openai": "OpenAI", "google": "Google", "anthropic": "Anthropic", "meta": "Meta", "xai": "xAI", "alibaba": "Alibaba", "bytedance": "ByteDance", "deepseek": "DeepSeek", "amazon": "Amazon",
           "mistral": "Mistral", "microsoft": "Microsoft", "moonshot": "Moonshot", "zai": "Z.ai", "minimax": "MiniMax", "nvidia": "Nvidia", "tencent": "Tencent", "baidu": "Baidu", "xiaomi": "Xiaomi"}
 
 
