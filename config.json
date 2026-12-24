@@ -708,8 +708,8 @@
         },
         {
           "type": "rss",
-          "name": "Otaku USA",
-          "url": "https://otakuusamagazine.com/feed/"
+          "name": "Anime Trending",
+          "url": "https://anitrendz.net/news/feed/"
         },
         {
           "type": "rss",
@@ -799,7 +799,8 @@
         {
           "type": "news",
           "name": "Contests & fellowships",
-          "query": "\"screenwriting competition\" OR \"screenwriting fellowship\" OR \"screenwriting contest\" OR \"writers lab\""
+          "query": "\"screenwriting competition\" OR \"screenwriting contest\" OR \"screenwriting fellowship\" OR \"screenwriting lab\" OR \"screenwriters lab\" OR \"writers lab\"",
+          "max_age_days": 14
         },
         {
           "type": "news",
@@ -1186,7 +1187,8 @@
         {
           "type": "news",
           "name": "80s design",
-          "query": "\"80s design\" OR \"Memphis design\" OR \"Memphis Group\"",
+          "query": "\"80s design\" OR \"1980s design\" OR \"Memphis design\" OR \"Memphis Group\" OR \"Memphis Milano\"",
+          "max_age_days": 21,
           "covers": [
             "80sdesign"
           ]
@@ -2228,9 +2230,10 @@
         },
         {
           "type": "rss",
-          "name": "Project Gutenberg new books",
-          "url": "https://www.gutenberg.org/cache/epub/feeds/today.rss",
+          "name": "Standard Ebooks (free books)",
+          "url": "https://standardebooks.org/feeds/rss/new-releases",
           "backup": false,
+          "max_age_days": 14,
           "covers": [
             "FreeEBOOKS"
           ]
@@ -2493,7 +2496,8 @@
         },
         {
           "type": "news",
-          "query": "Pennsylvania fishing OR trout stocking"
+          "query": "Pennsylvania fishing OR trout stocking",
+          "max_age_days": 7
         },
         {
           "type": "lemmy_topic",
@@ -2643,9 +2647,12 @@
           ]
         },
         {
-          "type": "news",
-          "name": "Cushvlog",
-          "query": "Cushvlog OR \"Matt Christman\"",
+          "type": "rss",
+          "name": "Chapo Trap House",
+          "url": "https://feeds.soundcloud.com/users/soundcloud:users:211911700/sounds.rss",
+          "backup": false,
+          "max_age_days": 10,
+          "limit": 5,
           "covers": [
             "cushvlog"
           ]
