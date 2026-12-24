@@ -37,6 +37,16 @@ jobs:
           path: cache.json
           key: fp-cache-${{ github.run_id }}
           restore-keys: fp-cache-
+      # The Reading Room's novels: read from Project Gutenberg once, then kept here (separate from cache.json).
+      - name: Restore novels
+        uses: actions/cache/restore@v4
+        with:
+          path: books
+          key: fp-books-${{ github.run_id }}
+          restore-keys: fp-books-
+      - name: Count novels
+        id: before
+        run: echo "n=$(ls books 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
       - name: Fetch feeds and build site
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -49,6 +59,15 @@ jobs:
         with:
           path: cache.json
           key: fp-cache-${{ github.run_id }}
+      - name: Count novels again
+        id: after
+        run: echo "n=$(ls books 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - name: Save novels (only when one was added)
+        if: steps.after.outputs.n != steps.before.outputs.n
+        uses: actions/cache/save@v4
+        with:
+          path: books
+          key: fp-books-${{ github.run_id }}
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

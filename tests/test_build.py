@@ -58,6 +58,10 @@ class BuildTest(unittest.TestCase):
         build.tcg.fetch = lambda get, old=None: {"at": int(time.time()), "sets": [{"id": "me06", "name": "Delta Reign", "date": "2026-11-06", "chase": [{"id": "me06-141", "n": "Mega Rayquaza ex", "usd": 28.46}]}]}
         self.addCleanup(setattr, build.tcg, "fetch", orig_tcg)
         self.addCleanup(setattr, build.ledger, "fetch", orig_fetch)
+        orig_read = build.reading.fetch
+        build.reading.fetch = lambda *a, **k: ({"poem": {"title": "T", "by": "B", "lines": ["x"], "day": "2026-12-24"}},
+                                               [{"id": 345, "title": "Dracula", "by": "Bram Stoker", "year": 1897, "why": "", "n": 1, "parts": [{"t": "Chapter I", "p": ["Text."]}]}])
+        self.addCleanup(setattr, build.reading, "fetch", orig_read)
         show = {"id": 1, "t": int(time.time()) + 3600, "ep": 3, "of": 12, "title": "Test Show", "alt": "", "img": None,
                 "color": None, "url": "https://anilist.co/anime/1", "pop": 1, "watch": [], "fmt": "TV"}
         orig_ani = build.anime.fetch
@@ -73,6 +77,9 @@ class BuildTest(unittest.TestCase):
         site = os.environ["FP_OUT"]
         data = json.load(open(os.path.join(site, "data", "stories.json")))
         self.assertTrue(data["hosted"])
+        with open(os.path.join(site, "data", "read.json")) as f:
+            self.assertEqual(json.load(f)["books"][0]["n"], 1)
+        self.assertTrue(os.path.exists(os.path.join(site, "data", "n", "345", "1.json")))
         self.assertEqual(data["version"], fp.VERSION)
         self.assertGreater(len(data["stories"]), 100)
         self.assertEqual(set(data["boards"]), set(boards))

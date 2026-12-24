@@ -383,7 +383,7 @@
   <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
   <select id="view" hidden>
     <option value="today">Today</option><option value="news">News</option><option value="feed">Latest</option><option value="unread">Unread</option>
-    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="room">Game Room</option>
+    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="room">Game Room</option><option value="read">Reading Room</option>
   </select>
 </header>
 <main id="main">
@@ -562,13 +562,13 @@ function unreadCounts() {
 }
 function renderBoards() {
   const unread = unreadCounts();
-  const inPrivate = ["private", "room"].includes($("#view").value);
+  const inPrivate = ["private", "room", "read"].includes($("#view").value);
   const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
-  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab" data-view="private">Private</button>` : "") + `<button class="tab" data-view="room">Game Room</button>` + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
+  $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab" data-view="private">Private</button>` : "") + `<button class="tab" data-view="read">Reading Room</button><button class="tab" data-view="room">Game Room</button>` + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
   const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
-  $("#sort").style.display = ["today", "private", "news", "room"].includes(v) ? "none" : "";
+  $("#sort").style.display = ["today", "private", "news", "room", "read"].includes(v) ? "none" : "";
 }
 function openSheet(kind) {
   const unread = unreadCounts(), known = new Set(GROUPS.flatMap(g => g[1]));
@@ -580,7 +580,7 @@ function openSheet(kind) {
         <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
         <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
         <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
-    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}${DATA.newsroom ? `<button class="${$("#view").value === "news" ? "on" : ""}" data-view="news">News<span class="n"></span></button>` : ""}${PV.on ? `<button class="${$("#view").value === "private" ? "on" : ""}" data-view="private">Private<span class="n"></span></button>` : ""}<button class="${$("#view").value === "room" ? "on" : ""}" data-view="room">Game Room<span class="n"></span></button></div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
+    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}${DATA.newsroom ? `<button class="${$("#view").value === "news" ? "on" : ""}" data-view="news">News<span class="n"></span></button>` : ""}${PV.on ? `<button class="${$("#view").value === "private" ? "on" : ""}" data-view="private">Private<span class="n"></span></button>` : ""}${[["read", "Reading"], ["room", "Game"]].map(([v, n]) => `<button class="${$("#view").value === v ? "on" : ""}" data-view="${v}">${n} Room<span class="n"></span></button>`).join("")}</div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
   $("#sheet").innerHTML = `<div class="pane"><div class="grip"></div>${body}</div>`;
   $("#sheet").classList.add("open");
 }
@@ -924,12 +924,13 @@ function wxText() {
   const w = DATA.weather; if (!w || Date.now()/1000 - w.at > 3 * 3600) return "";
   return `${w.place} ${w.now}°, ${w.sky}, high ${w.hi}°` + (w.rain >= 40 ? `, ${w.rain}% chance of ${/snow/.test(w.day_sky) ? "snow" : "rain"}` : "");
 }
+const ROOMS = {room: "play.js", read: "read.js"};
 function renderList() {
   let html;
   const view = $("#view").value, q = $("#q").value.trim();
-  document.documentElement.dataset.mood = ["private", "news", "room"].includes(view) ? view : board !== "Front page" && !["saved", "hidden"].includes(view) && !q ? moodOf(board) : "";
+  document.documentElement.dataset.mood = ["private", "news", "room", "read"].includes(view) ? view : board !== "Front page" && !["saved", "hidden"].includes(view) && !q ? moodOf(board) : "";
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
-  if (view === "room" && !q) return renderBoards(), void loadJS("play.js", "the Game Room").then(() => $("#view").value === view && GR.open()).catch(e => toast(e.message));
+  if (ROOMS[view] && !q) return renderBoards(), void loadJS(ROOMS[view], "this room").then(() => $("#view").value === view && window[view].open()).catch(e => toast(e.message));
   const waiting = loadMoreFor(view, q) || !!MORE_WAIT;
   if (view === "news" && !q) html = newsHTML();
   else if (isGal(board) && !q && view !== "saved" && view !== "hidden") html = galleryHTML();
@@ -1299,7 +1300,7 @@ document.addEventListener("click", async e => {
     closeSheet(); if (selected) closeStory();
     if (b.closest(".modal")) { e.preventDefault(); b.closest(".modal").remove(); }
     board = b.dataset.b; localStorage.fpBoard = board;
-    if (["saved", "hidden", "private", "news", "room"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
+    if (["saved", "hidden", "private", "news", "room", "read"].includes($("#view").value)) { $("#view").value = "today"; localStorage.fpView = "today"; }
     $("#q").value = ""; renderAll(); window.scrollTo(0, 0); return;
   }
   const az = t.closest("[data-asz]"); if (az) { localStorage.fpArt = Math.max(15, Math.min(25, (+localStorage.fpArt || 19) + 2 * az.dataset.asz)); return renderDetail(); }
@@ -1400,7 +1401,7 @@ function partsFor(view, q) {
   const all = () => [...new Set(Object.entries(P).filter(([b]) => !isSep(b)).flatMap(([, f]) => f))];
   if (q) return board === "Front page" ? all() : P[board] || [];
   if (isGal(board) && view !== "saved" && view !== "hidden") return P[board] || [];
-  if (["today", "news", "private", "room"].includes(view)) return [];
+  if (["today", "news", "private", "room", "read"].includes(view)) return [];
   if (view === "saved") return [...new Set(Object.values(P).flat())];
   return board === "Front page" ? all() : P[board] || [];
 }

@@ -14,6 +14,7 @@
 [data-mood=odd] { --accent:#0e7490; --accent-soft:#d8f4f9; }
 [data-mood=news] { --accent:#b91c1c; --accent-soft:#fde2e2; }
 [data-mood=room] { --accent:#b4310a; --accent-soft:#ffe9d6; }
+[data-mood=read] { --accent:#7f1d1d; --accent-soft:#f6e3dc; }
 @media (prefers-color-scheme: dark) {
   [data-mood=screen] { --accent:#fb7185; --accent-soft:#3b1520; }
   [data-mood=home] { --accent:#a3d962; --accent-soft:#1f2a14; }
@@ -26,6 +27,7 @@
   [data-mood=odd] { --accent:#67e8f9; --accent-soft:#0d2a30; }
   [data-mood=news] { --accent:#f87171; --accent-soft:#3a1616; }
   [data-mood=room] { --accent:#fdba74; --accent-soft:#3a2310; }
+  [data-mood=read] { --accent:#e8b49a; --accent-soft:#35201a; }
 }
 .group-h[data-mood] { color:var(--accent); }
 .front[data-mood] { border-top-color:var(--accent); }
@@ -109,3 +111,9 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
 [data-mood=room] .mast { color:#fff8ea; background:radial-gradient(70% 160% at 50% -40%, #ffd98a55 0%, transparent 60%), #14532d; }
 [data-mood=room] .mast .kicker { color:#fcd34d; }
 [data-mood=room] .mast .tag { color:#d9ead9; }
+
+/* The Reading Room: a leather chair and one good lamp. */
+[data-mood=read] .mast { color:#fdf3e4; background:radial-gradient(60% 150% at 88% -20%, #ffcf8a66 0%, transparent 65%), linear-gradient(160deg, #4a1d16, #2a110d); }
+[data-mood=read] .mast .kicker { color:#f3c78e; }
+[data-mood=read] .mast h1 { font-style:italic; font-weight:600; }
+[data-mood=read] .mast .tag { color:#ecd5c0; }

@@ -167,6 +167,7 @@ Rules for color:
 | `weather.py` | Build-time weather from Open-Meteo for the place in `config.json` → `weather`; written to `stories.json` as `weather`. |
 | `tcg.py` / `tcg.js` | Pokémon sets and chase-card prices from TCGdex at build time (`data/tcg.json`), drawn on the Pokémon Cards board by the lazily loaded `tcg.js`. |
 | `play.js` / `world.json` | The Game Room tab (see 62), loaded on demand. |
+| `reading.py` / `read.js` | The Reading Room tab (see 64): build-time fetchers and the page, loaded on demand. |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -331,6 +332,11 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
 
 62. **The Game Room** (b, Dec 24, ideas 89 to 94: "all a new section"). Its own tab (view `room`, `play.js`, lazy; `world.json` is a public-domain Natural Earth outline read only by the map game). **Real or Onion** (ten headlines from the 30-day archive: The Onion vs UPI's odd news, the "Odd news" source on Weird Internet), **The news quiz** (`quizDeal`: a name that two or more outlets' headlines share, or a number, blanked out of a real headline; covers the 7 days before a Friday and changes on Fridays), **Put it in order** (Wikipedia's On this day, five events 12+ years apart, none with a year in the text), **Where on Earth** (three of `PLACES` a day; photo and text from Wikipedia), **Call your shot** (predictions in `fpState.calls`, so Sync carries them; one line on Today, from talk.js, when a day comes) and **The random door** (`DOORS`, hand-picked). Deals are seeded by date, so everyone's day is stable. No streaks, no leaderboards, no nagging: keep it that way. `tests/test_play.py`. The PC-only phone window moved to desk.js to make room.
 63. **b's picks from the 100 ideas** (Dec 24; the list is https://claude.ai/artifact/3QGVfPunMC3qY9keGTRthh): built in rounds. What b picked, and the notes on each, are in project memory `front-page-100-ideas.md`.
+64. **The Reading Room** (b, Dec 24, ideas 40, 41, 42, 45, 48). A tab (view `read`, `read.js` lazy, `reading.py` at build time → `data/read.json`). `ROOMS` in frontpage.html maps a room's view to its file, and each file sets `window[view] = {open}`.
+    - **The novel** (b: "fuck yeah"): 12 public-domain books (`SHELF`) from Project Gutenberg, cut at chapters into about 2,200-word installments (`installments`), served as `data/n/<book>/<i>.json`. Each book is asked for once, three per build at most, and kept in `books/` (git-ignored) with **its own actions/cache entry** (`fp-books-*`), not in cache.json. Never change the `path` of the `fp-cache-` step: that would lose the 30-day archive. Bump `BOOK_VERSION` after changing how books are cut. Your place is `fpState.novel` (Sync carries it); reading ahead is always allowed; Today shows one line only while you're mid-book and haven't read today's. No streaks.
+    - **Art:** Art Institute of Chicago's open API, famous public-domain works with a real description, plus Wikipedia on the artist and movement. **No pottery or tableware** (`POTS`, `ART_TYPES`; b's rule). "Before you read" (`LOOK`) and the big questions (`QUESTIONS`, one a week, both sides, a Stanford Encyclopedia link) were written by Claude; the page says so for the questions.
+    - **Long read:** Longreads' feed, one each Sunday. **Poem:** PoetryDB, 30 lines at most, one a day.
+    - The build log prints `Reading Room:` and `novel:` lines. `tests/test_reading.py`.
 
 ## Backlog (in rough order)
 

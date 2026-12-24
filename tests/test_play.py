@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent.parent
 STUB = """
 global.window = {}; global.document = {head: {insertAdjacentHTML() {}}, addEventListener() {}, querySelector: () => null};
 global.localStorage = {}; global.DATA = {newsroom: "News"}; global.esc = s => s;
-require(process.argv[1]); const T = window.GR._t;
+require(process.argv[1]); const T = window.room._t;
 """
 
 
@@ -92,8 +92,8 @@ class PlayTest(unittest.TestCase):
 class WiringTest(unittest.TestCase):
     def test_ships_and_syncs(self):
         read = lambda f: (HERE / f).read_text(encoding="utf-8")
-        self.assertIn('loadJS("play.js"', read("frontpage.html"))
-        self.assertIn('("play.js", "world.json")', read("build.py"))
+        self.assertIn('room: "play.js"', read("frontpage.html"))
+        self.assertIn('("play.js", "world.json"', read("build.py"))
         self.assertIn('"/play.js"', read("frontpage.py"))
         self.assertIn('"/world.json"', read("frontpage.py"))
         self.assertIn('"calls"', read("static.js"))

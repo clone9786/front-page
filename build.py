@@ -30,6 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 import frontpage as fp
 import anime
 import ledger
+import reading
 import weather
 import tcg
 import talk
@@ -152,7 +153,17 @@ def build():
             return None
     tcg_old = fp.CACHE.get("tcg")
     acfg = cfg.get("anime") or {}
-    with ThreadPoolExecutor(max_workers=4) as lx:
+    books_dir = os.environ.get("FP_BOOKS") or os.path.join(fp.HERE, "books")
+    def rd():
+        try:
+            return reading.fetch((cached or {}).get("reading"), books_dir, lambda u: fp.get_json(u, timeout=20, tries=2),
+                                 lambda u: fp.http_get(u, 60, accept="text/plain", tries=2).decode("utf-8", "replace"),
+                                 lambda: fp.fetch_rss({"url": "https://longreads.com/feed/", "name": "Longreads"}, cfg))
+        except Exception as e:  # never sink a build
+            print("  reading:", type(e).__name__, e)
+            return (cached or {}).get("reading") or {}, []
+    with ThreadPoolExecutor(max_workers=5) as lx:
+        rfut = lx.submit(rd)
         lfut = lx.submit(ledger.fetch, cfg, lambda u: fp.get_json(u, timeout=30, tries=2))
         wfut = lx.submit(wx)
         tfut = lx.submit(tcg.fetch, lambda u: fp.get_json(u, timeout=20, tries=2), tcg_old)
@@ -161,9 +172,11 @@ def build():
         games, ledger_errors = lfut.result()
         wx_now = wfut.result()
         tcg_now = tfut.result()
+        read_now, shelf = rfut.result()
         ani, ani_err = afut.result() if afut else (None, None)
     if tcg_now:
         fp.CACHE["tcg"] = tcg_now
+    fp.CACHE["reading"] = read_now
     if ani:
         fp.CACHE["anime"] = ani
     if games:
@@ -382,7 +395,10 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "talk.js"), OUT)
     for f in ("swipe.js", "curve.js", "versus.js", "finder.js"):  # Private's decks and finders
         shutil.copy(os.path.join(fp.HERE, f), OUT)
-    for f in ("play.js", "world.json"):  # the Game Room and its map
+    rj = reading.write(read_now, shelf, OUT)
+    print(f"Reading Room: {len(rj['books'])} novels ({', '.join(b['title'] + ' ' + str(b['n']) for b in rj['books'])}); poem: {(rj.get('poem') or {}).get('title')}; "
+          f"long read: {(rj.get('long') or {}).get('title')}; art: {(rj.get('art') or {}).get('title')} ({len(read_now.get('art_pool') or [])} in the pool)")
+    for f in ("play.js", "world.json", "read.js"):  # the Game Room and its map, the Reading Room
         shutil.copy(os.path.join(fp.HERE, f), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open

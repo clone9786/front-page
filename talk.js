@@ -91,7 +91,10 @@
   function dueCalls() {
     const d = new Date(), t = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const due = Object.values(st().calls || {}).filter(c => !c.off && !c.ans && c.due <= t);
-    return due.length ? `<p class="tk-since"><span><b>You called it:</b> ${esc(due[0].q)}${due.length > 1 ? ` and ${due.length - 1} more` : ""}</span><button data-view="room">Were you right?</button></p>` : "";
+    // and the novel you're in the middle of (read.js, fpState.novel), until today's installment is read
+    const nv = Object.values(st().novel || {}).filter(v => !v.off && v.i > 1 && v.i <= v.n).sort((a, b) => b.t - a.t)[0];
+    const book = nv && nv.d !== t ? `<p class="tk-since"><span><b>${esc(nv.h)}</b>, installment ${nv.i} of ${nv.n}</span><button data-view="read" onclick="window.RD_GO=1">Read it</button></p>` : "";
+    return book + (due.length ? `<p class="tk-since"><span><b>You called it:</b> ${esc(due[0].q)}${due.length > 1 ? ` and ${due.length - 1} more` : ""}</span><button data-view="room">Were you right?</button></p>` : "");
   }
 
   // ---- Today
