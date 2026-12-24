@@ -169,6 +169,7 @@ Rules for color:
 | `play.js` / `world.json` | The Game Room tab (see 62), loaded on demand. |
 | `reading.py` / `read.js` | The Reading Room tab (see 64): build-time fetchers and the page, loaded on demand. |
 | `town.py` / `town.js` | The Around Town tab (see 65): Pittsburgh's public records at build time, and the page. |
+| `sports.py` / `sports.js` / `blackgold.json` | The Sports Desk tab (see 67). |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -349,6 +350,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Awards:** `SHOWS` lists each award with its possible Wikipedia page names; `read_award` reads picture, director and screenplay, won or nominated. A show with no page yet is just missing.
     - **Taste trainer:** `flix.json` (188 movies, 105 shows; one-word descriptions written by Claude and labeled so). Two titles, tap the one you like more; learns only from what the two don't share. After 8 choices: a double feature (one you know, one you don't) and picks. State is `fpState.flix`, synced. Posters from Wikipedia and TVmaze in the browser.
     - The build log prints `Movies:`. `tests/test_film.py`. Rooms' view names now come from `ROOMS` (`RM`), so a new room needs only its `ROOMS` entry, an `<option>` in `#view`, a mood, and its files in build.py and frontpage.py.
+67. **The Sports Desk** (b, Dec 24, ideas 30 to 34). A tab (view `sports`, `sports.js` lazy, `sports.py` at build → `data/sports.json`).
+    - **What's on:** read live in the browser from ESPN's public scoreboards (one request per league per day shown; again each minute only while games are on and the tab is visible). b's teams first; college slates show ranked and national TV games, then "Show all". Forecasts come from `LG()`: ESPN ids are the Ledger's ids. Always labeled as the model's.
+    - **Playoff math:** runs the Ledger's own `playoff-sim.js` and `league-sim.js` with its `nfl-playoffs.json` / `nhl-playoffs.json`, read from `DATA.ledger.base` in a Web Worker. If the Ledger changes those, the card hides itself.
+    - **This day:** `blackgold.json` has dated moments (written by Claude, dates checked against Wikipedia) and every Steelers score since 1999 (nflverse, CC BY 4.0; add each finished season by hand). Past Penguins seasons are read four per build and then kept in cache.json (`sports.pens`).
+    - **The future:** Steelers first and second years (ESPN), Penguins 24 and under (NHL API, no CORS so build only), Pirates rookies, farm and new draftees (MLB Stats API, a few dozen small requests a day; keep it light, their terms bar bulk use). Order is a plain formula stated on the page, never called a scout's view. Headlines naming a player come from the 30-day archive. No contract source for the Penguins or Pirates, so only drafted Steelers show how long they're signed.
+    - The build log prints `Sports Desk:`. `tests/test_sports.py`.
+    - A room's "Show all" button may use class `more`; the page's own handler is limited to `.c .more` (it used to remove any `.more` button, which broke Movies and Around Town).
 
 ## Backlog (in rough order)
 
