@@ -343,6 +343,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Each part has its own refresh hours in `fetch` and keeps its last good copy in cache.json. Your lines and neighborhood are in `localStorage.fpTown`, this browser only. The build log prints `Around Town:`. `tests/test_town.py`.
     - Room tabs are listed in `ROOMS` in frontpage.html: `[view, name, file]`.
 
+66. **At the Movies** (b, Dec 24, ideas 1, 2, 4, 5, 6). A tab (view `film`, `film.js` lazy, `film.py` at build → `data/film.json`), plus one closed "Screenplays to read" shelf at the bottom of the Screenwriting board (`scriptShelf` in desk.js; reads film.json only when opened).
+    - **Big screen:** Row House Cinemas' own dated pages (two theaters, eight days, one request a second, every 8 hours); the Harris Theater's films come from Around Town's calendar. Their site also has a ticketing API: don't use it. **AMC, Cinemark and Phoenix are links only**: AMC refuses programs, Phoenix's robots.txt closes its theater pages, and AMC's API needs a key. b asked for their showtimes; don't work around it.
+    - **Money:** films from Wikipedia's "List of American films of <year>" (this quarter and last), gross and budget from each film's infobox, a week's change from our own daily copies (`hist`), and the weekly number one. 2.5× budget is a labeled rule of thumb.
+    - **Awards:** `SHOWS` lists each award with its possible Wikipedia page names; `read_award` reads picture, director and screenplay, won or nominated. A show with no page yet is just missing.
+    - **Taste trainer:** `flix.json` (188 movies, 105 shows; one-word descriptions written by Claude and labeled so). Two titles, tap the one you like more; learns only from what the two don't share. After 8 choices: a double feature (one you know, one you don't) and picks. State is `fpState.flix`, synced. Posters from Wikipedia and TVmaze in the browser.
+    - The build log prints `Movies:`. `tests/test_film.py`. Rooms' view names now come from `ROOMS` (`RM`), so a new room needs only its `ROOMS` entry, an `<option>` in `#view`, a mood, and its files in build.py and frontpage.py.
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.

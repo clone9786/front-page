@@ -15,6 +15,7 @@
 [data-mood=news] { --accent:#b91c1c; --accent-soft:#fde2e2; }
 [data-mood=room] { --accent:#b4310a; --accent-soft:#ffe9d6; }
 [data-mood=read] { --accent:#7f1d1d; --accent-soft:#f6e3dc; }
+[data-mood=film] { --accent:#9f1239; --accent-soft:#fde7ea; }
 @media (prefers-color-scheme: dark) {
   [data-mood=screen] { --accent:#fb7185; --accent-soft:#3b1520; }
   [data-mood=home] { --accent:#a3d962; --accent-soft:#1f2a14; }
@@ -28,6 +29,7 @@
   [data-mood=news] { --accent:#f87171; --accent-soft:#3a1616; }
   [data-mood=room] { --accent:#fdba74; --accent-soft:#3a2310; }
   [data-mood=read] { --accent:#e8b49a; --accent-soft:#35201a; }
+  [data-mood=film] { --accent:#fda4af; --accent-soft:#3a1720; }
 }
 .group-h[data-mood] { color:var(--accent); }
 .front[data-mood] { border-top-color:var(--accent); }
@@ -122,3 +124,9 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
 [data-mood=town] .mast { color:#fff; background:radial-gradient(120% 90% at 50% 120%, #ffb61266 0%, transparent 60%), linear-gradient(#101826, #26303f); }
 [data-mood=town] .mast .kicker { color:#ffb612; }
 [data-mood=town] .mast .tag { color:#d9d4c7; }
+
+/* At the Movies: red curtains and a lit marquee. */
+[data-mood=film] .mast { color:#fff7e6; border-bottom:4px dotted #ffd166; background:radial-gradient(60% 140% at 50% 120%, #ffd16655 0%, transparent 65%), repeating-linear-gradient(90deg, #6d0f1f 0 26px, #7f1426 26px 40px, #5a0b19 40px 52px); }
+[data-mood=film] .mast .kicker { color:#ffd166; }
+[data-mood=film] .mast h1 { text-transform:uppercase; letter-spacing:.04em; }
+[data-mood=film] .mast .tag { color:#f6dcd9; }

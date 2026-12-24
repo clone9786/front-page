@@ -56,6 +56,7 @@ function deskRender(el) {
     <span class="note">From each official page${checked ? ", checked " + esc(dayStr(new Date(checked + "T12:00:00"))) : ""}. Always confirm there before you enter.</span></div>
     <ol class="dk">${shown.map(deskRowHTML).join("")}</ol>
     <div class="dk-f">${rows.length > shown.length ? `<button class="btn" data-desk-all>All ${rows.length} deadlines</button>` : ""}<button class="btn" data-desk-ics>Add ${Object.keys(deskMine()).length ? "my deadlines" : "these deadlines"} to my calendar</button></div></section>`;
+  scriptShelf();
   el.onclick = e => {
     const p = e.target.closest("[data-desk]");
     if (p) { const m = deskMine(), n = p.dataset.desk; if (m[n]) delete m[n]; else m[n] = 1; localStorage[DESK_KEY] = JSON.stringify(m); deskRender(el);
@@ -63,6 +64,21 @@ function deskRender(el) {
     if (e.target.closest("[data-desk-all]")) { el.dataset.all = "1"; deskRender(el); return; }
     if (e.target.closest("[data-desk-ics]")) deskICS();
   };
+}
+// This season's screenplays, released free by the studios for awards voters: one closed shelf at the bottom of
+// the board. Nothing is fetched until it's opened.
+let SCRIPTS = null;
+function scriptShelf() {
+  if (typeof FP_SHIM === "undefined" || document.getElementById("scripts")) return;
+  document.querySelector("#list").insertAdjacentHTML("beforeend", `<details class="subs" id="scripts"><summary><b>Screenplays to read</b> · this season's scripts, released free by the studios</summary><div role="status">Loading…</div></details>`);
+  const el = document.getElementById("scripts"), box = el.lastElementChild;
+  el.addEventListener("toggle", async () => {
+    if (!el.open) return;
+    try { SCRIPTS = SCRIPTS || (await (await fetch("data/film.json?v=" + Math.floor(DATA.fetched_at || 0))).json()).scripts.items; } catch (e) { box.textContent = "Couldn't load the scripts. Check your connection and open this again."; return; }
+    const show = n => { box.innerHTML = `<ol class="dk">${SCRIPTS.slice(0, n).map(s => `<li><div class="dk-t"><a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)} &#8599;</a></div>${s.h ? `<div class="dk-k">${esc(s.h)}</div>` : ""}</li>`).join("")}</ol>
+      ${n < SCRIPTS.length ? `<div class="dk-f"><button class="btn">All ${SCRIPTS.length} scripts</button></div>` : ""}<p class="note">Each opens Deadline's post, with the full script to read there.</p>`; box.querySelector("button.btn")?.addEventListener("click", () => show(999)); };
+    show(12);
+  });
 }
 // A calendar file of the deadlines (yours, or all of them if you haven't picked any), with reminders a week
 // and a day before. It's made in your browser; nothing is sent anywhere.
