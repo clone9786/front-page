@@ -92,7 +92,7 @@ class PlayTest(unittest.TestCase):
 class WiringTest(unittest.TestCase):
     def test_ships_and_syncs(self):
         read = lambda f: (HERE / f).read_text(encoding="utf-8")
-        self.assertIn('room: "play.js"', read("frontpage.html"))
+        self.assertIn('"Game Room", "play.js"', read("frontpage.html"))
         self.assertIn('("play.js", "world.json"', read("build.py"))
         self.assertIn('"/play.js"', read("frontpage.py"))
         self.assertIn('"/world.json"', read("frontpage.py"))

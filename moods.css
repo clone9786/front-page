@@ -6,7 +6,7 @@
 [data-mood=screen] { --accent:#be123c; --accent-soft:#ffe4e9; }
 [data-mood=home] { --accent:#3f6212; --accent-soft:#ecf5dc; }
 [data-mood=pictures] { --accent:#57534e; --accent-soft:#ece9e4; }
-[data-mood=pittsburgh], [data-mood=pittsburgh-teams] { --accent:#8a4f06; --accent-soft:#fdf0cf; }
+[data-mood=town], [data-mood=pittsburgh], [data-mood=pittsburgh-teams] { --accent:#8a4f06; --accent-soft:#fdf0cf; }
 [data-mood=leagues] { --accent:#166534; --accent-soft:#dcf5e3; }
 [data-mood=science-tech] { --accent:#4338ca; --accent-soft:#e5e7ff; }
 [data-mood=money-ideas] { --accent:#0d6560; --accent-soft:#d9f3ef; }
@@ -19,7 +19,7 @@
   [data-mood=screen] { --accent:#fb7185; --accent-soft:#3b1520; }
   [data-mood=home] { --accent:#a3d962; --accent-soft:#1f2a14; }
   [data-mood=pictures] { --accent:#d6d3d1; --accent-soft:#2a2826; }
-  [data-mood=pittsburgh], [data-mood=pittsburgh-teams] { --accent:#fbbf24; --accent-soft:#33270b; }
+  [data-mood=town], [data-mood=pittsburgh], [data-mood=pittsburgh-teams] { --accent:#fbbf24; --accent-soft:#33270b; }
   [data-mood=leagues] { --accent:#4ade80; --accent-soft:#11291a; }
   [data-mood=science-tech] { --accent:#a5b4fc; --accent-soft:#1c1f3f; }
   [data-mood=money-ideas] { --accent:#5eead4; --accent-soft:#0f2a27; }
@@ -117,3 +117,8 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
 [data-mood=read] .mast .kicker { color:#f3c78e; }
 [data-mood=read] .mast h1 { font-style:italic; font-weight:600; }
 [data-mood=read] .mast .tag { color:#ecd5c0; }
+
+/* Around Town: the city at dusk, with the three bridges. */
+[data-mood=town] .mast { color:#fff; background:radial-gradient(120% 90% at 50% 120%, #ffb61266 0%, transparent 60%), linear-gradient(#101826, #26303f); }
+[data-mood=town] .mast .kicker { color:#ffb612; }
+[data-mood=town] .mast .tag { color:#d9d4c7; }
