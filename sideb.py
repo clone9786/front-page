@@ -115,6 +115,8 @@ def records(get, now, pause, log):
         for b in r:
             if not b["runs"]:
                 continue
+            if "[" in b["category"]["data"]["name"]:  # joke and bounty categories
+                continue
             run, who = b["runs"][0]["run"], b.get("players", {}).get("data") or []
             names = [p.get("names", {}).get("international") or p.get("name") for p in who]
             day = run.get("date") or (run.get("submitted") or "")[:10]

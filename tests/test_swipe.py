@@ -22,7 +22,6 @@ class SwipeTest(unittest.TestCase):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertIn('loadJS("swipe.js"', html)
         self.assertIn("data-swipe", html)
-        self.assertIn('"swipe.js", "curve.js", "versus.js", "finder.js")', (HERE / "build.py").read_text(encoding="utf-8"))
         self.assertIn('"/swipe.js"', (HERE / "frontpage.py").read_text(encoding="utf-8"))
 
     def test_private_tab_untouched_by_taste(self):

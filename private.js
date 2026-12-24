@@ -2,6 +2,13 @@
 // only when Private is opened, so the main app stays small. Uses the page's globals ($, esc, PV, toast...).
 // Nothing here is built, cached or published: sources live in this browser (localStorage.fpPrivate).
 (() => { const st = document.createElement("style"); st.textContent = `
+.pv-view { position:fixed; inset:0; z-index:70; background:var(--bg); display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+.pv-view .bar2 { display:flex; gap:8px; align-items:center; }
+.pv-view .bar2 .sp { flex:1; }
+.pv-view .media { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; margin:10px 0; }
+.pv-view .media img, .pv-view .media video { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
+.pv-view .cap { font:600 17px/1.3 var(--serif); }
+.pv-view .meta a { color:var(--link); }
 .pv-h { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin:18px 0 14px; }
 .pv-h .note { color:var(--faint); font-size:13px; margin:6px 0 0; }
 .pv-fav { border:0; background:none; color:var(--faint); font-size:18px; min-width:40px; min-height:40px; cursor:pointer; }
@@ -805,3 +812,45 @@ document.addEventListener("click", async e => {
   const op = t.closest("[data-pv-open]"); if (op) return pvViewer(+op.dataset.pvOpen);
 });
 window.pvRender = pvRender;
+
+// ---- the full-screen viewer
+function pvViewer(i, d) {
+  while (d && PV_LIST[i] && PV_FILTER !== "saved" && pvHidden(PV_LIST[i])) i += d;  // swipe past hidden posts
+  document.querySelector(".pv-view")?.remove(); PV_OPEN = i;
+  const p = PV_LIST[i]; if (!p) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const media = p.kind === "text" ? `<div class="pv-read" id="pvRead">${p.body ? p.body.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("") : "<p class='empty'>Loading the story…</p>"}</div>`
+    : p.kind === "video" ? `<video src="${esc(p.src)}" ${still ? "" : "autoplay"} loop muted playsinline controls poster="${esc(p.thumb)}"></video>`
+    : p.kind === "link" ? (p.thumb ? `<img src="${esc(p.thumb)}" alt="" referrerpolicy="no-referrer">` : `<p class="empty">This post links elsewhere.</p>`)
+    : `<img src="${esc(p.src || p.thumb)}" alt="" referrerpolicy="${p.ref ? "origin" : "no-referrer"}" onerror="if('${esc(p.thumb)}'&&this.src!=='${esc(p.thumb)}')this.src='${esc(p.thumb)}'">`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="pv-view ${p.kind === "text" ? "text" : ""}" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
+    <div class="bar2"><button class="btn" data-pvv="close">&#8592; Back</button><span class="sp"></span>
+      <button class="btn" data-pvv="prev" aria-label="Previous" ${i ? "" : "disabled"}>&#8249;</button><button class="btn" data-pvv="next" aria-label="Next" ${i < PV_LIST.length - 1 ? "" : "disabled"}>&#8250;</button></div>
+    ${p.kind === "text" ? `<div class="cap">${esc(p.title)}</div>` : ""}
+    <div class="media">${media}</div>
+    ${p.kind === "text" ? "" : `<div class="cap">${esc(p.title)}</div>`}
+    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)} ago</span>` : ""}<span class="dot"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></span>${p.kind === "link" && p.src ? `<span class="dot"><a href="${esc(p.src)}" target="_blank" rel="noopener noreferrer">Open link &#8599;</a></span>` : ""}</div></div>`);
+  if (p.kind === "text" && !p.body) pvStoryText(p.link).then(r => {
+    if (PV_OPEN !== i || !$("#pvRead")) return;
+    $("#pvRead").innerHTML = r.paras.map(x => `<p>${esc(x)}</p>`).join("") + (r.next ? `<p><a href="${esc(r.next)}" target="_blank" rel="noopener noreferrer">Next part &#8599;</a></p>` : "");
+  }).catch(e => { if ($("#pvRead")) $("#pvRead").innerHTML = `<p class="pv-bad">Couldn't load the story here: ${esc(e.message)}</p><p><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Open it on its site &#8599;</a></p>`; });
+  window.pvFull?.(p, i);  // a preview-only picture fetches its full size when opened
+}
+function pvClose() { document.querySelector(".pv-view")?.remove(); PV_OPEN = -1; }
+document.addEventListener("click", e => {
+  const t = e.target;
+  const v = t.closest("[data-pvv]"); if (v) { const k = v.dataset.pvv; if (k === "close") pvClose(); else { const d = k === "next" ? 1 : -1; pvViewer(PV_OPEN + d, d); } return; }
+});
+document.addEventListener("keydown", e => {
+  if (PV_OPEN < 0) return;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); pvClose(); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const d = e.key === "ArrowRight" ? 1 : -1; pvViewer(Math.max(0, Math.min(PV_LIST.length - 1, PV_OPEN + d)), d); }
+}, true);
+// Swipe left or right in the full-screen viewer for the next or previous item.
+let PV_TX = null;
+document.addEventListener("touchstart", e => { PV_TX = PV_OPEN >= 0 && e.touches.length === 1 && e.target.closest(".pv-view") ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
+document.addEventListener("touchend", e => {
+  if (!PV_TX || PV_OPEN < 0 || e.target.closest(".pv-read")) return;
+  const dx = e.changedTouches[0].clientX - PV_TX[0], dy = e.changedTouches[0].clientY - PV_TX[1]; PV_TX = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { const d = dx < 0 ? 1 : -1, j = PV_OPEN + d; if (j >= 0 && j < PV_LIST.length) pvViewer(j, d); }
+}, {passive: true});

@@ -29,7 +29,7 @@
   .fm-two { display:grid; grid-template-columns:72px minmax(0, 1fr); gap:14px; align-items:start; } .fm-two img, .fm-two i { width:72px; aspect-ratio:2/3; object-fit:cover; border-radius:6px; background:var(--sunk); display:block; } .fm-two .fm-un { padding:0 14px 0 0; }
   .fm-wrap { overflow-x:auto; margin:12px 0; } .fm table { border-collapse:collapse; font-size:14px; width:100%; } .fm th, .fm td { padding:9px 8px; border-top:1px solid var(--line); text-align:center; } .fm thead th { border-top:0; font:600 12px/1.3 var(--sans); color:var(--dim); vertical-align:bottom; }
   .fm tbody th { position:sticky; left:0; background:var(--bg); text-align:left; font:600 16px/1.25 var(--serif); min-width:140px; max-width:220px; } .fm tbody th a { text-decoration:none; }
-  .fm .won, .fm .nom { display:inline-block; width:16px; height:16px; border-radius:50%; border:2px solid var(--accent); vertical-align:middle; } .fm .won { background:var(--accent); } .fm td em { color:var(--faint); font-style:normal; }
+  .fm .won, .fm .nom { display:inline-block; width:16px; height:16px; border-radius:50%; border:2px solid var(--accent); vertical-align:middle; } .fm .won { background:var(--accent); } .fm td em { color:var(--dim); font-style:normal; }
   .fm button:focus-visible, .fm a:focus-visible, .fm-wrap:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   @media (max-width:900px) { .fm { display:block; } .fm > div + div > section:first-child { border-top:1px solid var(--line); padding-top:22px; } }
   @media (prefers-reduced-motion: reduce) { .fm-card { transition:none; } }

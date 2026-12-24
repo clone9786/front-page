@@ -99,7 +99,6 @@ class TestTcg(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertIn('loadJS("tcg.js"', html)
-        self.assertIn('copy(os.path.join(fp.HERE, "tcg.js")', (HERE / "build.py").read_text(encoding="utf-8"))
         # The binder and wishlist ride in fpState, so the Sync link must merge them card by card.
         self.assertIn('for (const sec of ["binder", "wish",', (HERE / "static.js").read_text(encoding="utf-8"))
         js = (HERE / "tcg.js").read_text(encoding="utf-8")

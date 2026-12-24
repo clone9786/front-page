@@ -114,6 +114,17 @@ WARNS = re.compile(r"\b(warns|alerts?|tips|beware|cautious|stop and think|offers
 SCAMMY = re.compile(r"scam|phish|impost|impersonat|fraud|fake|pretend|robocall|steer clear|bogus|spoof|may not be what|thie(f|ves)|trick", re.I)
 
 
+def short(x, n=300):
+    """The first whole sentences that fit; if even one doesn't, the text up to a whole word."""
+    if x.endswith("…"):  # the site's own excerpt was cut off mid-sentence
+        done = re.match(r"(.{60,}[.!?][”\"’]?)\s", x)
+        return done.group(1) if done and len(done.group(1)) <= n else x if len(x) <= n else x[:n].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    if len(x) <= n:
+        return x
+    done = re.match(r"(.{60,}[.!?][”\"’]?)\s", x[:n + 1])
+    return done.group(1) if done else x[:n].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
 def scams(get, get_text, now, log):
     out = []
     try:
@@ -122,7 +133,7 @@ def scams(get, get_text, now, log):
             d = datetime.strptime(f("pubDate").split("|")[0].strip(), "%B %d, %Y")
             x = re.sub(r"\s*Read more >?$", "", re.sub(r"^By .{0,60}?(Staff|Commission|FTC|Specialist|Director|Attorney)\s*", "", f("description")))
             if SCAMMY.search(f("title") + " " + x):
-                out.append({"t": f("title"), "u": f("link"), "d": d.strftime("%Y-%m-%d"), "x": x[:300].rsplit(". ", 1)[0].rstrip(".") + "." if len(x) > 300 and ". " in x[:300] else x[:300], "s": "FTC"})
+                out.append({"t": f("title"), "u": f("link"), "d": d.strftime("%Y-%m-%d"), "x": short(x), "s": "FTC"})
     except Exception as e:
         log(f"  kitchen: FTC alerts: {type(e).__name__} {e}")
     try:
@@ -130,7 +141,7 @@ def scams(get, get_text, now, log):
             t = text(p["title"]["rendered"])
             if p["date"][:10] >= _day(now, -240) and WARNS.search(t) and SCAMMY.search(t):
                 x = re.sub(r"\s*\[(…|\.\.\.)\]$", "…", re.sub(r"^[A-Z .]{4,30}\s[–-]+\s", "", text(p["excerpt"]["rendered"])))
-                out.append({"t": re.sub(r"^(Attorney General|AG) Sunday (Warns|Alerts) Pennsylvanians (of|to|about) (an? )?|^(Attorney General|AG) Sunday: ", "", t)[:160], "u": p["link"], "d": p["date"][:10], "x": x[:320], "s": "Pa. Attorney General", "pa": 1})
+                out.append({"t": re.sub(r"^(Attorney General|AG) Sunday (Warns|Alerts) Pennsylvanians (of|to|about) (an? )?|^(Attorney General|AG) Sunday: ", "", t)[:160], "u": p["link"], "d": p["date"][:10], "x": short(x), "s": "Pa. Attorney General", "pa": 1})
     except Exception as e:
         log(f"  kitchen: Attorney General: {type(e).__name__} {e}")
     for i in out:

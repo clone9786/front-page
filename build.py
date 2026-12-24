@@ -139,6 +139,16 @@ def pick_prebuilt(stories, boards, per_board, max_age_h=24, mefi_max=25):
     return chosen + mefi[:mefi_max]
 
 
+DATA_FILES = ("world.json", "flix.json", "puzzles.json", "almanac.json", "beats.json", "lessons.json")  # read by the rooms' pages; every .js file ships on its own
+
+
+def lean(text, stamp):
+    """The code as it's sent to phones: no comment lines, and every file address carries this build's stamp, so a page never pairs new code with an old copy a browser kept."""
+    text = "\n".join(l for l in text.split("\n") if not l.lstrip().startswith("//"))
+    text = re.sub(r"^\s*/\*[^\n]*\*/\n", "", text, flags=re.M)
+    return text.replace('?v=" + VERSION', f'?v={stamp}"')
+
+
 def build():
     t0 = time.time()
     cfg = fp.load_json(fp.CONFIG_PATH, {})
@@ -432,24 +442,20 @@ def build():
     with open(os.path.join(OUT, "data", "stories.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
+    code = sorted(f for f in os.listdir(fp.HERE) if f.endswith((".js", ".css", ".html")) or f in DATA_FILES)
+    stamp = hashlib.sha1(b"".join(open(os.path.join(fp.HERE, f), "rb").read() for f in code)).hexdigest()[:8]
     page = open(os.path.join(fp.HERE, "frontpage.html"), encoding="utf-8").read()
     page = (page.replace('href="/manifest.webmanifest"', 'href="manifest.webmanifest"')
-                .replace('href="/icon.png"', 'href="icon.png"')
-                .replace("<script>", '<script src="static.js"></script>\n<script>', 1))
+                .replace('href="/icon.png"', 'href="icon.png"').replace('href="moods.css"', f'href="moods.css?v={stamp}"')
+                .replace("<script>", f'<script src="static.js?v={stamp}"></script>\n<script>', 1))
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
-        f.write(page)
-    shutil.copy(os.path.join(fp.HERE, "static.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "icon.png"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "sw.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "private.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "desk.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "moods.css"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "context.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "topics.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "archive.js"), OUT)
-    shutil.copy(os.path.join(fp.HERE, "talk.js"), OUT)
-    for f in ("swipe.js", "curve.js", "versus.js", "finder.js"):  # Private's decks and finders
-        shutil.copy(os.path.join(fp.HERE, f), OUT)
+        f.write(lean(page, stamp))
+    for name in code:
+        if name.endswith(".js"):
+            with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
+                f.write(lean(open(os.path.join(fp.HERE, name), encoding="utf-8").read(), stamp))
+    for name in ("icon.png", "moods.css") + DATA_FILES:
+        shutil.copy(os.path.join(fp.HERE, name), OUT)
     town.write(town_now, OUT)
     print(town.say(town_now))
     film.write(film_now, town_now, OUT)
@@ -464,15 +470,11 @@ def build():
     rj = reading.write(read_now, shelf, OUT)
     print(f"Reading Room: {len(rj['books'])} novels ({', '.join(b['title'] + ' ' + str(b['n']) for b in rj['books'])}); poem: {(rj.get('poem') or {}).get('title')}; "
           f"long read: {(rj.get('long') or {}).get('title')}; art: {(rj.get('art') or {}).get('title')} ({len(read_now.get('art_pool') or [])} in the pool)")
-    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js", "mission.js", "puzzles.json", "kitchen.js", "almanac.json", "sideb.js", "beats.json", "lingo.js", "lessons.json"):  # the rooms, with the Game Room's map and the taste trainer's list
-        shutil.copy(os.path.join(fp.HERE, f), OUT)
-    shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
         with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:
             json.dump(tcg_now, f, ensure_ascii=False, separators=(",", ":"))
         print(f"Pokémon cards: {len(tcg_now['sets'])} sets, {sum(len(s['chase']) for s in tcg_now['sets'])} priced chase cards, "
               f"as of {time.strftime('%Y-%m-%d %H:%M', time.gmtime(tcg_now['at']))} UTC")
-    shutil.copy(os.path.join(fp.HERE, "anime.js"), OUT)
     if ani_now:
         with open(os.path.join(OUT, "data", "anime.json"), "w", encoding="utf-8") as f:
             json.dump(ani_now, f, ensure_ascii=False, separators=(",", ":"))

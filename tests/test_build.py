@@ -136,7 +136,13 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(tj["sets"][0]["chase"][0]["n"], "Mega Rayquaza ex")
         self.assertTrue(os.path.exists(os.path.join(site, "tcg.js")))
         page = open(os.path.join(site, "index.html")).read()
-        self.assertIn('<script src="static.js"></script>', page)
+        self.assertRegex(page[page.index("<script"):][:80], r'^<script src="static\.js\?v=[0-9a-f]{8}"></script>\n<script>')
+        here = os.path.dirname(os.path.abspath(build.__file__))
+        for f in [x for x in os.listdir(here) if x.endswith(".js")] + list(build.DATA_FILES) + ["moods.css"]:  # every page and list the app can ask for
+            self.assertTrue(os.path.getsize(os.path.join(site, f)), f)
+        asked = {m for f in os.listdir(site) if f.endswith((".js", ".html")) for m in re.findall(r'"([\w-]+\.(?:js|json))\?v=', open(os.path.join(site, f), encoding="utf-8").read())}
+        self.assertGreater(len(asked), 5)
+        self.assertEqual([f for f in asked if not os.path.exists(os.path.join(site, f))], [])
         self.assertNotIn('href="/icon.png"', page)
         for f in ("static.js", "icon.png", "manifest.webmanifest", ".nojekyll"):
             self.assertTrue(os.path.exists(os.path.join(site, f)), f)

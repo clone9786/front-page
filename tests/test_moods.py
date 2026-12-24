@@ -21,7 +21,6 @@ class MoodsTest(unittest.TestCase):
     def test_moods_ship_and_load_after_the_base_styles(self):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertLess(html.index("</style>"), html.index('href="moods.css"'))
-        self.assertIn('"moods.css"), OUT)', (HERE / "build.py").read_text(encoding="utf-8"))
         self.assertIn('"/moods.css"', (HERE / "frontpage.py").read_text(encoding="utf-8"))
 
     def test_private_mood_names_no_source(self):

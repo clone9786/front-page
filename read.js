@@ -43,6 +43,7 @@
   .rd .go { display:inline-flex; align-items:center; min-height:44px; padding:0 22px; border:0; border-radius:999px; background:var(--accent); color:var(--bg); font:600 16px var(--sans); cursor:pointer; text-decoration:none; }
   .rd .btn { min-height:44px; }
   .rd .rd-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 0; }
+  .rd h2 a { color:inherit; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:4px; }
   .rd button:focus-visible, .rd a:focus-visible, .rd summary:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   .rd-bar { height:6px; border-radius:999px; background:var(--sunk); overflow:hidden; margin:12px 0 6px; } .rd-bar i { display:block; height:100%; background:var(--accent); }
   .rd-shelf { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:14px; }

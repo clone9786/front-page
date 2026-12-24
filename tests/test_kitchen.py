@@ -61,6 +61,15 @@ class Readers(unittest.TestCase):
         r = kitchen.trout(lambda u: ["2026-10-01", "2027-05-01"], lambda u, b: row("2027-02-20") + row("2026-10-20") if b["County"] == "Allegheny" else "", NOW, QUIET)
         self.assertEqual([(i["d"], i["at"], i["meet"]) for i in r["items"]], [("2027-02-20", "12:45 PM", "Parking lot"), ("2026-10-20", "12:45 PM", "Parking lot")])
 
+    def test_blurbs_end_cleanly(self):
+        first = "Scammers pose as shops you know, and they want you to pay with a gift card before the sale ends."
+        self.assertEqual(kitchen.short("Short one."), "Short one.")
+        self.assertEqual(kitchen.short(first + " Then they vanish and " + "so does the money " * 20), first)
+        long = kitchen.short("word " * 100)
+        self.assertTrue(long.endswith("word…") and len(long) <= 301)
+        self.assertEqual(kitchen.short(first + " They target the holida…"), first)
+        self.assertEqual(kitchen.short("Be careful out there…"), "Be careful out there…")
+
     def test_last_good_copy_and_write(self):
         def dead(*a):
             raise OSError("down")

@@ -277,19 +277,16 @@
   .gal-i:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .gal-d { position:absolute; right:6px; bottom:6px; padding:2px 7px; border-radius:999px; background:#000a; color:#fff; font:11px var(--sans); }
   @media (max-width: 900px) { .gal { columns:2; column-gap:8px; } .gal-i { margin-bottom:8px; } }
-  .pv-view { position:fixed; inset:0; z-index:70; background:var(--bg); display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
-  .pv-view .bar2 { display:flex; gap:8px; align-items:center; }
-  .pv-view .bar2 .sp { flex:1; }
-  .pv-view .media { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; margin:10px 0; }
-  .pv-view .media img, .pv-view .media video { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
-  .pv-view .cap { font:600 17px/1.3 var(--serif); }
-  .pv-view .meta a { color:var(--link); }
   .modal { position:fixed; inset:0; background:#0008; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
   .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; max-width:600px; width:100%; max-height:88vh; overflow:auto; }
   .modal code { background:var(--sunk); padding:6px 8px; border-radius:6px; display:block; margin:6px 0; overflow-wrap:anywhere; user-select:all; }
   .modal input, .modal textarea { background:var(--bg) !important; color:var(--text) !important; }
   .banner { padding:9px 16px; font-size:13px; background:#7f1d1d; color:#fff; }
   .kbd { color:var(--faint); font-size:12px; }
+  .jump { display:none; }
+  @media (max-width:900px) { .keys { display:none; } #list section { scroll-margin-top:96px; }
+    .jump { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -20px 4px; padding:2px 20px 10px; } .jump::-webkit-scrollbar { display:none; }
+    .jump button { flex:none; min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--text); font:14px var(--sans); cursor:pointer; } }
   #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(80px + env(safe-area-inset-bottom)); z-index:70; background:var(--text); color:var(--bg); border-radius:18px; padding:9px 16px; font-size:14px; box-shadow:0 4px 16px #0005; display:none; width:max-content; max-width:92vw; text-align:center; line-height:1.35; }
   #toast button { background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; margin-left:10px; white-space:nowrap; min-height:24px; }
   .prefs td { padding:4px 8px 4px 0; } .prefs .bar { display:inline-block; height:8px; border-radius:4px; vertical-align:middle; }
@@ -566,9 +563,9 @@ function renderBoards() {
   const inPrivate = ["private", ...RM].includes($("#view").value);
   const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
   $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab" data-view="private">Private</button>` : "") + ROOMS.map(([v, n]) => `<button class="tab" data-view="${v}">${n}</button>`).join("") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
-  const on = $("#boards .tab.on"); if (on) on.scrollIntoView({inline:"nearest", block:"nearest"});
   const v = $("#view").value;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
+  const on = $("#boards .tab.on"), bar = $("#boards"); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   $("#sort").style.display = ["today", "private", "news", ...RM].includes(v) ? "none" : "";
 }
 function openSheet(kind) {
@@ -932,7 +929,10 @@ function renderList() {
   document.documentElement.dataset.mood = ["private", "news", ...RM].includes(view) ? view : board !== "Front page" && !["saved", "hidden"].includes(view) && !q ? moodOf(board) : "";
   if (view === "private") { if (PV.on) return renderPrivate(); $("#view").value = "today"; return renderList(); }
   const rm = ROOMS.find(r => r[0] === view);
-  if (rm && !q) return renderBoards(), void loadJS(rm[2], rm[1]).then(() => $("#view").value === view && window[view].open()).catch(e => toast(e.message));
+  if (rm && !q) {
+    renderBoards(); if (!window[view]) $("#list").innerHTML = `<p class="empty" role="status">Opening ${rm[1]}…</p>`;
+    return void loadJS(rm[2], rm[1]).then(() => $("#view").value === view && window[view].open()).catch(e => { if ($("#view").value === view) $("#list").innerHTML = `<div class="empty">${esc(e.message)}. Check your connection and try again.<br><button class="btn" data-view="${view}">Try again</button></div>`; });
+  }
   const waiting = loadMoreFor(view, q) || !!MORE_WAIT;
   if (view === "news" && !q) html = newsHTML();
   else if (isGal(board) && !q && view !== "saved" && view !== "hidden") html = galleryHTML();
@@ -958,7 +958,7 @@ function renderList() {
   const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
   $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
     DATA.health.map(h => `<tr><td>${h.backup ? "backup" : h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || (h.backup ? "its feed is down; reading " + h.backup + " until it's back" : ""))}</td></tr>`).join("") +
-    `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p><p class="kbd">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
+    `</table><p>Edit config.json to add, remove or fix sources.</p></details><p class="kbd">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p><p class="kbd keys">Keys: j / k move, o or Enter opens, s saves, h hides, / searches, Esc closes.</p>`;
   renderBoards();
 }
 function renderAll() { renderList(); }
@@ -1452,12 +1452,17 @@ const PV = (() => {
 let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
 // pulled: the list just came from the relay, so don't stamp it as a new change or send it back.
 function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, hid: PV.hid, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
-function pvSet(on) {
-  PV.on = on; if (!on) { PV.sources = []; PV.relay = ""; PV_ITEMS = null; localStorage.removeItem("fpPrivate"); } else pvSave();
-  document.querySelectorAll(".pv-on").forEach(x => x.hidden = !on);
-  if (on) { $("#view").value = "private"; window.scrollTo(0, 0); } else if ($("#view").value === "private") $("#view").value = "today";
-  renderList(); toast(on ? "Private section on, in this browser only" : "Private section off and its sources forgotten here");
-}
+// A room with four or more parts gets a row of shortcuts to them under its masthead (phones; on a wide screen it all fits).
+new MutationObserver(() => {
+  const m = $("#list > .mast"), v = $("#view").value; if (!m || !RM.includes(v) || v === "lingo" || $("#list > .jump")) return;  // Passport is short and starts with its own row
+  const l = [...$("#list").querySelectorAll("section")].map(s => s.querySelector(".kicker")?.textContent.trim()).filter(Boolean); if (l.length < 4) return;
+  m.insertAdjacentHTML("afterend", `<nav class="jump" aria-label="On this page">${l.map(t => `<button data-jump="${esc(t)}">${esc(t)}</button>`).join("")}</nav>`);
+}).observe($("#list"), {childList: true});
+document.addEventListener("click", e => {
+  const j = e.target.closest("[data-jump]"); if (!j) return;
+  const s = [...$("#list").querySelectorAll("section")].find(x => x.querySelector(".kicker")?.textContent.trim() === j.dataset.jump); if (!s) return;
+  s.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); const h = s.querySelector("h2"); if (h) { h.tabIndex = -1; h.style.outline = "0"; h.focus({preventScroll: true}); }
+});
 const JS = {};
 const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
 const tk = (w, a) => window.FP_SHIM ? (setTimeout(() => loadJS("talk.js", "").then(() => TK[w](a)).catch(() => {})), `<div id="tk${w[0]}"></div>`) : "";  // talk.js
@@ -1469,46 +1474,6 @@ function renderPrivate(appended) {
   $("#list").innerHTML = `<p class="intro">Loading your sources…</p>`;
   loadPrivate().then(() => window.pvRender(appended)).catch(e => { $("#list").innerHTML = `<div class="empty">${esc(e.message)}. Check your connection and try again.</div>`; });
 }
-function pvViewer(i, d) {
-  while (d && PV_LIST[i] && PV_FILTER !== "saved" && pvHidden(PV_LIST[i])) i += d;  // swipe past hidden posts
-  document.querySelector(".pv-view")?.remove(); PV_OPEN = i;
-  const p = PV_LIST[i]; if (!p) return;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const media = p.kind === "text" ? `<div class="pv-read" id="pvRead">${p.body ? p.body.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("") : "<p class='empty'>Loading the story…</p>"}</div>`
-    : p.kind === "video" ? `<video src="${esc(p.src)}" ${still ? "" : "autoplay"} loop muted playsinline controls poster="${esc(p.thumb)}"></video>`
-    : p.kind === "link" ? (p.thumb ? `<img src="${esc(p.thumb)}" alt="" referrerpolicy="no-referrer">` : `<p class="empty">This post links elsewhere.</p>`)
-    : `<img src="${esc(p.src || p.thumb)}" alt="" referrerpolicy="${p.ref ? "origin" : "no-referrer"}" onerror="if('${esc(p.thumb)}'&&this.src!=='${esc(p.thumb)}')this.src='${esc(p.thumb)}'">`;
-  document.body.insertAdjacentHTML("beforeend", `<div class="pv-view ${p.kind === "text" ? "text" : ""}" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
-    <div class="bar2"><button class="btn" data-pvv="close">&#8592; Back</button><span class="sp"></span>
-      <button class="btn" data-pvv="prev" aria-label="Previous" ${i ? "" : "disabled"}>&#8249;</button><button class="btn" data-pvv="next" aria-label="Next" ${i < PV_LIST.length - 1 ? "" : "disabled"}>&#8250;</button></div>
-    ${p.kind === "text" ? `<div class="cap">${esc(p.title)}</div>` : ""}
-    <div class="media">${media}</div>
-    ${p.kind === "text" ? "" : `<div class="cap">${esc(p.title)}</div>`}
-    <div class="meta"><span class="src">${esc(p.from)}</span>${p.ts ? `<span class="dot">${ago(p.ts)} ago</span>` : ""}<span class="dot"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Original &#8599;</a></span>${p.kind === "link" && p.src ? `<span class="dot"><a href="${esc(p.src)}" target="_blank" rel="noopener noreferrer">Open link &#8599;</a></span>` : ""}</div></div>`);
-  if (p.kind === "text" && !p.body) pvStoryText(p.link).then(r => {
-    if (PV_OPEN !== i || !$("#pvRead")) return;
-    $("#pvRead").innerHTML = r.paras.map(x => `<p>${esc(x)}</p>`).join("") + (r.next ? `<p><a href="${esc(r.next)}" target="_blank" rel="noopener noreferrer">Next part &#8599;</a></p>` : "");
-  }).catch(e => { if ($("#pvRead")) $("#pvRead").innerHTML = `<p class="pv-bad">Couldn't load the story here: ${esc(e.message)}</p><p><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Open it on its site &#8599;</a></p>`; });
-  window.pvFull?.(p, i);  // a preview-only picture fetches its full size when opened
-}
-function pvClose() { document.querySelector(".pv-view")?.remove(); PV_OPEN = -1; }
-document.addEventListener("click", e => {
-  const t = e.target;
-  const v = t.closest("[data-pvv]"); if (v) { const k = v.dataset.pvv; if (k === "close") pvClose(); else { const d = k === "next" ? 1 : -1; pvViewer(PV_OPEN + d, d); } return; }
-});
-document.addEventListener("keydown", e => {
-  if (PV_OPEN < 0) return;
-  if (e.key === "Escape") { e.stopImmediatePropagation(); pvClose(); }
-  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const d = e.key === "ArrowRight" ? 1 : -1; pvViewer(Math.max(0, Math.min(PV_LIST.length - 1, PV_OPEN + d)), d); }
-}, true);
-// Swipe left or right in the full-screen viewer for the next or previous item.
-let PV_TX = null;
-document.addEventListener("touchstart", e => { PV_TX = PV_OPEN >= 0 && e.touches.length === 1 && e.target.closest(".pv-view") ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
-document.addEventListener("touchend", e => {
-  if (!PV_TX || PV_OPEN < 0 || e.target.closest(".pv-read")) return;
-  const dx = e.changedTouches[0].clientX - PV_TX[0], dy = e.changedTouches[0].clientY - PV_TX[1]; PV_TX = null;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { const d = dx < 0 ? 1 : -1, j = PV_OPEN + d; if (j >= 0 && j < PV_LIST.length) pvViewer(j, d); }
-}, {passive: true});
 // Clips stop when the app goes to the background.
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) document.querySelectorAll(".pv-view video, .pv-stream video").forEach(v => v.pause());
