@@ -16,6 +16,7 @@
 [data-mood=room] { --accent:#b4310a; --accent-soft:#ffe9d6; }
 [data-mood=read] { --accent:#7f1d1d; --accent-soft:#f6e3dc; }
 [data-mood=film] { --accent:#9f1239; --accent-soft:#fde7ea; }
+[data-mood=kitchen] { --accent:#a63a24; --accent-soft:#fbe6df; }
 [data-mood=mission] { --accent:#3a4fb0; --accent-soft:#e4e8fb; }
 [data-mood=sports] { --accent:#7a5200; --accent-soft:#ffefc2; }
 @media (prefers-color-scheme: dark) {
@@ -32,6 +33,7 @@
   [data-mood=room] { --accent:#fdba74; --accent-soft:#3a2310; }
   [data-mood=read] { --accent:#e8b49a; --accent-soft:#35201a; }
   [data-mood=film] { --accent:#fda4af; --accent-soft:#3a1720; }
+  [data-mood=kitchen] { --accent:#ff9d85; --accent-soft:#3a1e17; }
   [data-mood=mission] { --accent:#a9b8ff; --accent-soft:#1f2645; }
   [data-mood=sports] { --accent:#ffb612; --accent-soft:#3a2c08; }
 }
@@ -148,3 +150,10 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
   radial-gradient(120% 90% at 50% 135%, #5a6fe0aa 0%, transparent 65%), linear-gradient(#070a1a, #141a3a); }
 [data-mood=mission] .mast .kicker { color:#ffd58a; }
 [data-mood=mission] .mast .tag { color:#c9d0ee; }
+
+/* The Kitchen Table: a red gingham cloth with a plain card laid on it. */
+[data-mood=kitchen] .mast { color:#2b1a14; background:
+  linear-gradient(#fffaf2, #fffaf2) 14px 14px / calc(100% - 28px) calc(100% - 28px) no-repeat,
+  repeating-linear-gradient(90deg, #c2402a80 0 14px, transparent 14px 28px), repeating-linear-gradient(#c2402a80 0 14px, transparent 14px 28px), #fffaf2; padding:32px 34px; }
+[data-mood=kitchen] .mast .kicker { color:#a63a24; }
+[data-mood=kitchen] .mast .tag { color:#6b4c40; }

@@ -62,6 +62,9 @@ class BuildTest(unittest.TestCase):
         build.reading.fetch = lambda *a, **k: ({"poem": {"title": "T", "by": "B", "lines": ["x"], "day": "2026-12-24"}},
                                                [{"id": 345, "title": "Dracula", "by": "Bram Stoker", "year": 1897, "why": "", "n": 1, "parts": [{"t": "Chapter I", "p": ["Text."]}]}])
         self.addCleanup(setattr, build.reading, "fetch", orig_read)
+        orig_kitchen = build.kitchen.fetch
+        build.kitchen.fetch = lambda *a, **k: {}
+        self.addCleanup(setattr, build.kitchen, "fetch", orig_kitchen)
         orig_mission = build.mission.fetch
         build.mission.fetch = lambda *a, **k: {}
         self.addCleanup(setattr, build.mission, "fetch", orig_mission)
