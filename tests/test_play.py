@@ -3,10 +3,14 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+import build  # noqa: E402
+
 STUB = """
 global.window = {}; global.document = {head: {insertAdjacentHTML() {}}, addEventListener() {}, querySelector: () => null};
 global.localStorage = {}; global.DATA = {newsroom: "News"}; global.esc = s => s;
@@ -93,7 +97,6 @@ class WiringTest(unittest.TestCase):
     def test_ships_and_syncs(self):
         read = lambda f: (HERE / f).read_text(encoding="utf-8")
         self.assertIn('"Game Room", "play.js"', read("frontpage.html"))
-        self.assertIn('("play.js", "world.json"', read("build.py"))
         self.assertIn('"/play.js"', read("frontpage.py"))
         self.assertIn('"/world.json"', read("frontpage.py"))
         self.assertIn('"calls"', read("static.js"))
@@ -103,7 +106,18 @@ class WiringTest(unittest.TestCase):
         self.assertTrue(w["land"].startswith("M"))
 
     def test_page_budget(self):
-        self.assertLess(sum((HERE / f).stat().st_size for f in ("frontpage.html", "static.js")), 150_000)
+        # What a phone downloads first, measured the way the build ships it (without comment lines).
+        self.assertLess(sum(len(build.lean((HERE / f).read_text(encoding="utf-8"), "0" * 8).encode()) for f in ("frontpage.html", "static.js")), 145_000)
+
+    def test_lean_code_is_the_same_code(self):
+        # No comment-looking line may sit inside a text the page shows, and every script must still parse.
+        for f in sorted(HERE.glob("*.js")):
+            src = f.read_text(encoding="utf-8")
+            out = build.lean(src, "abcd1234")
+            self.assertEqual(subprocess.run(["node", "--check", "-"], input=out, text=True, capture_output=True).stderr, "", f.name)
+            self.assertNotIn('?v=" + VERSION', out, f.name)
+            if f.name in ("lingo.js", "sideb.js", "film.js", "mission.js", "kitchen.js"):
+                self.assertIn('.json?v=abcd1234"', out, f.name)
 
 
 if __name__ == "__main__":

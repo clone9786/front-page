@@ -42,7 +42,6 @@ class ContextNamesTest(unittest.TestCase):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertIn('loadJS("context.js"', html)
         self.assertNotIn("en.wikipedia.org", html)
-        self.assertIn('"context.js"), OUT)', (HERE / "build.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

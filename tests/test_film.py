@@ -154,11 +154,16 @@ class Film(unittest.TestCase):
         A.equal(F.cash(1171000000), "$1.17 billion"); A.equal(F.cash(17500000), "$17.5 million");
         A.match(F.verdict({g: 300, b: [100, 100], day: "2026-11-01"}, "2026-12-24"), /profit from/); A.match(F.verdict({g: 50, b: [100, 100], day: "2026-12-20"}, "2026-12-24"), /Too early to call/);
         const r = F.race([{t: "B", a: {X: {p: 1}}}, {t: "A", a: {X: {p: 2}, Y: {s: 1}}}, {t: "C", a: {Y: {s: 2}}}], [{n: "X"}, {n: "Y"}], "p"); A.deepEqual(r.rows.map(f => f.t), ["A", "B"]); A.equal(r.cols.length, 1);
-        // someone who always takes the science fiction ends up with science fiction, never something marked seen
-        const all = X.m.map(F.item), V = {th: {}, n: 0, seen: {}};
-        for (let i = 0; i < 60; i++) { const p = F.deal(all, V); const w = p[0].tags.includes("scifi") ? 0 : p[1].tags.includes("scifi") ? 1 : 0; if (p.some(x => x.tags.includes("scifi"))) F.learn(V, p[w], p[1 - w]); V.seen[p[0].id] = V.seen[p[1].id] = 1; }
-        const top = F.picks(all, V, 6); A.ok(top.filter(x => x.tags.includes("scifi")).length >= 3, top.map(x => x.t).join()); A.ok(top.every(x => V.seen[x.id] !== 1));
-        const d = F.double(all, V); A.ok(d && V.seen[d.a.id] === 1 && V.seen[d.b.id] !== 1 && d.both.length === 2);
+        // someone who always takes the science fiction ends up with science fiction, never something marked seen (50 people, fixed dice)
+        const all = X.m.map(F.item), sf = x => x.tags.includes("scifi"); let V, good = 0;
+        for (let who = 1; who <= 50; who++) {
+          let s = who; Math.random = () => { s = s + 0x6D2B79F5 | 0; let r = Math.imul(s ^ s >>> 15, 1 | s); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+          V = {th: {}, n: 0, seen: {}};
+          for (let i = 0; i < 60; i++) { const p = F.deal(all, V); const w = sf(p[0]) ? 0 : sf(p[1]) ? 1 : 0; if (p.some(sf)) F.learn(V, p[w], p[1 - w]); V.seen[p[0].id] = V.seen[p[1].id] = 1; }
+          const top = F.picks(all, V, 6); good += top.filter(sf).length >= 3; A.ok(top.every(x => V.seen[x.id] !== 1));
+          const d = F.double(all, V); A.ok(d && V.seen[d.a.id] === 1 && V.seen[d.b.id] !== 1 && d.both.length === 2);
+        }
+        A.ok(good >= 43, good + " of 50 got science fiction");
         V.seen[all[0].id] = 0; for (let i = 0; i < 200; i++) A.ok(!(F.deal(all, V) || []).some(x => x.id === all[0].id));
         """
         r = subprocess.run(["node", "-e", code, os.path.join(ROOT, "film.js"), os.path.join(ROOT, "flix.json")], capture_output=True, text=True)

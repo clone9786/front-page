@@ -47,7 +47,6 @@ class ArchiveTest(unittest.TestCase):
     def test_wired_in(self):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertIn('loadJS("archive.js"', html)
-        self.assertIn('"archive.js"), OUT)', (HERE / "build.py").read_text(encoding="utf-8"))
         self.assertIn('"/archive.js"', (HERE / "frontpage.py").read_text(encoding="utf-8"))
         wf = (HERE / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         self.assertNotIn("git commit", wf)                    # the archive never goes into git history

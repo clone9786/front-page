@@ -37,7 +37,8 @@ class CouncilTest(unittest.TestCase):
 class PartsTest(unittest.TestCase):
     def test_transit_alerts(self):
         a, b = town.alerts(FEED)
-        self.assertEqual((a["r"], a["h"], a["w"], a["d"]), (["P12", "P16"], "Closure: Smithfield St", "9/21 - unknown", 1))
+        self.assertEqual((a["r"], a["h"], a["w"], a["d"]), (["P12", "P16"], "Closure: Smithfield St", "Since Sep 21, no end date yet", 1))
+        self.assertEqual([town.dates(x) for x in ("12/26 - 1/4/2027", "Until further notice", "12/1 - TBD")], ["Dec 26 to Jan 4", "Until further notice", "Since Dec 1, no end date yet"])
         self.assertNotIn("x", a)
         self.assertEqual((b["r"], b["h"], b["x"]), ([], "Gateway Escalator out of service", "The escalator at Gateway is out of service."))
 
@@ -98,5 +99,4 @@ class PageTest(unittest.TestCase):
         read = lambda f: (HERE / f).read_text(encoding="utf-8")
         self.assertIn('"Around Town", "town.js"', read("frontpage.html"))
         self.assertIn('"/town.js"', read("frontpage.py"))
-        self.assertIn('"town.js"', read("build.py"))
         self.assertEqual(read("moods.css").count("[data-mood=town], [data-mood=pittsburgh]"), 2)

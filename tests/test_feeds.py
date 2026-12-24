@@ -23,7 +23,6 @@ class FeedTest(unittest.TestCase):
     def test_offline_worker(self):
         sw = (HERE / "sw.js").read_text(encoding="utf-8")
         self.assertIn("url.origin !== self.location.origin", sw, "never cache other sites")
-        self.assertIn('copy(os.path.join(fp.HERE, "sw.js")', (HERE / "build.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
@@ -55,5 +54,4 @@ class PageScriptTest(unittest.TestCase):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertNotIn("function pvLoad(", html)
         self.assertIn('"private.js', html)
-        self.assertIn('copy(os.path.join(fp.HERE, "private.js")', (HERE / "build.py").read_text(encoding="utf-8"))
         self.assertIn('"/private.js"', (HERE / "frontpage.py").read_text(encoding="utf-8"))

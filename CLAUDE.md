@@ -128,7 +128,7 @@ Rules for color:
   - Screenshots for b at milestones use deviceScaleFactor 2.
 - **Accessibility:** semantic elements (buttons are `<button>`, headings in order), visible focus, `alt`/aria labels on icon buttons, works with `prefers-reduced-motion`, contrast as above.
 - **Performance budgets:**
-  - `index.html` plus `static.js` under 150 KB.
+  - `index.html` plus `static.js` under 145 KB **as shipped** (a test measures it; 134 KB on Dec 24). The build ships code without its whole-line comments (`build.lean`), so comments cost readers nothing; write them.
   - `stories.json` (the edition, loaded first) under about 2.5 MB (see 49 for what's left out and rebuilt by `fillS`). Live Dec 14 after the split: 2.47 MB (0.56 MB gzipped, was 3.63 / 0.82), 2,212 of 3,411 stories. Older stories and full text live in per-board files (see 39). Next trim: `related`/`also` details.
   - First render under 1 second on a mid-range phone after the data arrives.
   - Load no third-party scripts or fonts.
@@ -382,11 +382,17 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Still playing?** Steam's live player counts for `PLAY` (each day's high kept a week); leave out games whose servers have closed. **Records:** speedrun.com (CC BY-NC), 42 games once a day, 0.7 s apart.
     - **Backlog picker:** `fpState.games`, picked by `choose()`. The build log prints `Side B:`. `tests/test_sideb.py`.
 71. **Passport** (b, Dec 24, idea 51: "lets gamify it a bit more might be worth its own tab"). Languages: a tab (view `lingo`, `lingo.js` lazy, `lessons.json`; nothing at build time).
-    - Six languages (Italian, Spanish, Slovenian, German, Japanese, French), each a train line of ten city stops. A stop is ten words, three sentences and one tip, the same ten subjects in every language. All written by Claude and labeled so. In `lessons.json` a word row is `[english, it, es, sl, de, ja, fr]`; Japanese cells are `text~how it sounds`; sentence cells may list other right orders after ` / `. To add a language, add a column and a `langs` entry in the same place, and `LN` in lingo.js if Wiktionary calls it something else.
+    - Six languages (Italian, Spanish, Slovenian, German, Japanese, French), each a train line of ten city stops. A stop is ten words, three sentences and one tip, the same ten subjects in every language. All written by Claude and labeled so. In `lessons.json` a word row is `[english, it, es, sl, de, ja, fr]`; Japanese cells are `text~how it sounds`; word and sentence cells may list other right answers after ` / ` (accepted, never taught, never offered as a wrong option; for Japanese they go in the sound part). To add a language, add a column and a `langs` entry in the same place, and `LN` in lingo.js if Wiktionary calls it something else.
     - A ride mixes reading, pairs, sentences, listening and typing; missed ones come back until right; finishing stamps the passport (filled in with one miss or none). Every stop is open from the start. **Rush hour** is a one-minute round. Words come back after 1, 3, 7, 14, 30 and 60 days (`WAIT`), offered as "Freshen up", never pushed. No streaks, no hearts, no reminders: keep it that way.
     - Speech is the device's own voice (`speechSynthesis`), only ever when tapped; no voice for a language means no listening questions. "Read something real" is the stop's Wikipedia article in that language, and a tapped word's meaning comes from Wiktionary.
     - State is `fpState.lang` (synced): `it:3` = stop 4 (`s` stamp, `b` boxes, `d` due days), `it:rush`, `on`. `tests/test_lingo.py`.
     - Fixed alongside: in every room tab, Enter, j, k, s or h used to act on a story left over from Today (`CURRENT` is now emptied there), and Enter on a focused button no longer also opens a story.
+
+72. **Quality round on the new tabs** (Dec 24, no new features).
+    - **Main page trimmed** from 149 to 134 KB: `build.lean` drops whole-line comments, and Private's full-screen viewer moved to `private.js`. Older notes above that say there's no room are out of date.
+    - **One stamp for all code:** the build hashes every code file and puts it on `static.js`, `moods.css` and each lazy file (`?v=<stamp>`), so a new page never runs with an old cached file. Every `.js` file is copied by itself; a new JSON data file must be added to `DATA_FILES` in build.py.
+    - **Jump row** (`.jump`): on phones, a room with four or more `<section>`s that have a `.kicker` gets shortcuts to them under its masthead, built by the page itself. Passport opts out. The active tab is centered in the tab strip.
+    - Scam blurbs end at a sentence (`kitchen.short`), transit dates read as words (`town.dates`), joke record categories are skipped, and Passport accepts other right answers.
 
 ## Backlog (in rough order)
 

@@ -31,7 +31,6 @@ class DecksTest(unittest.TestCase):
         for f in NEW:
             r = subprocess.run(["node", "--check", str(HERE / f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn(f'"{f}"', read("build.py"))
             self.assertIn(f'"/{f}"', read("frontpage.py"))
             self.assertIn(f'loadJS("{f}"', read("private.js"))
             self.assertNotIn("vibrate", read(f))

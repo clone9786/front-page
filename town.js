@@ -26,7 +26,7 @@
   .tw-aq { display:flex; gap:16px; align-items:center; } .tw-aq i { flex:none; display:grid; place-items:center; width:72px; height:72px; border-radius:50%; font:700 27px var(--serif); font-style:normal; background:var(--accent-soft); color:var(--text); border:3px solid var(--aq); } .tw-aq p { margin:0; font-size:16px; line-height:1.5; }
   .tw-line { display:inline-block; min-width:34px; padding:1px 7px; margin:0 4px 4px 0; border-radius:6px; background:var(--accent-soft); color:var(--text) !important; font-weight:700; font-size:13px !important; text-align:center; }
   .tw-city { display:grid; grid-template-columns:1fr auto; gap:6px 14px; font-size:16px; margin:8px 0; } .tw-city span { color:var(--dim); font-size:14px; text-align:right; }
-  .tw details { margin-top:4px; } .tw summary { cursor:pointer; color:var(--dim); font-size:14px; min-height:32px; line-height:32px; } .tw details p { margin:0; font-size:14px; line-height:1.5; color:var(--dim); }
+  .tw details { margin-top:4px; } .tw summary { cursor:pointer; color:var(--dim); font-size:14px; min-height:40px; line-height:40px; } .tw details p { margin:0; font-size:14px; line-height:1.5; color:var(--dim); }
   .tw button:focus-visible, .tw a:focus-visible, .tw summary:focus-visible, .tw input:focus-visible, .tw select:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   @media (max-width:900px) { .tw { display:block; } .tw > div + div > section:first-child { border-top:1px solid var(--line); padding-top:22px; } }
   </style>`);

@@ -157,6 +157,16 @@ def roads(get, now):
 
 
 # ------------------------------------------------------------------ transit
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def dates(w):
+    """"9/21 - unknown" is how the feed says a detour has no end date yet."""
+    day = lambda m, d: f"{MONTHS[int(m) - 1]} {int(d)}" if 1 <= int(m) <= 12 else f"{m}/{d}"  # noqa: E731
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\s*[-–]\s*(?:(\d{1,2})/(\d{1,2})(?:/\d{2,4})?|unknown|tbd|until further notice|ongoing)\.?", w.strip(), re.I)
+    return w if not m else f"{day(m[1], m[2])} to {day(m[3], m[4])}" if m[3] else f"Since {day(m[1], m[2])}, no end date yet"
+
+
 def alerts(raw):
     """The alerts feed's plain-text form: entity { alert { informed_entity { route_id } header_text { ... "en" } } }"""
     out = []
@@ -174,7 +184,7 @@ def alerts(raw):
         rest = " ".join(l for l in body if l not in (head, when) and not re.fullmatch(r"[A-Z0-9 ,&/-]{1,60}|\w+-[\w ]+", l))
         url = said("url")
         if head:
-            out.append({"r": routes, "h": head, **({"w": when} if when else {}), **({"x": rest[:400]} if rest and rest.lower() not in head.lower() else {}), **({"u": url} if url.startswith("https://") else {}),
+            out.append({"r": routes, "h": head, **({"w": dates(when)} if when else {}), **({"x": rest[:400]} if rest and rest.lower() not in head.lower() else {}), **({"u": url} if url.startswith("https://") else {}),
                         **({"d": 1} if "effect: DETOUR" in block else {})})
     return out
 

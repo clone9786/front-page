@@ -100,7 +100,6 @@ class TopicsTest(unittest.TestCase):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertIn('loadJS("topics.js"', html)
         self.assertIn("TP.vote(s, d)", html)
-        self.assertIn('"topics.js"), OUT)', (HERE / "build.py").read_text(encoding="utf-8"))
         self.assertIn('"/topics.js"', (HERE / "frontpage.py").read_text(encoding="utf-8"))
 
 

@@ -40,17 +40,17 @@
   const lang = () => C.langs.find(l => l.id === all().on?.l) || C.langs[0], col = l => C.langs.indexOf(l) + 1;
   const stop = (l, i) => { const [w, en] = l.stops[i].split("|"); return {w, n: en || w}; };
 
-  // ---- words. A cell is "text" or, in Japanese, "text~how it sounds".
-  const cell = c => { const [w, r] = c.split("~"); return {w, r: r || ""}; };
+  // ---- words. A cell is "text" or, in Japanese, "text~how it sounds". After " / " come other right answers, never taught, only accepted.
+  const cell = c => { const [w, r] = c.split("~").map(x => x.split(" / ")); return {w: w[0], r: r ? r[0] : "", alt: [...w.slice(1), ...(r || []).slice(1)]}; };
   const word = (l, u, i) => { const x = C.units[u].w[i]; return {u, i, en: x[0], ...cell(x[col(l)])}; };
   const bare = s => String(s || "").toLowerCase().normalize("NFD").replace(/ß/g, "ss").replace(/œ/g, "oe").replace(/[\u0300-\u036f]/g, "").replace(/[’'´`]/g, "'").replace(/[.,!?¿¡。、~-]/g, " ").replace(/\s+/g, " ").trim();
   const ART = /^(the|il|lo|la|le|el|der|die|das|l') ?/;
   const core = s => bare(s).replace(ART, "");
   // Typed answers: accents, capitals and a missing "the" are forgiven. A wrong "the" isn't, because it's part of the word.
-  function typed(said, w) {
-    const a = bare(said), full = bare(w.w); if (!a) return false;
-    return a === full || a === core(w.w) || !!w.r && (a.replace(/ /g, "") === bare(w.r).replace(/ /g, "") || a.replace(/ou|oo/g, "o").replace(/uu/g, "u").replace(/ii/g, "i").replace(/ /g, "") === bare(w.r).replace(/ii/g, "i").replace(/ /g, "") || said.trim() === w.w);
-  }
+  const sound = s => bare(s).replace(/ /g, "").replace(/ou|oo/g, "o").replace(/([auie])\1/g, "$1").replace(/m(?=[bp])/g, "n");   // arigatou, arigato and arigatō are one word
+  const fits = (said, x, ja) => { const a = bare(said); return !!a && (a === bare(x) || a === core(x) || ja && sound(said) === sound(x)); };
+  const typed = (said, w) => fits(said, w.w) || !!w.r && (fits(said, w.r, 1) || said.trim() === w.w) || (w.alt || []).some(x => fits(said, x, !!w.r));
+  const other = (said, w) => !(fits(said, w.w) || !!w.r && (fits(said, w.r, 1) || said.trim() === w.w));
   const accents = (said, w) => !w.r && bare(said) === bare(w.w) && said.trim().toLowerCase() !== w.w.toLowerCase();
   // Every right way to say a sentence, as rows of tiles.
   function ways(c) {
@@ -60,7 +60,8 @@
   const right = (said, c) => ways(c).some(x => x.map(y => y.w).join(" ") === said.join(" "));
   function others(l, w, pool, rnd) {   // three wrong answers that couldn't also be right
     const seen = new Set([core(w.w)]), en = new Set([core(w.en)]);
-    return shuffle(pool, rnd).filter(x => !seen.has(core(x.w)) && !en.has(core(x.en)) && seen.add(core(x.w)) && en.add(core(x.en))).slice(0, 3);
+    const alts = x => (x.alt || []).map(core), both = x => alts(w).includes(core(x.w)) || alts(x).includes(core(w.w));
+    return shuffle(pool, rnd).filter(x => !both(x) && !seen.has(core(x.w)) && !en.has(core(x.en)) && seen.add(core(x.w)) && en.add(core(x.en))).slice(0, 3);
   }
 
   // ---- what you know
@@ -82,8 +83,9 @@
     q.o = shuffle([w, ...others(l, w, pool, rnd)], rnd).map(x => ({u: x.u, i: x.i, w: x.w, r: x.r, en: x.en, ok: x.u === w.u && x.i === w.i})); return q;
   }
   function build(l, u, n, rnd) {
-    const s = C.units[u].s[n], c = s[col(l)], a = ways(c)[0], used = new Set(ways(c).flat().map(x => x.w));
-    const extra = shuffle(C.units[u].s.filter(x => x !== s).flatMap(x => ways(x[col(l)])[0]).filter(x => !used.has(x.w)), rnd).slice(0, 2);
+    const s = C.units[u].s[n], c = s[col(l)], a = [], used = new Set(ways(c).flat().map(x => x.w));
+    for (const w of ways(c)) { const have = a.map(x => x.w); for (const x of w) { const i = have.indexOf(x.w); if (i < 0) a.push(x); else have.splice(i, 1); } }   // tiles for every right way to say it
+    const extra = shuffle(C.units[u].s.filter(x => x !== s).flatMap(x => ways(x[col(l)])[0]).filter(x => !used.has(x.w)), rnd).slice(0, a.length > ways(c)[0].length + 1 ? 0 : 2);
     return {k: "build", u, n, en: s[0], c, tiles: shuffle([...a, ...extra], rnd).map((x, id) => ({...x, id})), out: []};
   }
   function lesson(l, u, rnd = Math.random, hears = false) {   // easy to hard: recognize, pairs, recall, sentences, spell
@@ -249,7 +251,7 @@
   });
   document.addEventListener("submit", e => {
     const f = e.target.closest("[data-lg-type]"); if (!f) return; e.preventDefault(); const v = f.a.value.trim(); if (!v || !Q || Q.ans) return;
-    Q.q.said = v; const ok = typed(v, Q.q.w); judge(ok, ok && accents(v, Q.q.w) ? "Mind the spelling: " + Q.q.w.w : "");
+    Q.q.said = v; const ok = typed(v, Q.q.w); judge(ok, ok && other(v, Q.q.w) ? `That works too. This stop teaches ${Q.q.w.r || Q.q.w.w}.` : ok && accents(v, Q.q.w) ? "Mind the spelling: " + Q.q.w.w : "");
   });
   document.addEventListener("keydown", e => {   // 1 to 4 pick an answer
     if (Q && !Q.ans && !Q.over && Q.q.o && $1("#list .lg") && /^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); $1(`[data-lg-opt="${e.key - 1}"]`)?.click(); }

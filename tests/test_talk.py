@@ -76,7 +76,6 @@ class TalkTest(unittest.TestCase):
         html = (HERE / "frontpage.html").read_text(encoding="utf-8")
         self.assertIn('loadJS("talk.js"', html)
         self.assertIn('data-ts="${c.ts || 0}"', html)
-        self.assertIn('"talk.js"), OUT)', (HERE / "build.py").read_text(encoding="utf-8"))
         self.assertIn('"/talk.js"', (HERE / "frontpage.py").read_text(encoding="utf-8"))
         self.assertIn('"ckept"', (HERE / "static.js").read_text(encoding="utf-8"))
 

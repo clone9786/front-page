@@ -35,7 +35,7 @@ class Lessons(unittest.TestCase):
 
     def test_words_are_not_repeated_within_a_language(self):
         for k, x in enumerate(DATA["langs"], 1):
-            words = [w[k] for u in DATA["units"] for w in u["w"]]
+            words = [w[k].split(" / ")[0] for u in DATA["units"] for w in u["w"]]
             self.assertEqual(len(set(words)), 100, x["n"])
 
     def test_japanese_always_shows_how_it_sounds(self):
@@ -56,6 +56,13 @@ class Game(unittest.TestCase):
     def test_japanese_can_be_typed_by_sound(self):
         self.assertEqual(node("""[T.typed("arigato", w("ja", "thank you")), T.typed("arigatou", w("ja", "thank you")), T.typed("ありがとう", w("ja", "thank you")), T.typed("kuukou", w("ja", "the airport")), T.typed("ookii", w("ja", "big")), T.typed("chiisai", w("ja", "small")), T.typed("neko", w("ja", "the dog"))]"""),
                          [True, True, True, True, True, True, False])
+
+    def test_other_right_answers_are_taken_and_never_offered_as_wrong(self):
+        self.assertEqual(node("""[T.typed("buenas noches", w("es", "good evening")), T.typed("shichi", w("ja", "seven")), T.typed("okaasan", w("ja", "the mother")), T.typed("bonjour", w("fr", "hello")), T.typed("die Ticket", w("de", "the ticket"))]"""), [True, True, True, True, False])
+        self.assertEqual(node("""(() => { const l = C.langs.find(x => x.id === "fr"), p = C.units[0].w.map((_, i) => T.word(l, 0, i)), s = new Set(); for (let n = 0; n < 200; n++) for (const en of ["hello", "good morning"]) T.others(l, p.find(x => x.en === en), p, Math.random).forEach(x => s.add(en + ">" + x.en)); return [s.has("hello>good morning"), s.has("good morning>hello"), s.size > 8]; })()"""), [False, False, True])
+
+    def test_every_right_order_can_be_built_from_the_tiles(self):
+        self.assertEqual(node("""C.langs.flatMap(l => C.units.flatMap((_, u) => [0, 1, 2].flatMap(n => { const q = T.build(l, u, n, Math.random); return T.ways(q.c).filter(w => { const h = q.tiles.map(t => t.w); return !w.every(t => { const i = h.indexOf(t.w); if (i < 0) return false; h.splice(i, 1); return true; }); }).map(w => l.id + ": " + w.map(x => x.w).join(" ")); })))"""), [])
 
     def test_sentences_accept_every_listed_order(self):
         self.assertEqual(node("""[T.right(["oggi", "lavoro"], "oggi lavoro / lavoro oggi"), T.right(["lavoro", "oggi"], "oggi lavoro / lavoro oggi"), T.right(["oggi"], "oggi lavoro"), T.ways("駅 は どこ~eki wa doko")[0].map(x => x.r)]"""), [True, True, False, ["eki", "wa", "doko"]])
