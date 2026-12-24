@@ -119,7 +119,7 @@ def records(get, now, pause, log):
             names = [p.get("names", {}).get("international") or p.get("name") for p in who]
             day = run.get("date") or (run.get("submitted") or "")[:10]
             if day and names and names[0]:
-                out.append({"g": b["game"]["data"]["names"]["international"], "c": b["category"]["data"]["name"], "s": run["times"]["primary_t"], "who": " and ".join(names[:3]), "d": day, "u": run["weblink"], "v": clean_video(run)})
+                out.append({"g": b["game"]["data"]["names"]["international"], "c": b["category"]["data"]["name"], "s": run["times"]["primary_t"], "who": " and ".join(list(dict.fromkeys(names))[:3]), "d": day, "u": run["weblink"], "v": clean_video(run)})
         pause(.7)
     seen, top = {}, []
     for x in sorted(out, key=lambda x: x["d"], reverse=True):   # at most two categories a game, so one busy game doesn't fill the list
