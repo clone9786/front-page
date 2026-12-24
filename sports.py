@@ -97,7 +97,7 @@ def penguins(get, now, pause=time.sleep):
             play *= min(1, gp / 15)
             yr = f"{latest // 10000}-{latest % 100:02d}"
             out.append({"n": f"{p['firstName']['default']} {p['lastName']['default']}", "pos": p["positionCode"].replace("L", "LW").replace("R", "RW"), "age": age, "here": int(lg == "NHL"),
-                        "at": f"{s['teamName']['default']} ({lg})" if lg != "NHL" else "With the Penguins", "line": f"{line}, {yr}", "u": f"https://www.nhl.com/player/{p['id']}",
+                        "at": f"{plain_name(s['teamName']['default'])} ({lg})" if lg != "NHL" else "With the Penguins", "line": f"{line}, {yr}", "u": f"https://www.nhl.com/player/{p['id']}",
                         "how": f"Round {d['round']}, No. {pick} in {d['year']}" + ("" if d.get("teamAbbrev") == "PIT" else f" by {d.get('teamAbbrev')}") if d else "Undrafted",
                         "rank": round(play + (22 - age) * .35 + _draft_points(pick) * .6, 2)})
     return sorted(out, key=lambda x: -x["rank"])
@@ -108,6 +108,17 @@ def penguins(get, now, pause=time.sleep):
 FARM = [(484, 11, "Indianapolis (Triple-A)", 25.5), (452, 12, "Altoona (Double-A)", 24), (477, 13, "Greensboro (High-A)", 22.5), (3390, 14, "Bradenton (Single-A)", 21)]
 
 
+def plain_name(s):
+    """The NHL sends some European club names with their accents garbled; put them back."""
+    try:
+        return s.encode("cp1252").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        try:
+            return s.encode("latin-1").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            return s
+
+
 def _num(x):
     try:
         return float(x)
@@ -116,7 +127,7 @@ def _num(x):
 
 
 def _bat(st):
-    return (_num(st.get("ops")) - .74) / .07, f"{st.get('ops')} OPS, {st.get('homeRuns', 0)} homers, {st.get('stolenBases', 0)} steals", st.get("plateAppearances") or 0
+    return (_num(st.get("ops")) - .74) / .07, f"{st.get('ops')} OPS, {st.get('homeRuns', 0)} homers" + (f", {st['stolenBases']} steals" if st.get('stolenBases') else ""), st.get("plateAppearances") or 0
 
 
 def _arm(st):

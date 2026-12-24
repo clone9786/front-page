@@ -168,7 +168,7 @@
     const block = (title, l, max) => l.length ? `<h3>${title}</h3><ul class="sd-kids">${(OPEN[k + title] ? l : l.slice(0, max)).map(kid).join("")}</ul>${l.length > max && !OPEN[k + title] ? `<button class="more" data-sd-all="${esc(k + title)}">Show all ${l.length}</button>` : ""}` : "";
     const rule = {steelers: "Listed in draft order. Drafted rookies sign for four seasons, and first-rounders have a team option for a fifth. Numbers from ESPN.",
       penguins: "Everyone 24 and under. Ordered by a simple rule: points for the league he's in, how young he is, and how high he was picked. Not a scout's opinion. Numbers from the NHL.",
-      pirates: "Ordered by a simple rule: how young he is for his level, how he's played, and how high he was picked. Not a scout's opinion. Numbers from MLB."}[TEAM];
+      pirates: "\"Already here\" means rookies and anyone 24 and under. Ordered by a simple rule: how young he is for his level, how he's played, and how high he was picked. Not a scout's opinion. Numbers from MLB."}[TEAM];
     const split = TEAM === "steelers" ? block("Rookies", all.filter(p => p.at === "Rookie"), 9) + block("Second year", all.filter(p => p.at !== "Rookie"), 6) : block("Already here", all.filter(p => p.here), 6) + block("On the way", all.filter(p => !p.here), 9);
     return `<section class="wide" id="sdKids"><span class="kicker">The future</span><h2>Names to keep an eye on</h2><div class="sd-pick" role="group" aria-label="Team">${have.map(t => `<button data-sd-team="${t}" aria-pressed="${t === TEAM}">${cap(t)}</button>`).join("")}</div>${split}<p class="dim" style="margin-top:14px">${rule}</p></section>`;
   }
