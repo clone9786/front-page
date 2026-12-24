@@ -445,5 +445,5 @@
     e.preventDefault(); const q = e.target.querySelector("#grQ").value.trim(), due = e.target.querySelector("#grD").value; if (!q || !due) return;
     callPut("c" + Date.now().toString(36), {q, p: +e.target.querySelector("#grP").value, due, made: Date.now()}); callsDraw(); toast(`Called. It'll ask you on ${dayText(due)}.`);
   });
-  window.GR = {open, start, _t: {rng, onionDeal, quizDeal, quizWeek, orderDeal, namesIn, miles, placesFor, record, PLACES, DOORS}};
+  window.room = {open, start, _t: {rng, onionDeal, quizDeal, quizWeek, orderDeal, namesIn, miles, placesFor, record, PLACES, DOORS}};
 })();
