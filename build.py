@@ -464,7 +464,7 @@ def build():
     rj = reading.write(read_now, shelf, OUT)
     print(f"Reading Room: {len(rj['books'])} novels ({', '.join(b['title'] + ' ' + str(b['n']) for b in rj['books'])}); poem: {(rj.get('poem') or {}).get('title')}; "
           f"long read: {(rj.get('long') or {}).get('title')}; art: {(rj.get('art') or {}).get('title')} ({len(read_now.get('art_pool') or [])} in the pool)")
-    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js", "mission.js", "puzzles.json", "kitchen.js", "almanac.json", "sideb.js", "beats.json"):  # the rooms, with the Game Room's map and the taste trainer's list
+    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js", "mission.js", "puzzles.json", "kitchen.js", "almanac.json", "sideb.js", "beats.json", "lingo.js", "lessons.json"):  # the rooms, with the Game Room's map and the taste trainer's list
         shutil.copy(os.path.join(fp.HERE, f), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open

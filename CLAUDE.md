@@ -173,6 +173,7 @@ Rules for color:
 | `mission.py` / `mission.js` / `puzzles.json` | The Mission Control tab (see 68). |
 | `kitchen.py` / `kitchen.js` / `almanac.json` | The Kitchen Table tab (see 69). |
 | `sideb.py` / `sideb.js` / `beats.json` | The Side B tab (see 70). |
+| `lingo.js` / `lessons.json` | The Passport tab, languages (see 71). |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -380,6 +381,12 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Free games:** GamerPower, only Epic, Steam, GOG and itch.io, NSFW dropped, plus Epic's own "next" date. **Deals:** CheapShark, half price or less, 5,000+ reviews, 85%+ liked.
     - **Still playing?** Steam's live player counts for `PLAY` (each day's high kept a week); leave out games whose servers have closed. **Records:** speedrun.com (CC BY-NC), 42 games once a day, 0.7 s apart.
     - **Backlog picker:** `fpState.games`, picked by `choose()`. The build log prints `Side B:`. `tests/test_sideb.py`.
+71. **Passport** (b, Dec 24, idea 51: "lets gamify it a bit more might be worth its own tab"). Languages: a tab (view `lingo`, `lingo.js` lazy, `lessons.json`; nothing at build time).
+    - Six languages (Italian, Spanish, Slovenian, German, Japanese, French), each a train line of ten city stops. A stop is ten words, three sentences and one tip, the same ten subjects in every language. All written by Claude and labeled so. In `lessons.json` a word row is `[english, it, es, sl, de, ja, fr]`; Japanese cells are `text~how it sounds`; sentence cells may list other right orders after ` / `. To add a language, add a column and a `langs` entry in the same place, and `LN` in lingo.js if Wiktionary calls it something else.
+    - A ride mixes reading, pairs, sentences, listening and typing; missed ones come back until right; finishing stamps the passport (filled in with one miss or none). Every stop is open from the start. **Rush hour** is a one-minute round. Words come back after 1, 3, 7, 14, 30 and 60 days (`WAIT`), offered as "Freshen up", never pushed. No streaks, no hearts, no reminders: keep it that way.
+    - Speech is the device's own voice (`speechSynthesis`), only ever when tapped; no voice for a language means no listening questions. "Read something real" is the stop's Wikipedia article in that language, and a tapped word's meaning comes from Wiktionary.
+    - State is `fpState.lang` (synced): `it:3` = stop 4 (`s` stamp, `b` boxes, `d` due days), `it:rush`, `on`. `tests/test_lingo.py`.
+    - Fixed alongside: in every room tab, Enter, j, k, s or h used to act on a story left over from Today (`CURRENT` is now emptied there), and Enter on a focused button no longer also opens a story.
 
 ## Backlog (in rough order)
 

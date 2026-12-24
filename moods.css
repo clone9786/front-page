@@ -17,6 +17,7 @@
 [data-mood=read] { --accent:#7f1d1d; --accent-soft:#f6e3dc; }
 [data-mood=film] { --accent:#9f1239; --accent-soft:#fde7ea; }
 [data-mood=kitchen] { --accent:#a63a24; --accent-soft:#fbe6df; }
+[data-mood=lingo] { --accent:#0b5c6b; --accent-soft:#dcedf0; }
 [data-mood=sideb] { --accent:#8a3d00; --accent-soft:#fae8d3; }
 [data-mood=mission] { --accent:#3a4fb0; --accent-soft:#e4e8fb; }
 [data-mood=sports] { --accent:#7a5200; --accent-soft:#ffefc2; }
@@ -35,6 +36,7 @@
   [data-mood=read] { --accent:#e8b49a; --accent-soft:#35201a; }
   [data-mood=film] { --accent:#fda4af; --accent-soft:#3a1720; }
   [data-mood=kitchen] { --accent:#ff9d85; --accent-soft:#3a1e17; }
+  [data-mood=lingo] { --accent:#74d0de; --accent-soft:#12333a; }
   [data-mood=sideb] { --accent:#ffb066; --accent-soft:#38230f; }
   [data-mood=mission] { --accent:#a9b8ff; --accent-soft:#1f2645; }
   [data-mood=sports] { --accent:#ffb612; --accent-soft:#3a2c08; }
@@ -167,3 +169,11 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
   linear-gradient(100deg, #6b2408 0 58%, #a8410f 58% 63%, #d8781c 63% 68%, #eeb04a 68% 73%, #6b2408 73%); }
 [data-mood=sideb] .mast .kicker { color:#ffcf8f; }
 [data-mood=sideb] .mast .tag { color:#f5dcc0; max-width:56%; }
+
+/* Passport: a dark blue-green cover with ink stamps. */
+[data-mood=lingo] .mast { color:#f6ecd0; background:
+  radial-gradient(circle at calc(100% - 60px) 38%, transparent 0 30px, #f6ecd055 30px 32px, transparent 32px 36px, #f6ecd055 36px 37px, transparent 37px),
+  radial-gradient(circle at calc(100% - 128px) 78%, transparent 0 22px, #e9a78a66 22px 24px, transparent 24px),
+  repeating-linear-gradient(115deg, #ffffff08 0 2px, transparent 2px 9px), #0c4350; }
+[data-mood=lingo] .mast .kicker { color:#e6cf8f; }
+[data-mood=lingo] .mast .tag { color:#d9e4dc; max-width:62%; }
