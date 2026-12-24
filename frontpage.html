@@ -383,7 +383,7 @@
   <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
   <select id="view" hidden>
     <option value="today">Today</option><option value="news">News</option><option value="feed">Latest</option><option value="unread">Unread</option>
-    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="sports">Sports Desk</option><option value="kitchen">Kitchen Table</option><option value="mission">Mission Control</option><option value="room">Game Room</option><option value="read">Reading Room</option><option value="town">Around Town</option><option value="film">At the Movies</option>
+    <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="sports">Sports Desk</option><option value="kitchen">Kitchen Table</option><option value="mission">Mission Control</option><option value="sideb">Side B</option><option value="room">Game Room</option><option value="read">Reading Room</option><option value="town">Around Town</option><option value="film">At the Movies</option>
   </select>
 </header>
 <main id="main">
@@ -560,7 +560,7 @@ const hue = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charC
 function unreadCounts() {
   const u = {}; DATA.stories.forEach(s => { if (!s.kept && !STATE.seen[s.key] && !STATE.hidden[s.key] && !galStory(s)) s.boards.forEach(b => u[b] = (u[b] || 0) + 1); }); return u;
 }
-const ROOMS = [["sports", "Sports Desk", "sports.js"], ["film", "At the Movies", "film.js"], ["town", "Around Town", "town.js"], ["kitchen", "Kitchen Table", "kitchen.js"], ["mission", "Mission Control", "mission.js"], ["read", "Reading Room", "read.js"], ["room", "Game Room", "play.js"]], RM = ROOMS.map(r => r[0]);
+const ROOMS = [["sports", "Sports Desk", "sports.js"], ["film", "At the Movies", "film.js"], ["town", "Around Town", "town.js"], ["kitchen", "Kitchen Table", "kitchen.js"], ["mission", "Mission Control", "mission.js"], ["read", "Reading Room", "read.js"], ["sideb", "Side B", "sideb.js"], ["room", "Game Room", "play.js"]], RM = ROOMS.map(r => r[0]);
 function renderBoards() {
   const unread = unreadCounts();
   const inPrivate = ["private", ...RM].includes($("#view").value);

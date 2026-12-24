@@ -172,6 +172,7 @@ Rules for color:
 | `sports.py` / `sports.js` / `blackgold.json` | The Sports Desk tab (see 67). |
 | `mission.py` / `mission.js` / `puzzles.json` | The Mission Control tab (see 68). |
 | `kitchen.py` / `kitchen.js` / `almanac.json` | The Kitchen Table tab (see 69). |
+| `sideb.py` / `sideb.js` / `beats.json` | The Side B tab (see 70). |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -373,6 +374,12 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Scams:** FTC alerts and the Attorney General's posts (WordPress API). The "how it opens" lines are Claude's examples, matched by subject, and say so.
     - **Garden:** 24 half-month entries; seed dates from Phipps's Pittsburgh calendar. **Trout:** the Fish and Boat Commission's own schedule page, eight counties, once a day; 2027 opening dates are `SEASON` in kitchen.js (update yearly). **Workout:** `fpState.moves`, a log with no streaks.
     - The build log prints `Kitchen Table:`. `tests/test_kitchen.py`.
+70. **Side B** (b, Dec 24, ideas 78, 80, 83, 84, 85, 86). Music and video games: a tab (view `sideb`, `sideb.js` lazy, `sideb.py` at build → `data/sideb.json`).
+    - **Where the beat came from:** `beats.json`, 49 pairs picked by Claude and checked against Wikipedia's page for each song. Previews are Apple's (public search from the browser; `match()` insists on the right title and artist, else a YouTube search link). Never host audio.
+    - **New from your artists:** `fpState.artists` (Apple artist ids, synced), looked up in the browser twice a day at most and cached in `localStorage.fpMusic`; Apple allows about 20 lookups a minute.
+    - **Free games:** GamerPower, only Epic, Steam, GOG and itch.io, NSFW dropped, plus Epic's own "next" date. **Deals:** CheapShark, half price or less, 5,000+ reviews, 85%+ liked.
+    - **Still playing?** Steam's live player counts for `PLAY` (each day's high kept a week); leave out games whose servers have closed. **Records:** speedrun.com (CC BY-NC), 42 games once a day, 0.7 s apart.
+    - **Backlog picker:** `fpState.games`, picked by `choose()`. The build log prints `Side B:`. `tests/test_sideb.py`.
 
 ## Backlog (in rough order)
 

@@ -17,6 +17,7 @@
 [data-mood=read] { --accent:#7f1d1d; --accent-soft:#f6e3dc; }
 [data-mood=film] { --accent:#9f1239; --accent-soft:#fde7ea; }
 [data-mood=kitchen] { --accent:#a63a24; --accent-soft:#fbe6df; }
+[data-mood=sideb] { --accent:#8a3d00; --accent-soft:#fae8d3; }
 [data-mood=mission] { --accent:#3a4fb0; --accent-soft:#e4e8fb; }
 [data-mood=sports] { --accent:#7a5200; --accent-soft:#ffefc2; }
 @media (prefers-color-scheme: dark) {
@@ -34,6 +35,7 @@
   [data-mood=read] { --accent:#e8b49a; --accent-soft:#35201a; }
   [data-mood=film] { --accent:#fda4af; --accent-soft:#3a1720; }
   [data-mood=kitchen] { --accent:#ff9d85; --accent-soft:#3a1e17; }
+  [data-mood=sideb] { --accent:#ffb066; --accent-soft:#38230f; }
   [data-mood=mission] { --accent:#a9b8ff; --accent-soft:#1f2645; }
   [data-mood=sports] { --accent:#ffb612; --accent-soft:#3a2c08; }
 }
@@ -157,3 +159,11 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
   repeating-linear-gradient(90deg, #c2402a80 0 14px, transparent 14px 28px), repeating-linear-gradient(#c2402a80 0 14px, transparent 14px 28px), #fffaf2; padding:32px 34px; }
 [data-mood=kitchen] .mast .kicker { color:#a63a24; }
 [data-mood=kitchen] .mast .tag { color:#6b4c40; }
+
+/* Side B: a record half out of its sleeve, in seventies stripes. */
+[data-mood=sideb] .mast { color:#fff3df; background:
+  radial-gradient(circle at calc(100% - 70px) 50%, #ffb066 0 14px, #2a130a 15px 17px, transparent 18px),
+  repeating-radial-gradient(circle at calc(100% - 70px) 50%, #17100c 0 3px, #2e231c 3px 5px, transparent 5px 5px) no-repeat right / 150px 100%,
+  linear-gradient(100deg, #6b2408 0 58%, #a8410f 58% 63%, #d8781c 63% 68%, #eeb04a 68% 73%, #6b2408 73%); }
+[data-mood=sideb] .mast .kicker { color:#ffcf8f; }
+[data-mood=sideb] .mast .tag { color:#f5dcc0; max-width:56%; }
