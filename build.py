@@ -31,6 +31,7 @@ import frontpage as fp
 import anime
 import ledger
 import reading
+import sideb
 import weather
 import tcg
 import film
@@ -202,7 +203,14 @@ def build():
         except Exception as e:  # never sink a build
             print("  kitchen:", type(e).__name__, e)
             return (cached or {}).get("kitchen") or {}
-    with ThreadPoolExecutor(max_workers=10) as lx:
+    def sb():
+        try:
+            return sideb.fetch((cached or {}).get("sideb"), lambda u: fp.get_json(u, timeout=30, tries=2))
+        except Exception as e:  # never sink a build
+            print("  side b:", type(e).__name__, e)
+            return (cached or {}).get("sideb") or {}
+    with ThreadPoolExecutor(max_workers=11) as lx:
+        bfut = lx.submit(sb)
         kfut = lx.submit(kt)
         mfut = lx.submit(ms)
         sfut = lx.submit(sp)
@@ -219,11 +227,11 @@ def build():
         tcg_now = tfut.result()
         read_now, shelf = rfut.result()
         town_now, film_now = cfut.result(), ffut.result()
-        sports_now, mission_now, kitchen_now = sfut.result(), mfut.result(), kfut.result()
+        sports_now, mission_now, kitchen_now, sideb_now = sfut.result(), mfut.result(), kfut.result(), bfut.result()
         ani, ani_err = afut.result() if afut else (None, None)
     if tcg_now:
         fp.CACHE["tcg"] = tcg_now
-    fp.CACHE["reading"], fp.CACHE["town"], fp.CACHE["film"], fp.CACHE["sports"], fp.CACHE["mission"], fp.CACHE["kitchen"] = read_now, town_now, film_now, sports_now, mission_now, kitchen_now
+    fp.CACHE["reading"], fp.CACHE["town"], fp.CACHE["film"], fp.CACHE["sports"], fp.CACHE["mission"], fp.CACHE["kitchen"], fp.CACHE["sideb"] = read_now, town_now, film_now, sports_now, mission_now, kitchen_now, sideb_now
     if ani:
         fp.CACHE["anime"] = ani
     if games:
@@ -450,11 +458,13 @@ def build():
     print(mission.say(mission_now))
     kitchen.write(kitchen_now, cfg.get("weather"), OUT)
     print(kitchen.say(kitchen_now))
+    sideb.write(sideb_now, OUT)
+    print(sideb.say(sideb_now))
     print(sports.say(sports.write(sports_now, fp.CACHE.get("archive"), OUT)))
     rj = reading.write(read_now, shelf, OUT)
     print(f"Reading Room: {len(rj['books'])} novels ({', '.join(b['title'] + ' ' + str(b['n']) for b in rj['books'])}); poem: {(rj.get('poem') or {}).get('title')}; "
           f"long read: {(rj.get('long') or {}).get('title')}; art: {(rj.get('art') or {}).get('title')} ({len(read_now.get('art_pool') or [])} in the pool)")
-    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js", "mission.js", "puzzles.json", "kitchen.js", "almanac.json"):  # the rooms, with the Game Room's map and the taste trainer's list
+    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js", "mission.js", "puzzles.json", "kitchen.js", "almanac.json", "sideb.js", "beats.json"):  # the rooms, with the Game Room's map and the taste trainer's list
         shutil.copy(os.path.join(fp.HERE, f), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open

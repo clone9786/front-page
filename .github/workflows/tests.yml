@@ -16,4 +16,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
-      - run: node --check static.js && node --check context.js && node --check play.js && node --check read.js && node --check town.js && node --check film.js && node --check sports.js && node --check mission.js && node --check kitchen.js && node --check desk.js
+      - run: node --check static.js && node --check context.js && node --check play.js && node --check read.js && node --check town.js && node --check film.js && node --check sports.js && node --check mission.js && node --check kitchen.js && node --check sideb.js && node --check desk.js
