@@ -16,6 +16,7 @@
 [data-mood=room] { --accent:#b4310a; --accent-soft:#ffe9d6; }
 [data-mood=read] { --accent:#7f1d1d; --accent-soft:#f6e3dc; }
 [data-mood=film] { --accent:#9f1239; --accent-soft:#fde7ea; }
+[data-mood=sports] { --accent:#7a5200; --accent-soft:#ffefc2; }
 @media (prefers-color-scheme: dark) {
   [data-mood=screen] { --accent:#fb7185; --accent-soft:#3b1520; }
   [data-mood=home] { --accent:#a3d962; --accent-soft:#1f2a14; }
@@ -30,6 +31,7 @@
   [data-mood=room] { --accent:#fdba74; --accent-soft:#3a2310; }
   [data-mood=read] { --accent:#e8b49a; --accent-soft:#35201a; }
   [data-mood=film] { --accent:#fda4af; --accent-soft:#3a1720; }
+  [data-mood=sports] { --accent:#ffb612; --accent-soft:#3a2c08; }
 }
 .group-h[data-mood] { color:var(--accent); }
 .front[data-mood] { border-top-color:var(--accent); }
@@ -130,3 +132,9 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
 [data-mood=film] .mast .kicker { color:#ffd166; }
 [data-mood=film] .mast h1 { text-transform:uppercase; letter-spacing:.04em; }
 [data-mood=film] .mast .tag { color:#f6dcd9; }
+
+/* Sports Desk: black, with the gold stripes of an old jersey sleeve. */
+[data-mood=sports] .mast { color:#fff; border-bottom:6px solid #ffb612; background:linear-gradient(115deg, #101010 0 62%, #ffb612 62% 66%, #101010 66% 70%, #ffb612 70% 74%, #101010 74%); }
+[data-mood=sports] .mast .kicker { color:#ffb612; }
+[data-mood=sports] .mast h1 { text-transform:uppercase; font-weight:800; letter-spacing:.01em; }
+[data-mood=sports] .mast .tag { color:#e8e2d2; max-width:58%; }

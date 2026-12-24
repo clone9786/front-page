@@ -41,6 +41,7 @@ def row_day(page):
     out = []
     for block in re.split(r'<div class="show"', page)[1:]:
         m = re.search(r'<a href="(https://rowhousecinemas\.com/[^"]+/movies/[^"]+)"[^>]*>\s*<h2>(.*?)</h2>', block, re.S)
+        block = block.split("</ol>", 1)[0]   # what comes after a film's times isn't about that film
         times = re.findall(r'class="showtime"[^>]*>\s*(\d{1,2}:\d\d [ap]m)', block)
         if m and times:
             series = [text(s) for s in re.findall(r'/film-series/[^"]+"[^>]*>(.*?)</a>', block, re.S)]

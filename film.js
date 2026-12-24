@@ -56,7 +56,7 @@
     return `<section><span class="kicker">Old movies, big screen</span><h2>At Row House Cinemas</h2><p class="dim">Lawrenceville and Hollywood (Dormont). Tap a film for tickets.</p>
       <div class="fm-pick" role="group" aria-label="Day">${days.map(d => `<button data-fm-day="${d}" aria-pressed="${d === DAY}">${dayName(d)}</button>`).join("")}</div>
       <ul>${onDay(all, DAY).map(({f, times}) => `<li><b>${ext(f.u, esc(f.t))}</b><span>${esc(f.h)}${f.new ? " · new release" : f.s.length ? " · " + f.s.map(esc).join(", ") : ""}</span><br>${times.map(t => `<span class="tm">${esc(t.replace(":00", ""))}</span>`).join("")}</li>`).join("")}
-      ${har.map(e => `<li><b>${ext(e.u, esc(e.t))}</b><span>${esc(e.p || "Downtown")}</span></li>`).join("")}</ul></section>`;
+      ${har.map(e => `<li><b>${ext(e.u, esc(e.t))}</b><span>${esc(e.p || "Downtown")} · from the Downtown calendar</span></li>`).join("")}</ul></section>`;
   }
 
   // ---- in theaters, and the money
@@ -65,7 +65,7 @@
   function verdict(f, today = plus(0)) {
     if (!f.b) return "";
     const x = f.g / f.b[1], days = (at(today) - at(f.day)) / 864e5;
-    return x >= 2.5 ? "Likely in profit from theaters alone" : x >= 1 ? "Past its budget, short of the usual 2.5 times it takes to profit" : days < 10 ? "Just opened" : "Still below its budget";
+    return x >= 2.5 ? "Likely in profit from theaters alone" : x >= 1 ? "Past its budget, short of the usual 2.5 times it takes to profit" : days < 10 ? "Too early to call" : "Still below its budget";
   }
   function moneyHTML() {
     const m = F.money, first = m?.first?.length ? m.first[m.first.length - 1] : null, list = m?.items || [], show = ALL.mo ? list : list.slice(0, 6);

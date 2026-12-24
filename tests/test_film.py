@@ -13,7 +13,7 @@ import film  # noqa: E402
 DAY = """<div class="date-nav"></div><div id="now-playing" role="region"> <div class="show" style="--x:url(a.jpg);"> <a href="https://rowhousecinemas.com/lawrenceville/movies/network/"> <h2>Network</h2> <span></span> </a>
 <div class="show__series"> <a href="https://rowhousecinemas.com/lawrenceville/film-series/in-memoriam/" data-slug="x" style="y"> In Memoriam </a> </div> </div>
 <ol class="showtimes"> <li data-date=""> <a href="/purchase/1/" rel="nofollow" title="" data-showtime_id="1" class="showtime"> 5:10 pm </a> </li><li><a class="showtime"> 9:00 pm </a></li> </ol>
-<div class="show"> <a href="https://rowhousecinemas.com/lawrenceville/movies/dune-part-three/"><h2>Dune: Part Three</h2></a><a href="https://rowhousecinemas.com/lawrenceville/film-series/new/">New Releases</a></div><ol class="showtimes"><li><a class="showtime"> 12:00 pm </a></li></ol></div>"""
+<div class="show"> <a href="https://rowhousecinemas.com/lawrenceville/movies/dune-part-three/"><h2>Dune: Part Three</h2></a><a href="https://rowhousecinemas.com/lawrenceville/film-series/new/">New Releases</a></div><ol class="showtimes"><li><a class="showtime"> 12:00 pm </a></li></ol></div><div class="more"><a href="https://rowhousecinemas.com/lawrenceville/film-series/later/">A Later Series with a long blurb</a></div>"""
 
 GLOBES = """{{Infobox film awards
 | date = January 10, 2027
@@ -152,7 +152,7 @@ class Film(unittest.TestCase):
         const day = F.onDay([{t: "Late", d: [["2026-12-24", ["7:00 pm"]]]}, {t: "Gone", d: [["2026-12-24", ["12:15 pm"]]]}], "2026-12-24", now);
         A.deepEqual(day.map(x => x.f.t), ["Late"]);
         A.equal(F.cash(1171000000), "$1.17 billion"); A.equal(F.cash(17500000), "$17.5 million");
-        A.match(F.verdict({g: 300, b: [100, 100], day: "2026-11-01"}, "2026-12-24"), /profit from/); A.match(F.verdict({g: 50, b: [100, 100], day: "2026-12-20"}, "2026-12-24"), /Just opened/);
+        A.match(F.verdict({g: 300, b: [100, 100], day: "2026-11-01"}, "2026-12-24"), /profit from/); A.match(F.verdict({g: 50, b: [100, 100], day: "2026-12-20"}, "2026-12-24"), /Too early to call/);
         const r = F.race([{t: "B", a: {X: {p: 1}}}, {t: "A", a: {X: {p: 2}, Y: {s: 1}}}, {t: "C", a: {Y: {s: 2}}}], [{n: "X"}, {n: "Y"}], "p"); A.deepEqual(r.rows.map(f => f.t), ["A", "B"]); A.equal(r.cols.length, 1);
         // someone who always takes the science fiction ends up with science fiction, never something marked seen
         const all = X.m.map(F.item), V = {th: {}, n: 0, seen: {}};
