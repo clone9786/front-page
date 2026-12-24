@@ -35,6 +35,10 @@ class NovelTest(unittest.TestCase):
         parts = reading.installments(book(["PART I", "CHAPTER I", "CHAPTER II", "PART II", "CHAPTER I", "CHAPTER II"], paras=80))
         self.assertEqual([p["t"] for p in parts], ["Part I, Chapter I", "Part I, Chapter II", "Part II, Chapter I", "Part II, Chapter II"])
 
+    def test_chapter_name_under_its_number(self):
+        parts = reading.installments(book(["PART ONE--The Old Buccaneer", "XII\nCouncil of War", "XIII\nThe Man of the Island", "PART TWO--The Sea Cook", "XIV\nI Go to Bristol"], paras=80))
+        self.assertEqual([p["t"] for p in parts], ["Part One, Chapter XII: Council of War", "Part One, Chapter XIII: The Man of the Island", "Part Two, Chapter XIV: I Go to Bristol"])
+
     def test_plain_sentences_are_not_headings(self):
         for s in ("Part of the wall had fallen in the night", "Did", "Book in hand, he left", "Letter by letter she read it"):
             self.assertIsNone(reading.HEAD.match(s), s)
@@ -92,7 +96,7 @@ class DailyTest(unittest.TestCase):
 class WiringTest(unittest.TestCase):
     def test_ships_and_syncs(self):
         read = lambda f: (HERE / f).read_text(encoding="utf-8")
-        self.assertIn('read: "read.js"', read("frontpage.html"))
+        self.assertIn('"Reading Room", "read.js"', read("frontpage.html"))
         self.assertIn('"/read.js"', read("frontpage.py"))
         self.assertIn('"novel"', read("static.js"))
         self.assertEqual(read("moods.css").count("[data-mood=read] { --accent"), 2)

@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 WORDS = 2200        # about ten minutes
 BOOKS_PER_BUILD = 3  # the shelf fills over a few builds instead of asking Gutenberg for everything at once
-BOOK_VERSION = 1    # part of the file name: bump after changing how books are cut
+BOOK_VERSION = {120: 2}  # part of the file name (1 if not listed): bump a book here to have it cut again
 
 # Gutenberg number, title, author, year, one line on why. The title is checked against the file itself.
 SHELF = [
@@ -42,7 +42,7 @@ GUTENBERG = ["https://www.gutenberg.org/cache/epub/{0}/pg{0}.txt", "https://www.
 
 NUM = r"(?:[IVXLCDM]+|\d+|(?i:one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|last|the (?:first|second|third|last)))"
 HEAD = re.compile(r"^(?:(?i:chapter|letter|book|part|volume|stave)\s+" + NUM + r"\b.{0,90}|"
-                  r"(?i:prologue|epilogue|preface|the preface|introduction|conclusion|etymology|extracts)\b.{0,40}|[IVXLCDM]{1,7}\.?|\d{1,3}\.?)$", re.S)
+                  r"(?i:prologue|epilogue|preface|the preface|introduction|conclusion|etymology|extracts)\b.{0,40}|(?:[IVXLCDM]{1,7}|\d{1,3})\.?(?:\n[A-Z].{0,90})?)$", re.S)
 PART = re.compile(r"^((?i:book|part|volume)\s+" + NUM + r"|(?i:epilogue))\b")
 CAPS = re.compile(r"^[A-Z0-9][A-Z0-9 ,.'’“”\"—:;!?&-]{3,80}$")
 
@@ -94,14 +94,16 @@ def chapters(ps):
     for h, b in secs:
         m = PART.match(h)
         if m and words(b) < 60:   # "PART TWO" on its own page: say so in front of each of its chapters
-            part = m.group(1) + ", "
+            part = re.sub(r"[A-Za-z]+", lambda x: x[0] if re.fullmatch(r"[IVXLCDM]+", x[0]) else x[0].capitalize(), m.group(1)) + ", "
             continue
+        if m:
+            part = ""
         if not PART.match(h) and re.match(r"(?i:preface|the preface|prologue|conclusion)", h):
             part = ""
         if len(b) > 1 and len(h.split()) <= 3 and len(b[0].split()) <= 12 and not re.search(r"[.,;:!?”\"]$", b[0].replace("Dr.", "Dr")) and b[0][:1].isupper():
             h, b = h + ": " + re.sub(r"\s+", " ", b[0]), b[1:]
         if words(b) >= 60:
-            out.append((part + re.sub(r"^([IVXLCDM]+|\d+)(?=$|[:.])", r"Chapter \1", h), b))
+            out.append((part + nice(re.sub(r"^([IVXLCDM]+|\d+)(?:(?=$|[:.])|\.? (?=[A-Z]))", lambda x: "Chapter " + x[1] + (": " if x[0] != x[1] else ""), h)), b))
     while out and words(out[0][1]) < 150:   # leftovers of a title page
         out.pop(0)
     return out
@@ -150,10 +152,10 @@ def books(folder, get_text, log=print):
     os.makedirs(folder, exist_ok=True)
     shelf = []
     # A few of the missing ones, picked at random so one book that can't be read never blocks the rest.
-    missing = [b[0] for b in SHELF if not os.path.exists(os.path.join(folder, f"{b[0]}-v{BOOK_VERSION}.json"))]
+    missing = [b[0] for b in SHELF if not os.path.exists(os.path.join(folder, f"{b[0]}-v{BOOK_VERSION.get(b[0], 1)}.json"))]
     ask = set(random.sample(missing, min(BOOKS_PER_BUILD, len(missing))))
     for num, title, author, year, why in SHELF:
-        path = os.path.join(folder, f"{num}-v{BOOK_VERSION}.json")
+        path = os.path.join(folder, f"{num}-v{BOOK_VERSION.get(num, 1)}.json")
         parts = None
         if os.path.exists(path):
             try:

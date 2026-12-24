@@ -62,6 +62,9 @@ class BuildTest(unittest.TestCase):
         build.reading.fetch = lambda *a, **k: ({"poem": {"title": "T", "by": "B", "lines": ["x"], "day": "2026-12-24"}},
                                                [{"id": 345, "title": "Dracula", "by": "Bram Stoker", "year": 1897, "why": "", "n": 1, "parts": [{"t": "Chapter I", "p": ["Text."]}]}])
         self.addCleanup(setattr, build.reading, "fetch", orig_read)
+        orig_town = build.town.fetch
+        build.town.fetch = lambda *a, **k: {"air": {"aqi": 29, "at": int(time.time())}}
+        self.addCleanup(setattr, build.town, "fetch", orig_town)
         show = {"id": 1, "t": int(time.time()) + 3600, "ep": 3, "of": 12, "title": "Test Show", "alt": "", "img": None,
                 "color": None, "url": "https://anilist.co/anime/1", "pop": 1, "watch": [], "fmt": "TV"}
         orig_ani = build.anime.fetch
@@ -80,6 +83,7 @@ class BuildTest(unittest.TestCase):
         with open(os.path.join(site, "data", "read.json")) as f:
             self.assertEqual(json.load(f)["books"][0]["n"], 1)
         self.assertTrue(os.path.exists(os.path.join(site, "data", "n", "345", "1.json")))
+        self.assertTrue(os.path.exists(os.path.join(site, "data", "town.json")))
         self.assertEqual(data["version"], fp.VERSION)
         self.assertGreater(len(data["stories"]), 100)
         self.assertEqual(set(data["boards"]), set(boards))
