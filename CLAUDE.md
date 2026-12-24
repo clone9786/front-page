@@ -170,6 +170,7 @@ Rules for color:
 | `reading.py` / `read.js` | The Reading Room tab (see 64): build-time fetchers and the page, loaded on demand. |
 | `town.py` / `town.js` | The Around Town tab (see 65): Pittsburgh's public records at build time, and the page. |
 | `sports.py` / `sports.js` / `blackgold.json` | The Sports Desk tab (see 67). |
+| `mission.py` / `mission.js` / `puzzles.json` | The Mission Control tab (see 68). |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -357,6 +358,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **The future:** Steelers first and second years (ESPN), Penguins 24 and under (NHL API, no CORS so build only), Pirates rookies, farm and new draftees (MLB Stats API, a few dozen small requests a day; keep it light, their terms bar bulk use). Order is a plain formula stated on the page, never called a scout's view. Headlines naming a player come from the 30-day archive. No contract source for the Penguins or Pirates, so only drafted Steelers show how long they're signed.
     - The build log prints `Sports Desk:`. `tests/test_sports.py`.
     - A room's "Show all" button may use class `more`; the page's own handler is limited to `.c .more` (it used to remove any `.more` button, which broke Movies and Around Town).
+68. **Mission Control** (b, Dec 24, ideas 52, 53, 54, 57, 59, 60, 61). A tab (view `mission`, `mission.js` lazy, `mission.py` at build → `data/mission.json`).
+    - **The sky** is computed in the browser for the weather place: planets from JPL's approximate elements, the Moon from a short series, station passes from CelesTrak's orbit data with a Kepler + J2 propagator (within about 11 km of SGP4 for five days). `tests/test_mission.py` checks them against JPL Horizons and SGP4; keep those numbers. Passes are only listed when it's dark here, the station is in sunlight, and it climbs past 20 degrees. Meteor showers are a fixed yearly list.
+    - **Launches:** Launch Library 2 (free, 15 requests an hour per address; we ask every 2 hours). **Probes:** JPL Horizons, one at a time, once a day; the page ticks the distance forward. "On the phone right now" is NASA's public Deep Space Network feed, read live.
+    - **AI scoreboard:** LMArena's published leaderboards on Hugging Face. The page says people vote blind, says when it's too close to call, and says that Claude is a contestant and built the page. Keep that line.
+    - **Who got hacked:** Have I Been Pwned (CC BY 4.0, credited). Sensitive sites are left out (`breaches`). **Update your stuff:** CISA's list of holes under attack plus endoflife.date versions; b's devices are in `localStorage.fpStuff`, this browser only.
+    - **Python puzzle:** `puzzles.json`, 48 written by Claude, one a day, no streaks. A test runs every one and compares the answer.
+    - The build log prints `Mission Control:`.
 
 ## Backlog (in rough order)
 

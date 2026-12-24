@@ -34,6 +34,7 @@ import reading
 import weather
 import tcg
 import film
+import mission
 import sports
 import town
 import talk
@@ -186,7 +187,15 @@ def build():
         except Exception as e:  # never sink a build
             print("  sports:", type(e).__name__, e)
             return (cached or {}).get("sports") or {}
-    with ThreadPoolExecutor(max_workers=8) as lx:
+    def ms():
+        try:
+            return mission.fetch((cached or {}).get("mission"), lambda u: fp.get_json(u, timeout=60, tries=2),
+                                 lambda u: fp.http_get(u, 30, accept="text/plain", tries=2).decode("utf-8", "replace"))
+        except Exception as e:  # never sink a build
+            print("  mission:", type(e).__name__, e)
+            return (cached or {}).get("mission") or {}
+    with ThreadPoolExecutor(max_workers=9) as lx:
+        mfut = lx.submit(ms)
         sfut = lx.submit(sp)
         ffut = lx.submit(fl)
         cfut = lx.submit(tw)
@@ -201,11 +210,11 @@ def build():
         tcg_now = tfut.result()
         read_now, shelf = rfut.result()
         town_now, film_now = cfut.result(), ffut.result()
-        sports_now = sfut.result()
+        sports_now, mission_now = sfut.result(), mfut.result()
         ani, ani_err = afut.result() if afut else (None, None)
     if tcg_now:
         fp.CACHE["tcg"] = tcg_now
-    fp.CACHE["reading"], fp.CACHE["town"], fp.CACHE["film"], fp.CACHE["sports"] = read_now, town_now, film_now, sports_now
+    fp.CACHE["reading"], fp.CACHE["town"], fp.CACHE["film"], fp.CACHE["sports"], fp.CACHE["mission"] = read_now, town_now, film_now, sports_now, mission_now
     if ani:
         fp.CACHE["anime"] = ani
     if games:
@@ -428,11 +437,13 @@ def build():
     print(town.say(town_now))
     film.write(film_now, town_now, OUT)
     print(film.say(film_now))
+    mission.write(mission_now, cfg.get("weather"), OUT)
+    print(mission.say(mission_now))
     print(sports.say(sports.write(sports_now, fp.CACHE.get("archive"), OUT)))
     rj = reading.write(read_now, shelf, OUT)
     print(f"Reading Room: {len(rj['books'])} novels ({', '.join(b['title'] + ' ' + str(b['n']) for b in rj['books'])}); poem: {(rj.get('poem') or {}).get('title')}; "
           f"long read: {(rj.get('long') or {}).get('title')}; art: {(rj.get('art') or {}).get('title')} ({len(read_now.get('art_pool') or [])} in the pool)")
-    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js"):  # the rooms, with the Game Room's map and the taste trainer's list
+    for f in ("play.js", "world.json", "read.js", "town.js", "film.js", "flix.json", "sports.js", "mission.js", "puzzles.json"):  # the rooms, with the Game Room's map and the taste trainer's list
         shutil.copy(os.path.join(fp.HERE, f), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
