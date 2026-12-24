@@ -13,6 +13,7 @@
 [data-mood=play] { --accent:#a21caf; --accent-soft:#fae3fc; }
 [data-mood=odd] { --accent:#0e7490; --accent-soft:#d8f4f9; }
 [data-mood=news] { --accent:#b91c1c; --accent-soft:#fde2e2; }
+[data-mood=room] { --accent:#b4310a; --accent-soft:#ffe9d6; }
 @media (prefers-color-scheme: dark) {
   [data-mood=screen] { --accent:#fb7185; --accent-soft:#3b1520; }
   [data-mood=home] { --accent:#a3d962; --accent-soft:#1f2a14; }
@@ -24,6 +25,7 @@
   [data-mood=play] { --accent:#f0abfc; --accent-soft:#33153a; }
   [data-mood=odd] { --accent:#67e8f9; --accent-soft:#0d2a30; }
   [data-mood=news] { --accent:#f87171; --accent-soft:#3a1616; }
+  [data-mood=room] { --accent:#fdba74; --accent-soft:#3a2310; }
 }
 .group-h[data-mood] { color:var(--accent); }
 .front[data-mood] { border-top-color:var(--accent); }
@@ -102,3 +104,8 @@ html[data-mood=private] body::before { content:""; position:fixed; inset:0; z-in
   background:radial-gradient(55% 40% at 85% -5%, #f472b62e, transparent 70%), radial-gradient(50% 45% at -5% 105%, #7e22ce2b, transparent 70%); }
 html[data-mood=private] .brand b { color:var(--accent); text-shadow:0 0 12px #f472b699; }
 html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif); font-style:italic; }
+
+/* The Game Room: green felt under a warm lamp. */
+[data-mood=room] .mast { color:#fff8ea; background:radial-gradient(70% 160% at 50% -40%, #ffd98a55 0%, transparent 60%), #14532d; }
+[data-mood=room] .mast .kicker { color:#fcd34d; }
+[data-mood=room] .mast .tag { color:#d9ead9; }
