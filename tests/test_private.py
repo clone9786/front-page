@@ -56,6 +56,15 @@ class PrivateTest(unittest.TestCase):
         self.assertEqual(got[2]["tags"], "")
         self.assertEqual((got[3]["origin"], got[3]["tags"]), ("https://other.example", "c"))
 
+    def test_gallery_index(self):
+        got = self.run_js(fn("pvBanned") + """console.log(JSON.stringify([
+          pvDetect("https://idx.example/?f_cats=1&f_search=blue+sky").kind, pvDetect("https://idx.example/?f_search=blue+sky").tags,
+          pvBanned("temporarily banned due to an excessive request rate. The ban expires in 2 minutes and 5 seconds"),
+          pvBanned("temporarily banned"), pvBanned("<table>fine</table>")]))""")
+        self.assertEqual(got, ["gallery", "blue sky", 125, 3600, 0])
+        pv = (HERE / "private.js").read_text(encoding="utf-8")
+        self.assertIn('" -lolicon -shotacon -toddlercon"', pv)
+
     def test_relay_url(self):
         got = self.run_js("""console.log(JSON.stringify([pvRelayURL("https://r.example/?key=k", "https://a.example/x?y=1"),
           pvRelayURL("https://r.example/", "https://a.example/"), pvRelayURL("", "https://a.example/")]))""")

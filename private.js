@@ -92,6 +92,8 @@ function pvDetect(line) {
   const tags = (u.searchParams.get("tags") || "").trim().replace(/^all$/i, "");
   if (/index\.php$/i.test(u.pathname) && u.searchParams.get("page") === "post" && u.searchParams.get("s") === "list")
     return {kind: "gbooru", label: "Picture board", base: u.origin + u.pathname, host, tags, key: `gbooru:${u.origin + u.pathname}|${tags}`};
+  // A gallery index (its searches carry f_search or f_cats): each result is one gallery with a cover.
+  if (u.searchParams.has("f_search") || u.searchParams.has("f_cats")) return {kind: "gallery", label: "Galleries", url: u.href, host, tags: (u.searchParams.get("f_search") || "").trim(), key: "gallery:" + u.href};
   if (p.length === 1 && p[0] === "posts") return {kind: "dbooru", label: "Picture board", origin: u.origin, host, tags, key: `dbooru:${u.origin}|${tags}`};
   if (p.length === 1 && /^@[a-z0-9_.]+$/i.test(p[0])) return {kind: "masto", label: "Mastodon", inst: host, user: p[0].slice(1), key: `masto:${p[0]}@${host}`};
   if (p[0] === "tags" && p[1] && p.length === 2) return {kind: "masto-tag", label: "Mastodon tag", inst: host, tag: p[1], key: `masto-tag:${p[1]}@${host}`};
@@ -247,12 +249,59 @@ const PV_FETCH = {
     }
     return pvPage(i + per < s.threads.length ? i + per : null, out);
   },
+  // A gallery index. It bans addresses that ask too fast, and the relay's address is shared, so: one page
+  // at a time, 3 s apart, each first page kept for an hour, and when it says "banned" we stop asking until
+  // the time it gives. The search itself leaves out anything tagged as involving minors (the list page
+  // shows only some of a gallery's tags, so checking here alone wouldn't be enough).
+  async gallery(s, cur) {
+    if (s.tags.split(/\s+/).some(t => !t.startsWith("-") && PV_BAR.test(t.replace(/^\w+:|["$]/g, "").toLowerCase()))) throw new Error("this search isn't allowed here");
+    const box = pvGalBox(), old = box.pages[s.key], now = Date.now();
+    if (!cur && old && now - old.t < 3600e3) return pvPage(old.next, old.items.map(x => ({...x})));
+    const u = new URL(s.url); u.searchParams.set("f_search", (s.tags + PV_GAL_NOT).trim()); if (cur) u.searchParams.set("next", cur);
+    const run = PV_GAL_Q.then(async () => {
+      const wait = pvGalBox().ban[s.host] - Date.now(); if (wait > 0) throw new Error(`the site asked for a break, trying again in ${Math.ceil(wait / 60000)} min`);
+      const html = await pvFetch(u.href, "text"), ban = pvBanned(html);
+      if (ban) { const b = pvGalBox(); b.ban[s.host] = Date.now() + ban * 1000; pvGalSave(b); throw new Error(`the site asked for a break, trying again in ${Math.ceil(ban / 60)} min`); }
+      const r = pvGalleries(html, u.href);
+      if (!cur && r.items.length) { const b = pvGalBox(); b.pages[s.key] = {t: Date.now(), ...r}; pvGalSave(b); }
+      return pvPage(r.next, r.items);
+    });
+    PV_GAL_Q = run.catch(() => {}).then(() => (pvGalBox().ban[s.host] > Date.now() ? 0 : new Promise(f => setTimeout(f, 3000))));
+    try { return await run; } catch (e) { if (!cur && old) return pvPage(null, old.items.map(x => ({...x}))); throw e; }
+  },
   async web(s) {
     const text = await pvFetch(s.url, "text");
     return pvPage(null, /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<(rss|feed|rdf:RDF)\b/i.test(text) ? pvFeedItems(text, s.url) : pvPageItems(text, s.url));
   },
 };
 const PV_CHAN = {};
+let PV_GAL_Q = Promise.resolve();
+const PV_GAL_NOT = " -lolicon -shotacon -toddlercon";
+const pvGalBox = () => { try { const b = JSON.parse(localStorage.fpPvGal || "{}"); return {pages: b.pages || {}, ban: b.ban || {}}; } catch (e) { return {pages: {}, ban: {}}; } };
+function pvGalSave(b) {
+  b.pages = Object.fromEntries(Object.entries(b.pages).sort((x, y) => y[1].t - x[1].t).slice(0, 40));
+  try { localStorage.fpPvGal = JSON.stringify(b); } catch (e) {}
+}
+// Seconds left on a "temporarily banned" page (an hour when it doesn't say), or 0 for a normal page.
+function pvBanned(html) {
+  if (html.length > 5000 || !/temporarily banned|excessive request/i.test(html)) return 0;
+  const n = w => +(html.match(new RegExp("(\\d+) " + w)) || [])[1] || 0, s = n("day") * 86400 + n("hour") * 3600 + n("minute") * 60 + n("second");
+  return Math.max(60, s || 3600);
+}
+// One item per gallery: its cover (not the little icons beside it), title, tags and posting time.
+function pvGalleries(html, base) {
+  const d = new DOMParser().parseFromString(html, "text/html"), out = [], seen = new Set();
+  for (const a of d.querySelectorAll('a[href*="/g/"]')) {
+    const link = new URL(a.getAttribute("href"), base).href, id = (link.match(/\/g\/(\d+)\/[0-9a-f]+/) || [])[1]; if (!id || seen.has(id)) continue;
+    const row = a.closest("tr, .gl1t") || a.parentElement, im = [...row.querySelectorAll("img")].find(i => i.closest(".glthumb, .gl3t, .gl1e, a[href*='/g/']")); if (!im) continue;
+    seen.add(id); const src = [im.getAttribute("data-src"), im.getAttribute("src")].find(x => /^https?:/.test(x || "")); if (!src) continue;
+    const st = im.getAttribute("style") || "", px = k => +(st.match(new RegExp("(?:^|;)\\s*" + k + ":\\s*(\\d+)px")) || [])[1] || 0, when = row.querySelector('[id^="posted"]')?.textContent.trim() || "";
+    out.push({title: (row.querySelector(".glink")?.textContent || im.getAttribute("alt") || "").trim(), kind: "image", thumb: src, src, link, ts: pvTime(when.replace(" ", "T") + ":00Z"), snippet: "", w: px("width"), h: px("height"), cover: 1,
+      tags: [...row.querySelectorAll(".gt, .gtl, .gtw")].map(t => (t.getAttribute("title") || t.textContent).replace(/^\w+:/, "").trim().toLowerCase()).filter(Boolean)});
+  }
+  const last = out.length && (d.querySelector("#unext, #dnext")?.getAttribute("href") || "").match(/[?&]next=([\w-]+)/);
+  return {items: out, next: last ? last[1] : null};
+}
 // List pages of a picture board carry no dates, but post numbers only go up. So read the "Posted:" date
 // of a few posts (kept in this browser; a post's date never changes) and place the rest between them.
 // Without this, those posts sank under every dated source in the newest-first stream.
@@ -374,7 +423,7 @@ function pvPageItems(html, base, max = 80) {
     href.hash = ""; const k = href.href; if (seen.has(k) || k === new URL(base).href) continue;
     const im = a.querySelector("img"), m = pvMedia(k), title = (a.textContent || im?.getAttribute("alt") || "").replace(/\s+/g, " ").trim();
     if (m.kind !== "link" || im) {
-      const isrc = im ? new URL(im.getAttribute("src") || im.getAttribute("data-src") || "", base).href : m.src;
+      const isrc = im ? new URL(im.getAttribute("data-src") || im.getAttribute("src") || "", base).href : m.src;
       seen.add(k); out.push({title, kind: m.kind !== "link" ? m.kind : "image", thumb: isrc, src: m.kind !== "link" ? m.src : isrc, link: k, ts: 0, snippet: ""});
     } else if (href.host === host && title.length >= 3 && !/^(home|next|prev(ious)?|back|top|more|index|contents?|login|log in|sign up|search|about|faq|contact|help)\b/i.test(title) && href.pathname.length > 1) {
       const holder = a.closest("li, dt, dd, tr, p, article") || a.parentElement, around = (holder?.textContent || "").replace(/\s+/g, " ").trim();
@@ -525,7 +574,7 @@ function pvName(line) {
   const s = pvDetect(line); if (!s) return line;
   return s.kind === "lemmy" ? `${s.name}@${s.inst}` : s.kind === "bsky" ? "@" + s.actor : s.kind === "bsky-feed" ? `${s.actor} · ${s.rkey}` : s.kind === "redgifs" ? `${s.mode} · ${s.name}` :
     s.kind === "masto" ? `@${s.user}@${s.inst}` : s.kind === "masto-tag" ? `#${s.tag} on ${s.inst}` : s.kind === "tags" ? `Tag search on ${new URL(s.url).host.replace(/^www\./, "")}` : s.kind === "chan" ? `4chan /${s.board}/` :
-    s.kind === "gbooru" || s.kind === "dbooru" ? s.host + (s.tags ? " · " + s.tags.replace(/_/g, " ") : "") : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
+    s.kind === "gbooru" || s.kind === "dbooru" || s.kind === "gallery" ? s.host + (s.tags ? " · " + s.tags.replace(/_/g, " ") : "") : (() => { const u = new URL(s.url); return u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname : ""); })();
 }
 function pvAddLines(text) {
   const lines = String(text || "").split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
@@ -614,10 +663,11 @@ function pvManageHTML() {
   </div>`;
 }
 function pvMediaHTML(p, i) {
-  const ratio = p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}"` : "";
+  // Covers are small: show them near their own size instead of stretched and blurry.
+  const ratio = p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}${p.cover ? ";max-width:340px" : ""}"` : "";
   const err = "this.closest('.pv-m').classList.add('gone')";
   if (p.kind === "video") return `<div class="pv-m"${ratio}><video src="${esc(p.src)}" poster="${esc(p.thumb)}" muted loop playsinline controls preload="metadata" onerror="${err}"></video></div>`;
-  if (p.kind === "image" || p.kind === "gif") return `<button class="pv-m" data-pv-open="${i}" aria-label="Open full screen"${ratio}><img src="${esc(p.src || p.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="${p.ref ? "origin" : "no-referrer"}" onerror="if(this.dataset.t!=='1'&&'${esc(p.thumb)}'){this.dataset.t='1';this.src='${esc(p.thumb)}'}else{${err}}"></button>`;
+  if (p.kind === "image" || p.kind === "gif") return `<button class="pv-m" data-pv-open="${i}" aria-label="Open full screen"${ratio}><img src="${esc(p.src || p.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="${p.ref ? "origin" : "no-referrer"}" onload="if(this.naturalWidth<49&&this.naturalHeight<49)this.closest('.pv-post').hidden=true" onerror="if(this.dataset.t!=='1'&&'${esc(p.thumb)}'){this.dataset.t='1';this.src='${esc(p.thumb)}'}else{${err}}"></button>`;
   if (p.kind === "link" && p.thumb) return `<a class="pv-m" href="${esc(p.src || p.link)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${err}"></a>`;
   return "";
 }
