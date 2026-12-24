@@ -63,14 +63,16 @@ class NovelTest(unittest.TestCase):
 
 
 class DailyTest(unittest.TestCase):
-    ART = {"is_public_domain": True, "image_id": "x", "artwork_type_title": "Painting", "description": "<p>" + "Words about it. " * 40 + "</p>"}
+    ART = {"type": "Painting", "description": "<p>" + "An Impressionist's words about it. " * 20 + "</p>", "images": {"web": {"url": "https://x/w.jpg"}},
+           "creators": [{"role": "artist", "description": "Jo Doe (American, 1849-1916)"}]}
 
-    def test_art_pool_leaves_out_pottery_and_copyrighted(self):
-        rows = [dict(self.ART, id=1, title="A Street"), dict(self.ART, id=2, title="Vase with a Lid", artwork_type_title="Sculpture"), dict(self.ART, id=3, title="B", medium_display="Glazed earthenware"),
-                dict(self.ART, id=4, title="C", is_public_domain=False), dict(self.ART, id=5, title="D", artwork_type_title="Vessel")]
-        pool = reading.art_pool(lambda u: {"data": rows, "pagination": {"total_pages": 1}})
+    def test_art_pool_leaves_out_pottery(self):
+        rows = [dict(self.ART, id=1, title="A Street"), dict(self.ART, id=2, title="Vase with a Lid", type="Sculpture"), dict(self.ART, id=3, title="B", technique="glazed earthenware"),
+                dict(self.ART, id=4, title="C", type="Ceramic"), dict(self.ART, id=5, title="D", images={}), dict(self.ART, id=6, title="E", description="Short.")]
+        pool = reading.art_pool(lambda u: {"data": rows})
         self.assertEqual([a["id"] for a in pool], [1])
         self.assertNotIn("<", pool[0]["x"])
+        self.assertEqual((pool[0]["artist"], pool[0]["style"], pool[0]["big"]), ("Jo Doe", "Impressionism", "https://x/w.jpg"))
 
     def test_everything_down_keeps_the_last_good_copy(self):
         def down(*_):
