@@ -87,11 +87,19 @@
   const muted = a => (STATE.mutedAuthors || []).includes(a);
   const places = p => p.length < 2 ? esc(p[0] || "") : esc(p.slice(0, -1).join(", ")) + " and " + esc(p[p.length - 1]);
 
+  // ---- a prediction from the Game Room (play.js, fpState.calls) whose day has come: one quiet line on Today
+  function dueCalls() {
+    const d = new Date(), t = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const due = Object.values(st().calls || {}).filter(c => !c.off && !c.ans && c.due <= t);
+    return due.length ? `<p class="tk-since"><span><b>You called it:</b> ${esc(due[0].q)}${due.length > 1 ? ` and ${due.length - 1} more` : ""}</span><button data-view="room">Were you right?</button></p>` : "";
+  }
+
   // ---- Today
   async function today() {
     await load();
     const el = $("#tkt"); if (!el) return;
-    if (!TALK) { el.innerHTML = ""; return; }
+    const shot = dueCalls();
+    if (!TALK) { el.innerHTML = shot; return; }
     const by = new Map(DATA.stories.map(s => [s.key, s]));
     const ok = s => s && !STATE.hidden[s.key] && !(STATE.mutedSources || []).includes(s.source);
     const back = DATA.stories.filter(s => s.pre && SEEN[s.key] && ok(s) && (TALK.n[s.pre] || 0) - SEEN[s.key].n >= 3)
@@ -100,9 +108,9 @@
     const pool = (TALK.top || []).filter(x => ok(by.get(x.k)) && !muted(x.q.a) && !back.some(b => b.s.key === x.k)), used = new Set(), picks = [];
     for (const x of pool) if (!used.has(groupOf(x.b))) { used.add(groupOf(x.b)); picks.push(x); }
     for (const x of pool) if (!picks.includes(x)) picks.push(x);
-    if (!picks.length && !back.length) { el.innerHTML = ""; return; }
+    if (!picks.length && !back.length) { el.innerHTML = shot; return; }
     const n = isMobile() ? 3 : 4, shown = showAll ? picks : picks.slice(0, n);
-    el.innerHTML = `<section class="tk" aria-labelledby="tk-h"><span class="kicker" id="tk-h">Best conversations</span>
+    el.innerHTML = shot + `<section class="tk" aria-labelledby="tk-h"><span class="kicker" id="tk-h">Best conversations</span>
       <p class="note">Where people are going back and forth with each other right now. Picked by the replies between real people, not by votes or size; headlines written to start a fight are left out.</p>
       ${back.length ? `<ul class="tk-back" aria-label="Back to your conversations">${back.map(({s, d}) => `<li class="story" data-k="${esc(s.key)}"><a href="#" data-act="open">${esc(s.title)}</a><span class="meta"><b>${d} new comments</b> since you read it ${ago(SEEN[s.key].t)} ago</span></li>`).join("")}</ul>` : ""}
       <div class="tk-grid">${shown.map(card).join("")}</div>

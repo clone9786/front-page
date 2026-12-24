@@ -155,3 +155,20 @@ async function openSettings() {
     $("#aiMsg").textContent = r.ok ? "Works: " + r.text : "Problem: " + r.text;
   };
 }
+
+// PC only: links for opening Front Page on a phone (the hosted copy shows Sync here instead).
+async function openPhone() {
+  const info = await api("/api/info");
+  const links = info.phone_links || [];
+  const home = links.filter(l => !l.includes("//100.")), ts = links.filter(l => l.includes("//100."));
+  const box = links.length ? `<p><b>On the same Wi-Fi:</b> open this link on your phone (text or email it to yourself). It unlocks that phone once; after that, the bookmark or home-screen icon just works.</p>
+      ${home.map(l => `<code>${esc(l)}</code>`).join("")}
+      ${ts.length ? `<p><b>Anywhere (Tailscale):</b></p>${ts.map(l => `<code>${esc(l)}</code>`).join("")}` : ""}
+      <p><b>Make it an app:</b> iPhone: Share, then Add to Home Screen. Android: menu, then Add to Home screen.</p>
+      <p><b>First time only:</b> if Windows asks whether to let Python use networks, pick Private networks and Allow.</p>
+      ${ts.length ? "" : `<p><b>Away from home:</b> install Tailscale (free) on this PC and your phone, sign in to the same account on both, then restart Front Page. A second link that works anywhere will show up here.</p>`}
+      <p class="kbd">The PC has to be on with Front Page running. Only devices that opened a link with the key can get in.</p>`
+    : info.phone_enabled === false ? `<p>Phone access is off. Set "phone_access": true in config.json and restart.</p>`
+    : `<p>Open this on the PC itself to see the phone link.</p>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Use Front Page on your phone</h3>${box}<button class="btn" onclick="this.closest('.modal').remove()">Close</button></div></div>`);
+}

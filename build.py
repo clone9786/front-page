@@ -382,6 +382,8 @@ def build():
     shutil.copy(os.path.join(fp.HERE, "talk.js"), OUT)
     for f in ("swipe.js", "curve.js", "versus.js", "finder.js"):  # Private's decks and finders
         shutil.copy(os.path.join(fp.HERE, f), OUT)
+    for f in ("play.js", "world.json"):  # the Game Room and its map
+        shutil.copy(os.path.join(fp.HERE, f), OUT)
     shutil.copy(os.path.join(fp.HERE, "tcg.js"), OUT)
     if tcg_now:  # Pokémon sets and card prices, read by tcg.js only when the Pokémon Cards board is open
         with open(os.path.join(OUT, "data", "tcg.json"), "w", encoding="utf-8") as f:

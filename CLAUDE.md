@@ -166,6 +166,7 @@ Rules for color:
 | `frontpage.html` | The whole UI, one file, used by both versions. See the notes below the table. |
 | `weather.py` | Build-time weather from Open-Meteo for the place in `config.json` → `weather`; written to `stories.json` as `weather`. |
 | `tcg.py` / `tcg.js` | Pokémon sets and chase-card prices from TCGdex at build time (`data/tcg.json`), drawn on the Pokémon Cards board by the lazily loaded `tcg.js`. |
+| `play.js` / `world.json` | The Game Room tab (see 62), loaded on demand. |
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
@@ -327,6 +328,9 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Gallery indexes** (b, Dec 24): addresses with `f_search`/`f_cats` are kind `gallery` (`pvGalleries`: cover, title, tags, date; before, the page reader took a 16 px icon). These sites ban fast readers and the relay's address is shared, so one page at a time, 3 s apart, first pages kept an hour in `localStorage.fpPvGal`, and a ban page stops all asking until it expires. Don't work around the ban. The search always adds `PV_GAL_NOT`, because list pages show only part of a gallery's tags.
     - **`pvOK` / `PV_BAR`:** anything tagged or titled as involving minors is dropped everywhere in Private. Never remove it.
     - b said no to a session length and a story shelf; collections maybe later; creator pages: explain first. Don't write b's search words or site names in the repo.
+
+62. **The Game Room** (b, Dec 24, ideas 89 to 94: "all a new section"). Its own tab (view `room`, `play.js`, lazy; `world.json` is a public-domain Natural Earth outline read only by the map game). **Real or Onion** (ten headlines from the 30-day archive: The Onion vs UPI's odd news, the "Odd news" source on Weird Internet), **The news quiz** (`quizDeal`: a name that two or more outlets' headlines share, or a number, blanked out of a real headline; covers the 7 days before a Friday and changes on Fridays), **Put it in order** (Wikipedia's On this day, five events 12+ years apart, none with a year in the text), **Where on Earth** (three of `PLACES` a day; photo and text from Wikipedia), **Call your shot** (predictions in `fpState.calls`, so Sync carries them; one line on Today, from talk.js, when a day comes) and **The random door** (`DOORS`, hand-picked). Deals are seeded by date, so everyone's day is stable. No streaks, no leaderboards, no nagging: keep it that way. `tests/test_play.py`. The PC-only phone window moved to desk.js to make room.
+63. **b's picks from the 100 ideas** (Dec 24; the list is https://claude.ai/artifact/3QGVfPunMC3qY9keGTRthh): built in rounds. What b picked, and the notes on each, are in project memory `front-page-100-ideas.md`.
 
 ## Backlog (in rough order)
 
