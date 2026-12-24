@@ -22,6 +22,7 @@ import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 import webbrowser
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -222,11 +223,18 @@ RESOLVED = {}  # topic query -> list of community names (cached for the session 
 def resolve_lemmy_topic(inst, query, how_many):
     ck = f"{inst}|{query}|{how_many}"
     hit = RESOLVED.get(ck)
-    if hit and time.time() - hit["at"] < 86400:
+    # Kept 3 to 9 days, a different length for each topic. When they all ran out together, one build a day asked
+    # about 200 questions at once, ran into the server's rate limit and took 11 to 13 minutes.
+    if hit and time.time() - hit["at"] < 86400 * (3 + zlib.crc32(ck.encode()) % 144 / 24):
         return hit["names"]
     url = (f"https://{inst}/api/v3/search?q={urllib.parse.quote(query)}&type_=Communities"
            "&listing_type=All&sort=TopAll&limit=20")
-    data = get_json(url)
+    try:
+        data = get_json(url, tries=2 if hit else 5)
+    except Exception:
+        if hit:  # the old answer is still good; ask again next time
+            return hit["names"]
+        raise
     rows = []
     want = re.sub(r"[^a-z0-9]", "", query.lower())
     for cv in data.get("communities", []):
@@ -262,7 +270,8 @@ def fetch_lemmy_topic(src, cfg):
 
 
 def fetch_news(src, cfg):
-    q = urllib.parse.quote(src["query"] + " when:3d")
+    # A quiet subject can look further back: its max_age_days, when that's more than the usual 3 days.
+    q = urllib.parse.quote(f'{src["query"]} when:{max(3, src.get("max_age_days", 3))}d')
     url = f"https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
     return fetch_rss({"url": url, "name": src.get("name") or "News: " + src["query"],
                       "keywords": src.get("keywords", []), "limit": src.get("limit", 20)}, cfg)
@@ -959,7 +968,8 @@ def _run_backup(bk, src, cfg):
     """Fetch a source's backup search; items keep the source's name so votes and mutes still apply."""
     try:
         items = FETCHERS["news"]({"type": "news", "query": bk["query"], "name": src.get("name"),
-                                  "keywords": src.get("keywords", []), "limit": src.get("limit", 20)}, cfg)
+                                  "keywords": src.get("keywords", []), "limit": src.get("limit", 20),
+                                  "max_age_days": src.get("max_age_days", 3)}, cfg)
     except Exception as e:
         return [], f"backup search failed: {type(e).__name__}: {e}"
     for it in items:
