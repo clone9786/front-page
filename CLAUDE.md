@@ -72,10 +72,11 @@ Front Page gathers top stories from non-Reddit sources into "boards", each stand
 | `--panel` | #fffdf9 | #1b1b1b | cards, sheets, modals |
 | `--sunk` | #efebe3 | #242424 | segmented controls, image placeholders |
 | `--line` | #e2dcd0 | #2c2c2c | hairlines |
-| `--text` / `--dim` / `--faint` | #1c1a17 / #5f5a52 / #8f887c | #ece9e4 / #aaa49b / #7d776f | text levels |
+| `--text` / `--dim` / `--faint` | #1c1a17 / #5f5a52 / #6e675c | #ece9e4 / #aaa49b / #968f85 | text levels |
 | `--accent` | #c2410c | #fb923c | kickers, active tab, upvote |
 | `--down` | #4b63c9 | #8ea2ff | downvote |
 | `--link` | #1d4ed8 | #93b4ff | links |
+| `--warn` / `--err` | #8a5a00 / #b42318 | #eab308 / #f97066 | "new account" tag, failed lookups |
 
 Rules for color:
 
@@ -128,7 +129,7 @@ Rules for color:
   - Screenshots for b at milestones use deviceScaleFactor 2.
 - **Accessibility:** semantic elements (buttons are `<button>`, headings in order), visible focus, `alt`/aria labels on icon buttons, works with `prefers-reduced-motion`, contrast as above.
 - **Performance budgets:**
-  - `index.html` plus `static.js` under 145 KB **as shipped** (a test measures it; 134 KB on Dec 24). The build ships code without its whole-line comments (`build.lean`), so comments cost readers nothing; write them.
+  - `index.html` plus `static.js` under 145 KB **as shipped** (a test measures it; 142 KB on Dec 25, so new code goes in a lazy file). The build ships code without its whole-line comments (`build.lean`), so comments cost readers nothing; write them.
   - `stories.json` (the edition, loaded first) under about 2.5 MB (see 49 for what's left out and rebuilt by `fillS`). Live Dec 14 after the split: 2.47 MB (0.56 MB gzipped, was 3.63 / 0.82), 2,212 of 3,411 stories. Older stories and full text live in per-board files (see 39). Next trim: `related`/`also` details.
   - First render under 1 second on a mid-range phone after the data arrives.
   - Load no third-party scripts or fonts.
@@ -400,6 +401,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Lemmy topic lookups are kept 3 to 9 days, a different length for each topic, and an old answer is used when a lookup fails. They used to run out together, so one build a day hit the server's rate limit and took 11 to 13 minutes.
     - Blog of the APA answers runners with 429 or times out on some days; its backup search covers it.
     - About 27 "not OK" sources in the count are optional Lemmy topics with no community. That's expected.
+
+74. **Easier to read** (Dec 25; the sections from before Dec 24, polish only).
+    - **Contrast:** `--faint` (source, age, counts, notes: most small text) was 3.2:1 to 4.2:1; now 4.6:1 or better on `--bg`, `--panel` and `--sunk`. Undo in the toast was the accent on the inverted background (1.9:1 in dark mode); it now takes the toast's own color. `tests/test_access.py` checks tokens and every mood in both themes.
+    - **Headlines are links** (`hla`): use it for any new headline. A tap or Enter opens the story here; a new-tab click opens the source. Board names and the logo are buttons.
+    - **Focus:** `keepFocus` puts the keyboard back on the same button after a redraw; opening a story focuses `#detail`, closing it returns to where you were (`OPEN_AT`). `overlay(el)` makes the page behind a sheet or dialog inert. Any `body > .modal` gets a name, a ✕ and focus from one observer (not in Private).
+    - **Phones:** 40px targets for older sections come from one rule in the 900px block; it leaves Private out. Replies no longer indent under the avatar. In lists the board has its own line above source, age and comments. A long story text folds with "Show all of it" instead of scrolling in a small box.
+    - `cut()` ends previews on a whole word. Latest, Unread, Saved, Hidden and search have a heading (`.pg-h`); Wallpapers has the Pictures masthead.
 
 ## Backlog (in rough order)
 

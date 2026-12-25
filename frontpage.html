@@ -16,12 +16,12 @@
 <style>
   /* Front Page: an editorial reader, not a forum clone. Paper-and-ink in light mode, ink-and-lamp in dark. */
   :root { color-scheme: light dark;
-    --bg:#f7f4ee; --panel:#fffdf9; --sunk:#efebe3; --line:#e2dcd0; --text:#1c1a17; --dim:#5f5a52; --faint:#8f887c;
+    --bg:#f7f4ee; --panel:#fffdf9; --sunk:#efebe3; --line:#e2dcd0; --text:#1c1a17; --dim:#5f5a52; --faint:#6e675c; --warn:#8a5a00; --err:#b42318;
     --accent:#c2410c; --accent-soft:#fbe7dc; --up:#c2410c; --down:#4b63c9; --link:#1d4ed8;
     --serif:"Iowan Old Style","Charter","Source Serif Pro","Georgia",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --r:12px; --shadow:0 1px 2px #0000000d, 0 4px 14px #0000000a; }
   @media (prefers-color-scheme: dark) { :root {
-    --bg:#121212; --panel:#1b1b1b; --sunk:#242424; --line:#2c2c2c; --text:#ece9e4; --dim:#aaa49b; --faint:#7d776f;
+    --bg:#121212; --panel:#1b1b1b; --sunk:#242424; --line:#2c2c2c; --text:#ece9e4; --dim:#aaa49b; --faint:#968f85; --warn:#eab308; --err:#f97066;
     --accent:#fb923c; --accent-soft:#3a2416; --up:#fb923c; --down:#8ea2ff; --link:#93b4ff; --shadow:none; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 var(--sans); }
@@ -32,10 +32,22 @@
   .btn:hover { border-color:var(--faint); }
   select { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:6px 10px; font-size:14px; }
 
+  /* Keyboard focus is always visible, and never hides under the sticky header or the bottom bar. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  #list:focus, #detail:focus { outline:none; }
+  :where(#list) :where(a, button, summary) { scroll-margin:110px 0 80px; }
+  ::placeholder { color:var(--faint); opacity:1; }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .skip { position:fixed; left:12px; top:-60px; z-index:80; } .skip:focus { top:12px; }
+  /* A link inside a sentence is underlined, so color isn't the only sign that it's a link. */
+  :where(.intro, .kbd, .note, .bnote, .fine, .thread-h, .who, .tk-who, .art-h, .empty, .card2, .modal p, .c .txt, .storybody, .art p, .ani-note, .tcg-f) a:not(.btn) { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
+
+  .games-h .note a, .ani-note a, .tcg-f a { text-decoration:underline !important; text-underline-offset:2px; }
+
   /* masthead */
   header.top { position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }
   .bar { display:flex; align-items:center; gap:14px; max-width:1240px; margin:0 auto; padding:10px 20px 6px; }
-  .brand { font:700 26px/1 var(--serif); letter-spacing:-.02em; color:var(--text); cursor:pointer; white-space:nowrap; }
+  .brand { background:none; border:none; padding:0; font:700 26px/1 var(--serif); letter-spacing:-.02em; color:var(--text); cursor:pointer; white-space:nowrap; }
   .brand b { color:var(--accent); }
   .dateline { color:var(--faint); font-size:13px; white-space:nowrap; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .seg { flex:none; display:flex; gap:2px; background:var(--sunk); border-radius:999px; padding:3px; margin-left:8px; }
@@ -44,12 +56,14 @@
   .tools { margin-left:auto; flex:none; min-width:0; justify-content:flex-end; display:flex; gap:8px; align-items:center; }
   .tools .btn { flex:none; }
   #q { width:170px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
-  @media (max-width:1380px) { #q { width:118px; } #sort { max-width:116px; } }
+  #q, .modal :is(input:not([type=checkbox]), textarea) { border-color:var(--faint) !important; }
+  @media (max-width:1380px) { .dateline .upd { display:none; } #q { width:118px; } #sort { max-width:116px; } }
   .sections { display:flex; align-items:center; gap:10px; max-width:1240px; margin:0 auto; padding:0 20px; }
   #allSections { flex:none; border:none; background:none; font-weight:600; font-size:14px; cursor:pointer; padding:8px 0; color:var(--text); }
   .tabs { display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(90deg,#000 92%,transparent); }
   .tabs::-webkit-scrollbar { display:none; }
   .tab { flex:none; background:none; border:none; border-bottom:2px solid transparent; color:var(--dim); padding:8px 0 7px; cursor:pointer; font-size:14px; white-space:nowrap; }
+  .tab:focus-visible, .dtabs button:focus-visible { outline-offset:-3px; }
   .tab.on { color:var(--text); border-bottom-color:var(--accent); font-weight:600; }
   .tab .n { color:var(--faint); font-size:11px; margin-left:3px; font-variant-numeric:tabular-nums; }
 
@@ -60,12 +74,14 @@
   .kicker { font:600 12px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
   .meta { color:var(--faint); font-size:13px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
   .meta .src { color:var(--dim); font-weight:600; }
+  .meta .dot { white-space:nowrap; }
   .meta .dot::before { content:"·"; margin-right:6px; }
   .story { cursor:pointer; position:relative; }
   .story.read .hl { color:var(--faint); }
-  .story.new .hl::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin:0 7px 0 1px; vertical-align:.18em; }
+  .story.new .hl::before { content:""; content:"" / "New:"; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin:0 7px 0 1px; vertical-align:.18em; }
   .story.sel .hl { color:var(--accent); }
   .hl { font-family:var(--serif); font-weight:700; letter-spacing:-.01em; color:var(--text); margin:0; overflow-wrap:anywhere; }
+  .hl a, .hl a:hover { color:inherit; text-decoration:inherit; }
   .story:hover .hl { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
   .dek { color:var(--dim); margin:6px 0 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .ph { background:var(--sunk); border-radius:var(--r); overflow:hidden; }
@@ -84,10 +100,11 @@
   .fronts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px 28px; padding-top:22px; }
   .group-h { grid-column:1/-1; margin:14px 0 -12px; font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); }
   .front { border-top:3px solid var(--text); padding-top:10px; min-width:0; }
-  .front-h { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
-  .front-h button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:13px; padding:0; }
-  .front-h .name { font:700 19px/1.2 var(--serif); cursor:pointer; }
+  .front-h { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
+  .front-h button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:13px; padding:4px 0; }
+  .front-h h3 { margin:0; min-width:0; } .front-h .name { font:700 19px/1.2 var(--serif); color:var(--text); text-align:left; }
   .front .card .hl { font-size:19px; }
+  .front .card { padding-bottom:10px; }
   .front .mini { padding:10px 0; border-top:1px solid var(--line); }
   .mini .hl { font-size:16px; line-height:1.3; font-weight:600; }
   .split .lead, .split .lead.noimg { grid-template-columns:1fr; }
@@ -101,16 +118,19 @@
   .row .dek { font-size:14px; -webkit-line-clamp:2; }
   .row .ph { flex:none; width:112px; height:84px; border-radius:10px; }
   .acts { display:flex; gap:2px; margin-left:auto; }
+  .acts button, .acts a { min-width:32px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
   .acts button { background:none; border:none; color:var(--faint); cursor:pointer; padding:2px 6px; border-radius:6px; font-size:13px; }
   .acts button:hover { background:var(--sunk); color:var(--text); }
   .acts .on { color:var(--up); } .acts .d.on { color:var(--down); }
   .row-h { display:flex; justify-content:space-between; align-items:center; margin:26px 0 4px; }
   .empty { color:var(--dim); padding:18px 0; }
   .intro { color:var(--dim); font-size:14px; margin:0 0 10px; }
+  .pg-h h1 { font:700 27px/1.2 var(--serif); letter-spacing:-.015em; margin:0 0 4px; overflow-wrap:anywhere; }
   .since { display:inline-flex; align-items:center; min-height:36px; margin:0 0 14px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--dim); font:14px var(--sans); cursor:pointer; }
   .since:hover { color:var(--text); }
-  .card .meta { flex-wrap:nowrap; overflow:hidden; white-space:nowrap; }
-  .card .meta > * { flex:none; } .card .meta > :last-child { flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; }
+  /* One line of details: whatever doesn't fit is left off whole, never cut mid-word. */
+  .card .meta, .nw-list .meta, .nw-item .meta { height:1.5em; overflow:hidden; white-space:nowrap; }
+  .card .meta .src, .nw-list .meta .src, .nw-item .meta .src { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   .since .nd { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:7px; vertical-align:.1em; }
 
   /* reading pane */
@@ -131,7 +151,9 @@
   .reader .hero img { height:auto; max-height:80vh; object-fit:contain; }
   .reader h2 { font:700 30px/1.15 var(--serif); letter-spacing:-.015em; margin:8px 0 6px; overflow-wrap:anywhere; }
   .reader h2 a { color:inherit; }
-  .storybody { white-space:pre-wrap; font:17px/1.6 var(--serif); color:var(--text); margin:14px 0 4px; max-height:340px; overflow:auto; overflow-wrap:anywhere; }
+  .storybody { white-space:pre-wrap; font:17px/1.6 var(--serif); color:var(--text); margin:14px 0 4px; overflow-wrap:anywhere; }
+  .storybody.clamp { max-height:340px; overflow:hidden; -webkit-mask-image:linear-gradient(#000 78%, transparent); mask-image:linear-gradient(#000 78%, transparent); }
+  .sb-more { background:none; border:none; padding:0; min-height:40px; color:var(--link); font:600 14px var(--sans); cursor:pointer; }
   .why { color:var(--faint); font-size:13px; margin:10px 0 0; }
   .why b { color:var(--dim); font-weight:600; }
   .cov { margin:18px 0 0; padding:14px 16px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
@@ -148,7 +170,7 @@
   .dtabs { display:flex; gap:2px; background:var(--sunk); border-radius:999px; padding:3px; margin:20px 0 14px; overflow-x:auto; scrollbar-width:none; }
   .dtabs .tab { padding:6px 12px; border:none; border-radius:999px; }
   .dtabs .tab.on { background:var(--panel); box-shadow:var(--shadow); }
-  .csort { font-size:13px; color:var(--faint); } .csort button { background:none; border:none; color:var(--dim); cursor:pointer; padding:0 4px; } .csort .on { color:var(--text); font-weight:600; }
+  .csort { font-size:13px; color:var(--faint); } .csort button { background:none; border:none; color:var(--dim); cursor:pointer; padding:0 6px; min-height:32px; } .csort .on { color:var(--text); font-weight:600; text-decoration:underline; text-underline-offset:4px; }
   .places { display:flex; gap:6px; overflow-x:auto; margin:4px 0 10px; scrollbar-width:none; } .places button { flex:none; border:1px solid var(--line); background:var(--panel); color:var(--dim); border-radius:999px; padding:6px 12px; min-height:36px; font-size:14px; cursor:pointer; } .places [aria-pressed=true] { color:var(--text); border-color:var(--text); font-weight:600; } .places small { color:var(--faint); font-size:11px; }
   .thread-h { margin:22px 0 8px; font-size:12px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; }
   .c { margin:12px 0 0; }
@@ -160,12 +182,12 @@
   .c .kids .txt { margin-left:29px; }
   .c .txt.clamp { max-height:12em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); }
   .c .more { background:none; border:none; color:var(--link); cursor:pointer; font-size:13px; padding:0 0 0 29px; }
-  .c .tog { background:none; border:none; color:var(--faint); cursor:pointer; font-size:12px; padding:0; margin-left:auto; }
+  .c .tog { background:none; border:none; color:var(--faint); cursor:pointer; font-size:16px; line-height:1; padding:0; min-width:32px; min-height:32px; margin:-5px 0 -5px auto; border-radius:999px; } .c .tog:hover { background:var(--sunk); color:var(--text); }
   .c.collapsed > .txt, .c.collapsed > .kids, .c.collapsed > .more { display:none; }
-  .new-acct { color:#a16207; font-size:11px; border:1px solid #e9c46a; border-radius:4px; padding:0 4px; }
+  .new-acct { color:var(--warn); font-size:11px; border:1px solid currentColor; border-radius:4px; padding:0 4px; }
   .ai { background:var(--accent-soft); border-radius:var(--r); padding:14px 16px; white-space:pre-wrap; line-height:1.6; }
   .ai .label { font-size:12px; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; font-weight:600; }
-  .err { color:#b42318; font-size:13px; }
+  .err { color:var(--err); font-size:13px; }
   .card2 { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; margin:10px 0; }
   .card2 .txt { white-space:pre-wrap; margin-top:4px; overflow-wrap:anywhere; }
   /* Diamond Ledger forecasts: a model's numbers, labeled as such, never styled like news */
@@ -245,7 +267,6 @@
   .nw-list .hl, .nw-item .hl, .nw-latest .hl { font-size:17px; line-height:1.25; }
   .nw-list .meta, .nw-item .meta { margin-top:4px; }
   .meta .reach { color:var(--dim); }
-  .nw-list .meta, .nw-item .meta { flex-wrap:nowrap; white-space:nowrap; overflow:hidden; }
   main.split .nw-top { grid-template-columns:1fr; }
   main.split .nw-lead .hl { font-size:27px; }
   main.split .nw-list { border-left:none; padding-left:0; }
@@ -255,7 +276,7 @@
   .nw-also { margin:18px 0 0; border-top:1px solid var(--line); }
   .nw-also ul { list-style:none; margin:0; padding:0; }
   .nw-also a { color:var(--text); }
-  .nw-also h4 { font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:14px 0 4px; }
+  .nw-also h3 { font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:14px 0 4px; }
   .nw-also li { padding:8px 0; border-bottom:1px solid var(--line); font:600 16px/1.3 var(--serif); }
   .nw-also li span { display:block; font:13px var(--sans); color:var(--faint); margin-top:3px; }
   .nw-item { padding:10px 0; border-top:1px solid var(--line); }
@@ -279,6 +300,7 @@
   @media (max-width: 900px) { .gal { columns:2; column-gap:8px; } .gal-i { margin-bottom:8px; } }
   .modal { position:fixed; inset:0; background:#0008; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
   .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; max-width:600px; width:100%; max-height:88vh; overflow:auto; }
+  .modal-x { float:right; margin:-10px -10px 0 8px; width:40px; height:40px; border:none; border-radius:999px; background:none; color:var(--dim); font-size:22px; line-height:1; cursor:pointer; } .modal-x:hover { background:var(--sunk); color:var(--text); }
   .modal code { background:var(--sunk); padding:6px 8px; border-radius:6px; display:block; margin:6px 0; overflow-wrap:anywhere; user-select:all; }
   .modal input, .modal textarea { background:var(--bg) !important; color:var(--text) !important; }
   .banner { padding:9px 16px; font-size:13px; background:#7f1d1d; color:#fff; }
@@ -288,9 +310,9 @@
     .jump { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -20px 4px; padding:2px 20px 10px; } .jump::-webkit-scrollbar { display:none; }
     .jump button { flex:none; min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--text); font:14px var(--sans); cursor:pointer; } }
   #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(80px + env(safe-area-inset-bottom)); z-index:70; background:var(--text); color:var(--bg); border-radius:18px; padding:9px 16px; font-size:14px; box-shadow:0 4px 16px #0005; display:none; width:max-content; max-width:92vw; text-align:center; line-height:1.35; }
-  #toast button { background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; margin-left:10px; white-space:nowrap; min-height:24px; }
+  #toast button { background:none; border:none; color:inherit; text-decoration:underline; text-underline-offset:3px; font-weight:700; cursor:pointer; margin-left:6px; padding:0 6px; white-space:nowrap; min-height:32px; }
   .prefs td { padding:4px 8px 4px 0; } .prefs .bar { display:inline-block; height:8px; border-radius:4px; vertical-align:middle; }
-  .prefs .x { background:none; border:none; color:var(--dim); cursor:pointer; }
+  .prefs .x { background:none; border:none; color:var(--dim); cursor:pointer; min-width:32px; min-height:32px; }
 
   /* sections sheet + bottom nav */
   #sheet { position:fixed; inset:0; z-index:50; background:#0007; display:none; }
@@ -313,7 +335,7 @@
   @media (max-width: 1100px) { .dateline { display:none; } #q { width:120px; } .tools { gap:6px; } }
   @media (max-width: 1000px) { #markRead { display:none; } }
   @media (max-width: 900px) {
-    .games-row { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -16px; padding:0 16px 2px; }
+    .games-row { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-left:16px; scrollbar-width:none; margin:0 -16px; padding:0 16px 2px; }
     .games-row::-webkit-scrollbar { display:none; }
     .games-row > .game, .games-row > .gcol { flex:0 0 78%; max-width:300px; scroll-snap-align:start; }
     .gcol .game { flex:none; }
@@ -339,10 +361,22 @@
     .row .ph { width:84px; height:84px; }
     .row .hl { font-size:17px; }
     .acts { display:none; }
+    /* the board gets its own line, so the source, age and comments stay together under it */
+    .row .meta { row-gap:4px; margin-top:10px; } .row .meta .kicker { flex-basis:100%; } .row .meta .kicker + .src::before { display:none; }
+    /* replies: text runs the full width under the name, so a deep thread doesn't squeeze into a thin column */
+    .c .txt, .c .kids .txt { margin-left:0; } .c .more { padding-left:0; min-height:40px; } .c .kids { margin-left:0; padding-left:12px; }
+    .c .tog { min-width:40px; min-height:40px; margin-block:-9px; } .c .tk-sv { min-height:40px; margin-block:-9px; }
+    .csort button { min-height:40px; min-width:44px; } .places button { min-height:40px; }
+    /* a comfortable thumb target for everything (Private keeps its own sizes) */
+    html:not([data-mood=private]) :is(.btn, .group button, .tcg-link, .modal .btn, .art-h .btn, .prefs .x, .dtabs .tab, .ani-tabs button, .ani-chips button, .tcg-seg button, .tcg-pill, .dk-pick, .bd, .watchq) { min-height:40px; min-width:40px; }
+    a.btn { display:inline-flex; align-items:center; }
+    .brand, .front-h button, #allSections, .tab, #health summary, .cov summary { min-height:40px; }
+    #health summary { padding:10px 0; }
+    .modal :is(input:not([type=checkbox]), textarea, select) { font-size:16px !important; min-height:40px; }
     #detail { position:fixed; inset:0; z-index:40; background:var(--bg); overflow:auto; padding:0 18px 110px; padding-top:env(safe-area-inset-top); }
     main.split #detail { display:block; position:fixed; height:auto; top:0; border:none; padding:0 18px 110px; padding-top:env(safe-area-inset-top); }
     .dtop .lbl { display:none; }
-    .dtop { gap:6px; }
+    .dtop { gap:6px; } .dtop .btn { padding-inline:11px; }
     .dtop { position:sticky; top:0; background:var(--bg); z-index:2; border-bottom:1px solid var(--line); margin:0 -18px 8px; padding:10px 18px; }
     .reader h2 { font-size:25px; }
     .reader .hero { margin:0 -18px 14px; border-radius:0; }
@@ -352,21 +386,23 @@
     nav.bottom button.on { color:var(--accent); }
     main.split ~ nav.bottom { display:none; }
   }
+  @media (max-width: 359px) { .dtop { gap:2px; } html .dtop.dtop .btn { padding-inline:7px; min-width:36px; } }
 </style>
 <link rel="stylesheet" href="moods.css">
 </head>
 <body>
+<button class="btn skip" id="skip">Skip to the stories</button>
 <header class="top">
   <div class="bar">
-    <span class="brand" data-b="Front page">Front<b>.</b>Page</span>
+    <button class="brand" data-b="Front page" aria-label="Front Page, home">Front<b>.</b>Page</button>
     <span class="dateline" id="status"></span>
-    <nav class="seg" id="seg">
+    <nav class="seg" id="seg" aria-label="Views">
       <button data-view="today">Today</button><button data-view="news">News</button><button data-view="feed">Latest</button><button data-view="unread">Unread</button><button data-view="saved">Saved</button><button data-view="private" class="pv-on" hidden>Private</button>
     </nav>
     <div class="tools">
       <button class="btn" id="searchBtn" title="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-3px;pointer-events:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <input id="q" type="search" placeholder="Search" aria-label="Search every board" autocomplete="off">
-      <select id="sort" title="Order" class="hide-m">
+      <select id="sort" title="Order" aria-label="Order of stories" class="hide-m">
         <option value="hot">Balanced</option><option value="new">Newest</option>
         <option value="top">Top today</option><option value="topw">Top week</option><option value="discussed">Most discussed</option>
       </select>
@@ -374,35 +410,40 @@
       <button class="btn" id="mutes" title="Sources you boosted or hid, muted words, where your subreddits went">Tune</button>
       <button class="btn" id="phone">Phone</button>
       <button class="btn" id="settings">Settings</button>
-      <button class="btn" id="refresh" title="Refresh">&#8635;</button>
+      <button class="btn" id="refresh" title="Refresh" aria-label="Refresh">&#8635;</button>
     </div>
   </div>
-  <div class="sections"><button id="allSections" title="All sections">&#9776; Sections</button><div class="tabs" id="boards"></div></div>
+  <nav class="sections" aria-label="Sections"><button id="allSections" title="All sections" aria-haspopup="dialog">&#9776; Sections</button><div class="tabs" id="boards"></div></nav>
   <select id="view" hidden>
     <option value="today">Today</option><option value="news">News</option><option value="feed">Latest</option><option value="unread">Unread</option>
     <option value="saved">Saved</option><option value="hidden">Hidden</option><option value="private">Private</option><option value="sports">Sports Desk</option><option value="kitchen">Kitchen Table</option><option value="mission">Mission Control</option><option value="sideb">Side B</option><option value="lingo">Passport</option><option value="room">Game Room</option><option value="read">Reading Room</option><option value="town">Around Town</option><option value="film">At the Movies</option>
   </select>
 </header>
 <main id="main">
-  <section><div id="list"></div><div id="health"></div></section>
-  <aside id="detail"></aside>
+  <section id="feed"><div id="list" tabindex="-1"></div><div id="health"></div></section>
+  <section id="detail" tabindex="-1" aria-label="Story"></section>
 </main>
-<nav class="bottom" id="bottomnav">
-  <button data-view="today"><span class="i">&#9783;</span>Today</button>
-  <button data-view="news"><span class="i">&#9636;</span>News</button>
-  <button data-view="feed"><span class="i">&#8801;</span>Latest</button>
-  <button data-nav="sections"><span class="i">&#9638;</span>Sections</button>
-  <button data-nav="more"><span class="i">&#8943;</span>More</button>
+<nav class="bottom" id="bottomnav" aria-label="Main">
+  <button data-view="today"><span class="i" aria-hidden="true">&#9783;</span>Today</button>
+  <button data-view="news"><span class="i" aria-hidden="true">&#9636;</span>News</button>
+  <button data-view="feed"><span class="i" aria-hidden="true">&#8801;</span>Latest</button>
+  <button data-nav="sections" aria-haspopup="dialog"><span class="i" aria-hidden="true">&#9638;</span>Sections</button>
+  <button data-nav="more" aria-haspopup="dialog"><span class="i" aria-hidden="true">&#8943;</span>More</button>
 </nav>
-<div id="sheet"></div>
+<div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
 <button id="nextThread">Next thread &#8595;</button>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
+<div id="say" class="vh" role="status"></div>
 <script>
 const VERSION = "0.9";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const linkify = s => esc(s).replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
 const ago = ts => { const m = (Date.now()/1000 - ts)/60; if (m < 60) return Math.max(1, Math.round(m)) + "m"; if (m < 1440) return Math.round(m/60) + "h"; return Math.round(m/1440) + "d"; };
+// A headline is a real link: a tap or Enter opens the story page, and a new-tab click opens the source.
+const hla = (s, t) => `<a href="${esc(s.url || s.thread_url || "#")}" data-act="open">${esc(t ?? s.title)}</a>`;
+// A short preview that ends on a whole word. Previews arrive already cut to length, often mid-word.
+const cut = (t, n) => { t = String(t || "").trim(); const c = t.length > n ? t.slice(0, n) : t; return c.length < 120 && c === t || c === t && /[.!?…"'”’)]$/.test(t) ? t : c.replace(/[\s,;:.]*\s\S*$/, "") + "…"; };
 const isMobile = () => matchMedia("(max-width: 900px)").matches;
 
 let DATA = {stories:[], boards:[], health:[]};
@@ -539,7 +580,7 @@ const GROUPS = [["Screen", ["Film & TV", "Fandoms", "Anime & Manga", "Screenwrit
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, bs]) => bs.map(b => [b, g])));
 const groupOf = b => GROUP_OF[b] || "More";
 // Each section has its own mood (moods.css): colors and a masthead that fit it. Only looks, never ranking.
-const moodOf = b => groupOf(b).toLowerCase().replace(/[^a-z]+/g, "-"), kick = b => `<span class="kicker" data-mood="${moodOf(b)}">${esc(b)}</span>`;
+const moodOf = b => b && b === DATA.newsroom ? "news" : groupOf(b).toLowerCase().replace(/[^a-z]+/g, "-"), kick = b => `<span class="kicker" data-mood="${moodOf(b)}">${esc(b)}</span>`;
 // Picture boards (config "gallery": true, e.g. Wallpapers) live only in their own tab: never on Today,
 // Latest, Unread or search from the front page, so a wall of images can't crowd out the news.
 const isGal = b => (DATA.gallery || []).includes(b);
@@ -561,10 +602,10 @@ const ROOMS = [["sports", "Sports Desk", "sports.js"], ["film", "At the Movies",
 function renderBoards() {
   const unread = unreadCounts();
   const inPrivate = ["private", ...RM].includes($("#view").value);
-  const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? "on" : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
+  const tab = b => `<button class="tab ${b === board && !inPrivate && $("#view").value !== "news" ? 'on" aria-current="page' : ""}" data-b="${esc(b)}">${b === "Front page" ? "Front page" : esc(b)}${b !== "Front page" && unread[b] ? `<span class="n">${unread[b]}</span>` : ""}</button>`;
   $("#boards").innerHTML = tab("Front page") + (PV.on ? `<button class="tab" data-view="private">Private</button>` : "") + ROOMS.map(([v, n]) => `<button class="tab" data-view="${v}">${n}</button>`).join("") + DATA.boards.filter(b => b !== DATA.newsroom).map(tab).join("");
   const v = $("#view").value;
-  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === v));
+  document.querySelectorAll("[data-view]").forEach(x => { x.classList.toggle("on", x.dataset.view === v); x.dataset.view === v ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
   const on = $("#boards .tab.on"), bar = $("#boards"); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   $("#sort").style.display = ["today", "private", "news", ...RM].includes(v) ? "none" : "";
 }
@@ -572,17 +613,41 @@ function openSheet(kind) {
   const unread = unreadCounts(), known = new Set(GROUPS.flatMap(g => g[1]));
   const groups = GROUPS.map(([n, bs]) => [n, bs.filter(b => DATA.boards.includes(b) && b !== DATA.newsroom)]).filter(g => g[1].length);
   const rest = DATA.boards.filter(b => !known.has(b) && b !== DATA.newsroom); if (rest.length) groups.push(["More", rest]);
-  const btn = b => `<button class="${b === board ? "on" : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
+  const btn = b => `<button class="${b === board ? 'on" aria-current="page' : ""}" data-b="${esc(b)}">${esc(b)}<span class="n">${unread[b] || ""}</span></button>`;
   const body = kind === "more"
     ? `<div class="sheet-acts">${[["saved", "Saved"], ["unread", "Unread"], ["hidden", "Hidden"], ...(PV.on ? [["private", "Private"]] : [])].map(([v, l]) => `<button data-view="${v}">${l}</button>`).join("")}
         <button data-click="mutes">Tune your feed</button><button data-click="phone">${esc($("#phone").textContent)}</button>
         <button data-click="markRead">Mark this list read</button><button data-click="refresh">Refresh</button>
         <button data-click="settings">Settings</button><button data-sort="1">Order: ${esc($("#sort").selectedOptions[0].text)}</button></div>`
-    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}${DATA.newsroom ? `<button class="${$("#view").value === "news" ? "on" : ""}" data-view="news">News<span class="n"></span></button>` : ""}${PV.on ? `<button class="${$("#view").value === "private" ? "on" : ""}" data-view="private">Private<span class="n"></span></button>` : ""}${ROOMS.map(([v, n]) => `<button class="${$("#view").value === v ? "on" : ""}" data-view="${v}">${n}<span class="n"></span></button>`).join("")}</div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
+    : `<div class="groups"><div class="group"><h4>Everything</h4>${btn("Front page")}${DATA.newsroom ? `<button class="${$("#view").value === "news" ? 'on" aria-current="page' : ""}" data-view="news">News<span class="n"></span></button>` : ""}${PV.on ? `<button class="${$("#view").value === "private" ? "on" : ""}" data-view="private">Private<span class="n"></span></button>` : ""}${ROOMS.map(([v, n]) => `<button class="${$("#view").value === v ? 'on" aria-current="page' : ""}" data-view="${v}">${n}<span class="n"></span></button>`).join("")}</div>${groups.map(([n, bs]) => `<div class="group"><h4>${esc(n)}</h4>${bs.map(btn).join("")}</div>`).join("")}</div>`;
   $("#sheet").innerHTML = `<div class="pane"><div class="grip"></div>${body}</div>`;
-  $("#sheet").classList.add("open");
+  $("#sheet").setAttribute("aria-label", kind === "more" ? "More" : "Sections");
+  overlay($("#sheet"));
+  $("#sheet").classList.add("open"); $("#sheet").focus({preventScroll: true});
 }
-function closeSheet() { $("#sheet").classList.remove("open"); }
+function closeSheet() { if (!$("#sheet").classList.contains("open")) return; $("#sheet").classList.remove("open"); overlay(null); }
+// While a sheet or dialog is open the page behind it can't be tabbed into; closing it puts you back where you were.
+let OVER_FROM = null;
+function overlay(el) {
+  if (el && !OVER_FROM) OVER_FROM = document.activeElement;
+  for (const x of document.querySelectorAll("header.top, main, nav.bottom, #skip, #nextThread")) x.inert = !!el;
+  if (!el) { behindStory(); if (OVER_FROM?.isConnected && OVER_FROM !== document.body) OVER_FROM.focus({preventScroll: true}); OVER_FROM = null; }
+}
+// On a phone a story covers the whole screen, so what's under it is out of reach too.
+function behindStory() { const on = !!selected && isMobile(); for (const x of [$("header.top"), $("#feed"), $("#skip")]) x.inert = on; }
+matchMedia("(max-width: 900px)").addEventListener("change", () => { if (!OVER_FROM) behindStory(); });
+// Every dialog (Tune, Sync, Settings) gets a name, a close button at the top, and the keyboard.
+new MutationObserver(() => {
+  const m = [...document.querySelectorAll("body > .modal")].pop();
+  if (!m) { if (MODAL_ON) { MODAL_ON = false; overlay(null); } return; }
+  if (m.dataset.ready || $("#view").value === "private") return;
+  m.dataset.ready = 1; MODAL_ON = true; overlay(m);
+  const box = m.querySelector(".box") || m, h = box.querySelector("h2, h3");
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); if (h) box.setAttribute("aria-label", h.textContent); box.tabIndex = -1; box.style.outline = "0";
+  if (!box.querySelector(".modal-x")) { box.insertAdjacentHTML("afterbegin", `<button class="modal-x" aria-label="Close">&times;</button>`); box.firstChild.onclick = () => m.remove(); }
+  box.focus({preventScroll: true});
+}).observe(document.body, {childList: true});
+let MODAL_ON = false;
 function img(s, cls) {
   return s.image ? `<div class="ph ${cls || ""}" data-act="open"><img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : "";
 }
@@ -661,23 +726,23 @@ function gamesHTML(b) {
 function cls(s) { return `story ${selected === s.key ? "sel" : ""} ${STATE.seen[s.key] ? "read" : ""} ${isNew(s) ? "new" : ""}`; }
 function leadHTML(s) {
   return `<article class="${cls(s)} lead ${s.image ? "" : "noimg"}" data-k="${esc(s.key)}" data-act="open">${img(s)}
-    <div>${kick(s.boards[0])}<h2 class="hl" style="margin-top:8px">${esc(s.title)}</h2>
-    ${s.body && s.source_kind !== "rss" || (s.body || "").length > 60 ? `<p class="dek">${esc(s.body.slice(0, 320))}</p>` : ""}${metaHTML(s, false)}</div></article>`;
+    <div>${kick(s.boards[0])}<h2 class="hl" style="margin-top:8px">${hla(s)}</h2>
+    ${s.body && s.source_kind !== "rss" || (s.body || "").length > 60 ? `<p class="dek">${esc(cut(s.body, 320))}</p>` : ""}${metaHTML(s, false)}</div></article>`;
 }
-function cardHTML(s, showBoard) {
-  return `<article class="${cls(s)} card" data-k="${esc(s.key)}" data-act="open">${img(s)}${showBoard ? kick(s.boards[0]) : ""}<h3 class="hl"${showBoard ? ' style="margin-top:5px"' : ""}>${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
+function cardHTML(s, showBoard, h = "h3") {
+  return `<article class="${cls(s)} card" data-k="${esc(s.key)}" data-act="open">${img(s)}${showBoard ? kick(s.boards[0]) : ""}<${h} class="hl"${showBoard ? ' style="margin-top:5px"' : ""}>${hla(s)}</${h}>${metaHTML(s, false)}</article>`;
 }
 function miniHTML(s) {
-  return `<article class="${cls(s)} mini" data-k="${esc(s.key)}" data-act="open"><h3 class="hl">${esc(s.title)}</h3>${metaHTML(s, false)}</article>`;
+  return `<article class="${cls(s)} mini" data-k="${esc(s.key)}" data-act="open"><h4 class="hl">${hla(s)}</h4>${metaHTML(s, false)}</article>`;
 }
 function storyHTML(s) {
   const v = STATE.votes[s.key] || 0, showBoard = board === "Front page" || !!$("#q").value;
   return `<article class="${cls(s)} row" data-k="${esc(s.key)}">
-    <div class="txt" data-act="open"><h3 class="hl">${esc(s.title)}</h3>${$("#view").value === "saved" ? rlBadge(s) : ""}
-      ${!STATE.seen[s.key] && s.body && s.source_kind !== "rss" ? `<p class="dek">${esc(s.body.slice(0, 220))}</p>` : ""}
-      <div class="meta" style="flex-wrap:nowrap">${metaInner(s, showBoard)}
-        <span class="acts"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More like this">&#9650;</button><button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Hide, and less like this">&#9660;</button>
-        <button data-act="save" title="Save">${STATE.saved[s.key] ? "&#9733;" : "&#9734;"}</button>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-act="link" title="Open the link" style="padding:2px 6px">&#8599;</a>` : ""}</span></div></div>
+    <div class="txt" data-act="open"><h2 class="hl">${hla(s)}</h2>${$("#view").value === "saved" ? rlBadge(s) : ""}
+      ${!STATE.seen[s.key] && s.body && s.source_kind !== "rss" ? `<p class="dek">${esc(cut(s.body, 220))}</p>` : ""}
+      <div class="meta">${metaInner(s, showBoard)}
+        <span class="acts"><button class="u ${v === 1 ? "on" : ""}" data-act="up" title="More like this" aria-label="More like this" aria-pressed="${v === 1}">&#9650;</button><button class="d ${v === -1 ? "on" : ""}" data-act="down" title="Hide, and less like this" aria-label="Hide, and less like this">&#9660;</button>
+        <button data-act="save" title="Save" aria-label="Save" aria-pressed="${!!STATE.saved[s.key]}">${STATE.saved[s.key] ? "&#9733;" : "&#9734;"}</button>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-act="link" title="Open the link" aria-label="Open the link">&#8599;</a>` : ""}</span></div></div>
     ${img(s)}</article>`;
 }
 // Your briefing: a short, calm summary at the top of Today, put together from real headlines only (no AI,
@@ -755,7 +820,7 @@ function briefingHTML(used, ok, score) {
   return `<section class="brief" aria-label="Your briefing">
     <div class="brief-h"><h2>${hello}</h2><button class="btn" data-brief="done" aria-label="Put the briefing away until tomorrow morning">Done</button></div>
     ${wx ? `<p class="bwx" title="Weather data by Open-Meteo.com">${wx}</p>` : ""}
-    ${rows.length ? `<h3>${esc(label)}${newN ? ` <button class="bn" data-view="unread">${newN} new &rsaquo;</button>` : ""}</h3><ol>${rows.map(r => `<li class="story" data-k="${esc(r.s.key)}"><span class="kicker">${esc(r.kick)}</span><a href="#" data-act="open">${esc(r.s.title)}</a><span class="meta">${esc(r.note)}</span></li>`).join("")}</ol>` : ""}
+    ${rows.length ? `<h3>${esc(label)}${newN ? ` <button class="bn" data-view="unread">${newN} new &rsaquo;</button>` : ""}</h3><ol>${rows.map(r => `<li class="story" data-k="${esc(r.s.key)}">${kick(r.kick)}<a href="#" data-act="open">${esc(r.s.title)}</a><span class="meta">${esc(r.note)}</span></li>`).join("")}</ol>` : ""}
     ${teams.length ? `<h3>Your teams</h3><ul class="bteams">${teams.join("")}</ul>` : ""}${deskBrief()}
     <p class="bnote">Put together from real headlines. Nothing here is written by AI.</p></section>`;
 }
@@ -794,7 +859,7 @@ function todayHTML() {
     if (!CURRENT.length) return aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + `<div class="empty">Nothing new on ${esc(board)} in the last day and a half. Try Latest.</div>`;
     const nNew = all.filter(s => !STATE.seen[s.key]).length;
     return `<header class="mast"><span class="kicker">${esc(groupOf(board))}</span><h1>${esc(board)}</h1><p class="tag">${nNew ? nNew + " new" : "All read"} · ${all.length} today</p></header>` + aniSlot() + deskSlot() + gamesHTML(board) + tcgSlot(board) + (lead.length ? leadHTML(lead[0]) : "") + (top.length ? `<div class="topgrid">${top.map(s => cardHTML(s, false)).join("")}</div>` : "") +
-      `<div class="row-h"><span class="kicker">More from ${esc(board)}</span></div>` + rest.map(storyHTML).join("");
+      `<div class="row-h"><h2 class="kicker" style="margin:0">More from ${esc(board)}</h2></div>` + rest.map(storyHTML).join("");
   }
   const pool = order(DATA.stories.filter(s => ok(s) && !galStory(s)));
   // Lead and top four: the most important stories of the day, one per board and at most two per section,
@@ -828,12 +893,12 @@ function todayHTML() {
     CURRENT.push(feat, ...more);
     const unread = bp.filter(s => !STATE.seen[s.key]).length;
     const g = groupOf(b), head = g !== lastGroup ? `<h2 class="group-h" data-mood="${moodOf(b)}">${esc(g)}</h2>` : ""; lastGroup = g;
-    return head + `<section class="front" data-mood="${moodOf(b)}"><div class="front-h"><span class="name" data-b="${esc(b)}">${esc(b)}</span><button data-b="${esc(b)}">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
-      ${cardHTML(feat, false)}${more.map(miniHTML).join("")}</section>`;
+    return head + `<section class="front" data-mood="${moodOf(b)}"><div class="front-h"><h3><button class="name" data-b="${esc(b)}">${esc(b)}</button></h3><button data-b="${esc(b)}" aria-label="${esc(b)}: ${unread ? unread + " new, " : ""}see all">${unread ? unread + " new" : "See all"} &rsaquo;</button></div>
+      ${cardHTML(feat, false, "h4")}${more.map(miniHTML).join("")}</section>`;
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const brief = briefingHTML(used, ok, score), newN = !brief && LAST_LOOK ? CURRENT.filter(isNew0).length : 0, wx = brief ? "" : wxText();
-  return `<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${tk("today")}${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
+  return `<h1 class="vh">Today</h1><p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${tk("today")}${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
@@ -854,7 +919,7 @@ function alsoHTML(s) {
     if (rows.length >= 4 || seen.has(r.source) || !r.url) continue;
     seen.add(r.source); rows.push(r);
   }
-  return rows.length ? `<div class="nw-also"><h4>How others have it</h4><ul>${rows.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" data-act="link">${esc(r.title)}</a><span>${esc(r.source)}</span></li>`).join("")}</ul></div>` : "";
+  return rows.length ? `<div class="nw-also"><h3>How others have it</h3><ul>${rows.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" data-act="link">${esc(r.title)}</a><span>${esc(r.source)}</span></li>`).join("")}</ul></div>` : "";
 }
 function outletLine(list, max) {
   const n = list.length, shown = list.slice(0, max).map(esc).join(", ");
@@ -889,15 +954,15 @@ function newsHTML() {
     <article class="${cls(lead)} nw-lead" data-k="${esc(lead.key)}" data-act="open">
       ${L.image ? `<div class="ph" data-act="open"><img src="${esc(L.image)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}
       <span class="kicker">Top story${others.length > 1 ? ` · ${others.length} outlets` : ""}</span>
-      <h2 class="hl">${esc(L.title)}</h2>
-      ${(L.body || "").length > 60 ? `<p class="dek">${esc(L.body.slice(0, 300))}</p>` : ""}
+      <h2 class="hl">${hla(lead, L.title)}</h2>
+      ${(L.body || "").length > 60 ? `<p class="dek">${esc(cut(L.body, 300))}</p>` : ""}
       <p class="nw-who">${outletLine(others, 5)} · ${ago(lead.ts)} ago</p>
       ${alsoHTML(lead)}
     </article>
-    <ol class="nw-list">${top.map((s, i) => `<li class="${cls(s)}" data-k="${esc(s.key)}" data-act="open"><span class="nw-n">${i + 2}</span><div><h3 class="hl">${esc(newsFace(s).title)}</h3>${meta(s)}</div></li>`).join("")}</ol>
+    <ol class="nw-list">${top.map((s, i) => `<li class="${cls(s)}" data-k="${esc(s.key)}" data-act="open"><span class="nw-n">${i + 2}</span><div><h3 class="hl">${hla(s, newsFace(s).title)}</h3>${meta(s)}</div></li>`).join("")}</ol>
   </div>
-  ${desks.length ? `<div class="nw-desks">${desks.map(([label, list]) => `<section class="nw-desk"><h2 class="group-h">${esc(label)}</h2>${list.map((s, i) => `<article class="${cls(s)} nw-item ${i ? "" : "first"}" data-k="${esc(s.key)}" data-act="open"><h3 class="hl">${esc(newsFace(s).title)}</h3>${meta(s)}</article>`).join("")}</section>`).join("")}</div>` : ""}
-  ${latest.length ? `<section class="nw-latest"><h2 class="group-h">Latest</h2><ol>${latest.map(s => `<li class="${cls(s)}" data-k="${esc(s.key)}" data-act="open"><time>${time(s.ts)}</time><div><h3 class="hl">${esc(newsFace(s).title)}</h3><div class="meta"><span class="src">${esc(newsFace(s).source)}</span></div></div></li>`).join("")}</ol></section>` : ""}
+  ${desks.length ? `<div class="nw-desks">${desks.map(([label, list]) => `<section class="nw-desk"><h2 class="group-h">${esc(label)}</h2>${list.map((s, i) => `<article class="${cls(s)} nw-item ${i ? "" : "first"}" data-k="${esc(s.key)}" data-act="open"><h3 class="hl">${hla(s, newsFace(s).title)}</h3>${meta(s)}</article>`).join("")}</section>`).join("")}</div>` : ""}
+  ${latest.length ? `<section class="nw-latest"><h2 class="group-h">Latest</h2><ol>${latest.map(s => `<li class="${cls(s)}" data-k="${esc(s.key)}" data-act="open"><time>${time(s.ts)}</time><div><h3 class="hl">${hla(s, newsFace(s).title)}</h3><div class="meta"><span class="src">${esc(newsFace(s).source)}</span></div></div></li>`).join("")}</ol></section>` : ""}
   <p class="nw-foot">Sources: ${esc([...new Set(pool.map(s => s.source))].sort().join(", "))}. Headlines link to the original reporting.</p>`;
 }
 // A picture board: whole pictures (never cropped) in columns, newest first; tap one for full size.
@@ -907,9 +972,10 @@ function galleryHTML() {
   CURRENT = GAL;
   const srcs = [...new Map(GAL.map(s => [s.source, s.thread_url.replace(/\/thread\/.*$/, "/")])).entries()];
   const credit = srcs.length ? `Pictures from ${srcs.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} &#8599;</a>`).join(", ")}, shared by anonymous posters. ` : "";
-  if (!GAL.length && MORE_WAIT) return `<p class="intro">${esc(board)}</p><div class="empty" role="status">Loading pictures…</div>`;
-  if (!GAL.length) return `<p class="intro">${esc(board)}</p><div class="empty">No pictures right now. They come in with the next update.</div>`;
-  return `<p class="intro">${esc(board)} · ${credit}Tap one to see it full size.</p><div class="gal">` + GAL.map((s, i) => {
+  const mast = `<header class="mast"><span class="kicker">${esc(groupOf(board))}</span><h1>${esc(board)}</h1><p class="tag">${GAL.length} pictures</p></header>`;
+  if (!GAL.length && MORE_WAIT) return mast + `<div class="empty" role="status">Loading pictures…</div>`;
+  if (!GAL.length) return mast + `<div class="empty">No pictures right now. They come in with the next update.</div>`;
+  return mast + `<p class="intro">${credit}Tap one to see it full size.</p><div class="gal">` + GAL.map((s, i) => {
     const r = s.w && s.h ? `aspect-ratio:${s.w}/${s.h}` : "";
     return `<button class="gal-i" data-gal="${i}" aria-label="${esc(s.title)}, ${s.w || "?"} by ${s.h || "?"}"><img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="${r}" onerror="this.parentNode.remove()">${s.w ? `<span class="gal-d">${s.w}&times;${s.h}</span>` : ""}</button>`;
   }).join("") + `</div>`;
@@ -921,6 +987,21 @@ function galOpen(i) {
 function wxText() {
   const w = DATA.weather; if (!w || Date.now()/1000 - w.at > 3 * 3600) return "";
   return `${w.place} ${w.now}°, ${w.sky}, high ${w.hi}°` + (w.rain >= 40 ? `, ${w.rain}% chance of ${/snow/.test(w.day_sky) ? "snow" : "rain"}` : "");
+}
+// Redrawing a list or a story page replaces its buttons; put the keyboard back on the same one.
+let SAID = "";
+function keepFocus(root, draw) {
+  const a = document.activeElement, on = a && a !== root && root.contains(a);
+  let sel = "", k = "";
+  if (on) {
+    k = a.closest("[data-k]")?.dataset.k || "";
+    sel = a.id ? "#" + CSS.escape(a.id) : a.tagName + [...a.attributes].filter(x => x.name.startsWith("data-") && x.name !== "data-k").map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
+  }
+  draw();
+  if (!on) return;
+  if (!k && sel === a.tagName) return root.focus({preventScroll: true});
+  const hit = [...root.querySelectorAll(sel)].find(e => !k || e.closest("[data-k]")?.dataset.k === k);
+  (hit || root).focus({preventScroll: true});
 }
 function renderList() {
   let html;
@@ -939,22 +1020,25 @@ function renderList() {
   else if (view === "today" && !q) html = todayHTML();
   else {
     CURRENT = visible().slice(0, 200);
-    const title = q ? `Search: ${esc(q)}` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
+    const title = q ? `Search: &ldquo;${esc(q)}&rdquo;` : {feed: "Latest", unread: "Unread", saved: "Saved", hidden: "Hidden"}[view] + (board === "Front page" ? "" : " · " + esc(board));
     const watching = q && WATCH.some(w => w.toLowerCase() === q.toLowerCase());
-    html = `<p class="intro">${title}${view === "saved" && !q ? " · kept in this browser, ready to read with no signal" : ""}${view === "feed" && !q ? ` · ${esc($("#sort").selectedOptions[0].text.toLowerCase())}, every source gets a turn` : ""}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p>` +
+    const about = [view === "saved" && !q ? "Kept in this browser, ready to read with no signal" : "", view === "feed" && !q ? `${esc($("#sort").selectedOptions[0].text)}, every source gets a turn` : "", q && !waiting ? `${CURRENT.length === 200 ? "200+" : CURRENT.length || "No"} stor${CURRENT.length === 1 ? "y" : "ies"}, newest first` : ""].filter(Boolean).join("");
+    html = `<header class="pg-h"><h1>${title}</h1><p class="intro">${about}${q ? ` <button class="btn watchq" data-watch="${esc(q)}" aria-pressed="${watching}">${watching ? "&#10003; Watching" : "+ Watch these words"}</button>` : ""}</p></header>` +
       (CURRENT.length ? CURRENT.map(storyHTML).join("") + (waiting ? `<p class="empty" role="status">Loading older stories…</p>` : "") : waiting ? `<div class="empty" role="status">Loading…</div>` :
       `<div class="empty">${q ? "No stories match that search." : view === "unread" ? "You're all caught up here." : view === "saved" ? "Nothing saved yet. Tap ☆ on a story to keep it, ready to read with no signal." : "Nothing here yet."}</div>`) +
       (q && DATA.arch?.length && !waiting ? `<div id="arch"></div>` : view === "saved" && !q ? tk("saved") : "");
   }
-  $("#list").innerHTML = html;
+  keepFocus($("#list"), () => $("#list").innerHTML = html);
+  if (q && !waiting && q !== SAID) { SAID = q; $("#say").textContent = CURRENT.length ? `${CURRENT.length === 200 ? "More than 200" : CURRENT.length} stories match` : "No stories match"; }
   if ($("#arch")) loadJS("archive.js", "").then(() => $("#arch") && archRender($("#arch"), q)).catch(() => {});
   if ($("#desk")) deskJS().then(() => $("#desk") && deskRender($("#desk"))).catch(() => $("#desk") && $("#desk").remove());
   if ($("#ani")) (ANI_JS || (ANI_JS = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "anime.js?v=" + VERSION; sc.onload = ok; sc.onerror = () => { ANI_JS = null; no(); }; document.head.appendChild(sc); })))
     .then(() => $("#ani") && aniRender($("#ani"))).catch(() => $("#ani") && $("#ani").remove());
   const unreadAll = DATA.stories.filter(s => !s.kept && !STATE.seen[s.key] && !galStory(s)).length;
   const day = new Date().toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"});
-  $("#status").title = $("#status").textContent = DATA.refreshing ? "fetching new stories..." :
-    DATA.fetched_at ? `${day} · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "not fetched yet";
+  const upd = DATA.fetched_at ? ` · updated ${ago(DATA.fetched_at)} ago · ${unreadAll} unread` : "";
+  $("#status").innerHTML = DATA.refreshing ? "fetching new stories..." : upd ? `${day}<span class="upd">${upd}</span>` : "not fetched yet";
+  $("#status").title = day + upd;
   const bad = DATA.health.filter(h => !h.ok && !h.skipped), off = DATA.health.filter(h => h.skipped);
   $("#health").innerHTML = `<details><summary>Sources: ${DATA.health.length - bad.length - off.length} working, ${bad.length} failing, ${off.length} off</summary><table>` +
     DATA.health.map(h => `<tr><td>${h.backup ? "backup" : h.ok ? "OK" : h.skipped ? "off" : "<span class='err'>fail</span>"}</td><td>${esc(h.board)}</td><td>${esc(h.source)}</td><td>${h.count}</td><td class="err">${esc(h.error || (h.backup ? "its feed is down; reading " + h.backup + " until it's back" : ""))}</td></tr>`).join("") +
@@ -993,22 +1077,24 @@ function commentHTML(c, depth) {
   const fresh = c.author_since && (Date.now()/1000 - c.author_since) < 14 * 86400;
   const long = (c.text || "").length > 900;
   return `<div data-ts="${c.ts || 0}" class="c ${depth === 0 ? "top" : ""} ${depth > 4 ? "collapsed" : ""} ${depth === 0 && CSORT === "best" && isQuip(c) ? "quip" : ""}">
-    <div class="who"><span class="av" style="background:${hue(c.author)}">${esc((c.author || "?").replace(/^@/, "")[0].toUpperCase())}</span><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
-      <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}${c.from ? ` · <a href="${esc(c.from.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(c.from.source)}</a>` : ""}</span><button class="tog" title="Collapse">&#8211;</button></div>
+    <div class="who"><span class="av" aria-hidden="true" style="background:${hue(c.author)}">${esc((c.author || "?").replace(/^@/, "")[0].toUpperCase())}</span><b>${esc(c.author)}</b>${fresh ? '<span class="new-acct" title="Account under 2 weeks old">new account</span>' : ""}
+      <span>${c.ts ? ago(c.ts) + " ago" : ""}${c.replies?.length ? ` · ${countTree(c.replies)} repl${c.replies.length === 1 && countTree(c.replies) === 1 ? "y" : "ies"}` : ""}${c.from ? ` · <a href="${esc(c.from.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(c.from.source)}</a>` : ""}</span><button class="tog" title="Collapse" aria-label="${esc(c.author)}'s comment and replies" aria-expanded="${depth <= 4}">${depth > 4 ? "+" : "&#8211;"}</button></div>
     <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
     <div class="kids">${(c.replies || []).map(r => commentHTML(r, depth + 1)).join("")}</div></div>`;
 }
+let OPEN_AT = -1;  // where the opened story sat: a read story can move, so closing it returns the keyboard to the same spot
 async function openStory(key) {
+  if (!selected) OPEN_AT = [...document.querySelectorAll("#list .story")].findIndex(x => x.dataset.k === key);
   selected = key; DPLACE = "all";
   const s = DATA.stories.find(x => x.key === key);
   if (!STATE.seen[key]) setKey("seen", key, Date.now());
   folSeen(s);
   $("#main").classList.add("split");
   if (isMobile() && history.state?.story !== key) history.pushState({story:key}, "");
-  renderList();
+  renderList(); behindStory();
   DTAB = "source";
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><div class="reader">${s.image ? `<div class="ph hero"><img src="${esc(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ""}<span class="kicker">${esc(s.boards[0])}</span><h2>${esc(s.title)}</h2><div class="empty">Loading the discussion...</div></div>`;
-  $("#detail").scrollTop = 0;
+  $("#detail").scrollTop = 0; $("#detail").setAttribute("aria-label", "Story: " + s.title); $("#detail").focus({preventScroll: true});
   const [d] = await Promise.all([api("/api/discussion?key=" + encodeURIComponent(key)), storyExtras(s)]);
   DISC = d;
   if (DISC && !DISC.error && s && s.takes && !(DISC.takes || []).length) DISC.takes = s.takes;
@@ -1025,10 +1111,14 @@ async function openStory(key) {
   if (selected === key) renderDetail();
 }
 function closeStory(fromPop) {
-  $("#main").classList.remove("split"); selected = null; $("#nextThread").style.display = "none"; renderList();
+  const was = selected;
+  $("#main").classList.remove("split"); selected = null; $("#nextThread").style.display = "none"; renderList(); behindStory();
+  const rows = [...document.querySelectorAll("#list .story")], row = was && (rows.find(x => x.dataset.k === was) || rows[OPEN_AT]); (row?.querySelector("a") || $("#list")).focus({preventScroll: true});
   if (!fromPop && isMobile() && history.state?.story) history.back();
 }
-function renderDetail() {
+let BODY_ALL = "";
+function renderDetail() { keepFocus($("#detail"), drawDetail); }
+function drawDetail() {
   const d = DISC;
   if (d.error) { $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button></div><div class="empty">${esc(d.error)}</div>`; return; }
   const s = d.story;
@@ -1045,7 +1135,7 @@ function renderDetail() {
   else if (DTAB === "source") {
     const pl = d.threads.filter(t => t.comments.length), one = pl[DPLACE];
     const mix = pl.length > 1 && !one ? [{source: "", comments: pl.flatMap(t => t.comments.map(c => ({...c, from: t})))}] : one ? [one] : pl;
-    inner = nThreads ? (pl.length > 1 ? `<div class="places" role="group" aria-label="Where it's discussed">${[["all", "Together", nThreads], ...pl.map((t, i) => [i, t.source, countTree(t.comments)])].map(([k, n, c]) => `<button data-pl="${k}" aria-pressed="${(one ? DPLACE : "all") === String(k)}">${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "") + `<div class="csort">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
+    inner = nThreads ? (pl.length > 1 ? `<div class="places" role="group" aria-label="Where it's discussed">${[["all", "Together", nThreads], ...pl.map((t, i) => [i, t.source, countTree(t.comments)])].map(([k, n, c]) => `<button data-pl="${k}" aria-pressed="${(one ? DPLACE : "all") === String(k)}">${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "") + `<div class="csort" role="group" aria-label="Sort comments">Sort ${["best", "new", "old"].map(k => `<button data-cs="${k}" aria-pressed="${CSORT === k}" class="${CSORT === k ? "on" : ""}">${k}</button>`).join("")}</div>` +
       mix.map(t => (t.source ? 
       `<div class="thread-h">From <a href="${esc(t.thread_url)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a> · ${countTree(t.comments)} comments</div>` : "") +
       sortTree(t.comments).map(c => commentHTML(c, 0)).join("")).join("")
@@ -1064,8 +1154,8 @@ function renderDetail() {
   const v = STATE.votes[s.key] || 0;
   const lgId = s.lg || (DATA.stories.find(x => x.key === s.key) || {}).lg, lgG = lgId && LG()[lgId];
   $("#detail").innerHTML = `<div class="dtop"><button class="btn" id="closeD">&#8592; Back</button><span class="sp"></span>
-      <button class="btn" data-dact="up" title="More like this" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
-      <button class="btn" data-dact="down" title="Hide, and less like this">&#9660;</button>
+      <button class="btn" data-dact="up" title="More like this" aria-label="More like this" aria-pressed="${v === 1}" style="${v === 1 ? "color:var(--up);border-color:var(--up)" : ""}">&#9650;</button>
+      <button class="btn" data-dact="down" title="Hide, and less like this" aria-label="Hide, and less like this">&#9660;</button>
       <button class="btn" data-dact="save" aria-label="${STATE.saved[s.key] ? "Saved" : "Save"}">${STATE.saved[s.key] ? "&#9733;<span class=lbl> Saved</span>" : "&#9734;<span class=lbl> Save</span>"}</button>
       <button class="btn" data-dact="follow" style="${folKey(s) ? "color:var(--accent);border-color:var(--accent)" : ""}" aria-pressed="${folKey(s) ? "true" : "false"}" aria-label="Follow this story" title="Follow: new reports show at the top of Today">${folKey(s) ? "&#10003;<span class=lbl> Following</span>" : "+<span class=lbl> Follow</span>"}</button>
       ${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>` : ""}</div>
@@ -1074,11 +1164,11 @@ function renderDetail() {
     <span class="kicker" data-mood="${moodOf(s.boards[0])}">${esc(s.boards.join(" · "))}</span>
     <h2>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title)}</h2>
     <div class="meta"><span class="src">${esc(s.source)}</span><span class="dot">${ago(s.ts)} ago</span>${s.author ? `<span class="dot">${esc(s.author)}</span>` : ""}</div>
-    ${s.body ? `<div class="storybody">${linkify(s.body)}</div>` : ""}
+    ${s.body ? (long => `<div class="storybody ${long ? "clamp" : ""}">${linkify(s.body)}</div>${long ? `<button class="sb-more" data-body="1">Show all of it</button>` : ""}`)(s.body.length > (isMobile() ? 650 : 1300) && BODY_ALL !== s.key) : ""}
     ${lgG ? `<div class="lgcard"><span class="kicker">The matchup</span><div style="margin-top:8px">${gameHTML(lgG, false)}</div><div class="fine">A forecast from the Diamond Ledger model, not a person and not betting advice.</div></div>` : ""}
     ${whyHTML(s)}${window.TP ? TP.chips(s) : ""}
     ${coverageHTML(s)}${ctxSlot(s)}
-    <div class="dtabs">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" data-dt="${k}">${l}</button>`).join("")}</div>
+    <div class="dtabs" role="group" aria-label="What to read">${tabs.map(([k, l]) => `<button class="tab ${DTAB === k ? "on" : ""}" aria-pressed="${DTAB === k}" data-dt="${k}">${l}</button>`).join("")}</div>
     ${inner}
     ${d.errors.length ? `<details class="err"><summary>${d.errors.length} lookups failed</summary>${d.errors.map(esc).join("<br>")}</details>` : ""}</div>`;
   $("#nextThread").style.display = DTAB === "source" && nThreads > 3 ? "block" : "none"; tk("detail", d);
@@ -1243,7 +1333,7 @@ function jumpNextThread() {
   const det = $("#detail"), tops = [...det.querySelectorAll(".c.top, .thread-h")];
   const offset = det.getBoundingClientRect().top + 64;
   const next = tops.find(el => el.getBoundingClientRect().top > offset + 5);
-  if (next) det.scrollTo({top: det.scrollTop + next.getBoundingClientRect().top - offset, behavior:"smooth"});
+  if (next) det.scrollTo({top: det.scrollTop + next.getBoundingClientRect().top - offset, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 }
 
 /* ---------------- actions ---------------- */
@@ -1265,7 +1355,7 @@ function toast(msg, undo) {
   t.innerHTML = esc(msg) + (undo ? '<button id="toastUndo">Undo</button>' : "");
   t.style.display = "block";
   if (undo) $("#toastUndo").onclick = () => { t.style.display = "none"; undo(); };
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 4500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", undo ? 7000 : 4500);
 }
 async function storyAction(a, s) {
   if (a === "open") return openStory(s.key);
@@ -1287,6 +1377,7 @@ async function storyAction(a, s) {
 }
 document.addEventListener("click", async e => {
   const t = e.target;
+  if ((e.metaKey || e.ctrlKey || e.shiftKey) && t.closest(".hl a[href^=http]")) return;
   if (t.id === "sheet") return closeSheet();
   if (t.closest("[data-brief]")) return briefHide();
   if (t.closest("[data-swipe]")) return closeSheet(), loadPrivate().then(() => loadJS("swipe.js", "Swipe")).then(() => SW.open()).catch(e => toast(e.message));
@@ -1311,11 +1402,13 @@ document.addEventListener("click", async e => {
   const cs = t.closest("[data-cs]"); if (cs) { CSORT = cs.dataset.cs; localStorage.fpCsort = CSORT; renderDetail(); return; }
   const wq = t.closest("[data-watch]"); if (wq) return toggleWatch(wq.dataset.watch);
   const sq = t.closest("[data-q]"); if (sq) { e.preventDefault(); $("#q").value = sq.dataset.q; renderList(); window.scrollTo(0, 0); return; }
+  if (t.closest("[data-body]")) { BODY_ALL = selected; renderDetail(); return $("#detail").focus({preventScroll: true}); }
+  if (t.id === "skip") return $("#list").focus();
   if (t.id === "closeD") return closeStory();
   if (t.id === "nextThread") return jumpNextThread();
   const da = t.closest("[data-dact]");
   if (da) { const s = DISC.story; await storyAction(da.dataset.dact, s); if (da.dataset.dact === "hide" || da.dataset.dact === "down") closeStory(); else renderDetail(); return; }
-  if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "+" : "&#8211;"; return; }
+  if (t.classList.contains("tog")) { const c = t.closest(".c"); c.classList.toggle("collapsed"); t.innerHTML = c.classList.contains("collapsed") ? "+" : "&#8211;"; t.setAttribute("aria-expanded", !c.classList.contains("collapsed")); return; }
   if (t.matches(".c .more")) { t.previousElementSibling.classList.remove("clamp"); t.remove(); return; }
   if (t.classList.contains("modal")) { t.remove(); return; }
   const gi = t.closest("[data-gal]"); if (gi) return galOpen(+gi.dataset.gal);
@@ -1357,7 +1450,7 @@ let INFO = {};
 $("#settings").onclick = () => deskJS().then(openSettings);
 $("#phone").onclick = () => deskJS().then(openPhone);
 document.addEventListener("keydown", e => {
-  if (e.target.matches("input, textarea, select")) { if (e.key === "Escape") { e.target.value = ""; e.target.blur(); renderList(); } return; }
+  if (e.target.matches("input, textarea, select")) { if (e.key === "Escape" && e.target.closest(".modal")) e.target.closest(".modal").remove(); else if (e.key === "Escape") { e.target.value = ""; e.target.blur(); renderList(); } return; }
   const idx = CURRENT.findIndex(s => s.key === selected);
   if (e.key === "/") { e.preventDefault(); $("#q").focus(); }
   else if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) m.remove(); else if ($("#sheet").classList.contains("open")) closeSheet(); else if (selected) closeStory(); }

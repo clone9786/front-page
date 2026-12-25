@@ -121,7 +121,7 @@ function subsHTML() {
 function deskPrefs() {
   const ws = Object.entries(STATE.weights).filter(([k]) => k.startsWith("src:")).sort((a, b) => b[1] - a[1]);
   const row = ([k, w]) => { const name = k.slice(4), pct = Math.min(100, Math.round(w / 4 * 100));
-    return `<tr><td>${esc(name)}</td><td><span class="bar" style="width:${pct}px;background:${w >= 1 ? "var(--up)" : "var(--down)"}"></span></td><td class="kbd" style="display:table-cell">${levelText(w)}</td><td><button class="x" data-reset="${esc(k)}" title="Back to normal">reset</button></td></tr>`; };
+    return `<tr><td>${esc(name)}</td><td><span class="bar" style="width:${pct}px;background:${w >= 1 ? "var(--up)" : "var(--down)"}"></span></td><td class="kbd" style="display:table-cell">${levelText(w)}</td><td><button class="x" data-reset="${esc(k)}" title="Back to normal" aria-label="Reset ${esc(name)}">reset</button></td></tr>`; };
   const dom = Object.keys(STATE.weights).filter(k => k.startsWith("dom:")).length;
   document.querySelector(".modal")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div class="modal"><div class="box"><h3 style="margin-top:0">Tune your feed</h3>
@@ -130,8 +130,8 @@ function deskPrefs() {
     ${ws.length || dom ? `<p><button class="btn" id="resetAll">Reset all source preferences</button></p>` : ""}
     ${window.TP ? TP.tune() : ""}
     ${healHTML()}${subsHTML()}
-    <h4>Muted words</h4><p><input id="mWords" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
-    <h4>Muted sources and sites</h4><p><input id="mSrc" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"></p>
+    <h4>Muted words</h4><p><input id="mWords" aria-label="Muted words" value="${esc(STATE.mutedWords.join(", "))}" placeholder="e.g. crypto, kardashian" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px"></p>
+    <h4>Muted sources and sites</h4><p><input id="mSrc" aria-label="Muted sources and sites" value="${esc(STATE.mutedSources.join(", "))}" placeholder="e.g. CNBC, foxnews.com" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px"></p>
     <p><button class="btn" id="mSave">Save mutes</button> <button class="btn" onclick="this.closest('.modal').remove()">Close</button></p>
     </div></div>`);
   document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {

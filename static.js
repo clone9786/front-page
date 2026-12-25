@@ -306,7 +306,7 @@ january february march april may june july august september october november dec
       <p>What you've read, saved, hidden and muted is kept in <b>this browser only</b>. To copy it to another device, send yourself this link and open it there (it merges, nothing is lost):</p>
       <p><button class="btn" id="syCopyLink">Copy sync link</button> <button class="btn" id="syShare">Share...</button> <span class="kbd" id="syMsg">${Math.round(link.length / 1024)} KB</span></p>
       <details><summary>Or paste a sync code / link from another device</summary>
-        <textarea id="syIn" rows="3" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px"></textarea>
+        <textarea id="syIn" aria-label="Sync code or link" rows="3" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px"></textarea>
         <p><button class="btn" id="syImport">Import</button> <button class="btn" id="syFile">Save backup file</button></p></details>
       <p class="kbd">Stories update about every 30 minutes on GitHub; your PC doesn't need to be on. The page and the board list are public; your reading history isn't sent anywhere.</p>`);
     const msg = t => { m.querySelector("#syMsg").textContent = t; };
@@ -326,7 +326,7 @@ january february march april may june july august september october november dec
   function openHostedSettings() {
     const h = DATA?.health || [], ok = h.filter(x => x.ok).length, bad = h.filter(x => !x.ok && !x.skipped);
     modal(`<h3 style="margin-top:0">Settings</h3>
-      <p>This is the hosted copy. Boards and sources live in <code style="display:inline">config.json</code> in the GitHub repo; edit it there and the next build (within ~30 minutes) picks it up.</p>
+      <p>Front Page rebuilds itself about every 30 minutes. To add, change or drop a source, ask Claude in the Front-Page project.</p>
       <p><b>Last build:</b> ${DATA ? new Date(DATA.fetched_at * 1000).toLocaleString() : "?"} · ${ok}/${h.length} sources OK · ${DATA?.prebuilt || 0} discussions pre-loaded</p>
       ${bad.length ? `<details><summary>${bad.length} sources failing</summary>${bad.map(x => esc(x.source + ": " + x.error)).join("<br>")}</details>` : ""}
       ${DATA?.ai_on ? `<p><b>AI take:</b> on, for the busiest stories on each board.</p>` : ""}
