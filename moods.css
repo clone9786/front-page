@@ -177,3 +177,8 @@ html[data-mood=private] h1, html[data-mood=private] h2 { font-family:var(--serif
   repeating-linear-gradient(115deg, #ffffff08 0 2px, transparent 2px 9px), #0c4350; }
 [data-mood=lingo] .mast .kicker { color:#e6cf8f; }
 [data-mood=lingo] .mast .tag { color:#d9e4dc; max-width:62%; }
+
+/* The rooms' running text. Links in a sentence are underlined, not only colored (list headlines stay plain), and a
+   line of small print keeps its own spacing when it wraps. */
+:is(.rd, .tw, .fm, .sd, .mc, .kt, .sb, .lg) :is(p, small, summary) a, .gr :is(p, small, .say) a { text-decoration:underline; text-decoration-color:currentColor; text-underline-offset:3px; }
+:is(.tw, .fm, .sd, .mc, .kt, .sb) li { font-size:14px; line-height:1.45; }

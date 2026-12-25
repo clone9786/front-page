@@ -1012,7 +1012,7 @@ function renderList() {
   const rm = ROOMS.find(r => r[0] === view);
   if (rm && !q) {
     renderBoards(); if (!window[view]) $("#list").innerHTML = `<p class="empty" role="status">Opening ${rm[1]}…</p>`;
-    return void loadJS(rm[2], rm[1]).then(() => $("#view").value === view && window[view].open()).catch(e => { if ($("#view").value === view) $("#list").innerHTML = `<div class="empty">${esc(e.message)}. Check your connection and try again.<br><button class="btn" data-view="${view}">Try again</button></div>`; });
+    return void Promise.all([loadJS(rm[2], rm[1]), loadJS("rooms.js", "").catch(() => {})]).then(() => $("#view").value === view && window[view].open()).catch(e => { if ($("#view").value === view) $("#list").innerHTML = `<div class="empty">${esc(e.message)}. Check your connection and try again.<br><button class="btn" data-view="${view}">Try again</button></div>`; });
   }
   const waiting = loadMoreFor(view, q) || !!MORE_WAIT;
   if (view === "news" && !q) html = newsHTML();
@@ -1082,9 +1082,11 @@ function commentHTML(c, depth) {
     <div class="txt ${long ? "clamp" : ""}">${linkify(c.text)}</div>${long ? `<button class="more">Show more</button>` : ""}
     <div class="kids">${(c.replies || []).map(r => commentHTML(r, depth + 1)).join("")}</div></div>`;
 }
+let WALK = [];  // the list as it stood when you started reading, for j and k: a read story moves, and Today forgets where it was
 let OPEN_AT = -1;  // where the opened story sat: a read story can move, so closing it returns the keyboard to the same spot
 async function openStory(key) {
   if (!selected) OPEN_AT = [...document.querySelectorAll("#list .story")].findIndex(x => x.dataset.k === key);
+  if (!selected || !WALK.includes(key)) WALK = CURRENT.map(s => s.key);
   selected = key; DPLACE = "all";
   const s = DATA.stories.find(x => x.key === key);
   if (!STATE.seen[key]) setKey("seen", key, Date.now());
@@ -1449,14 +1451,19 @@ $("#mutes").onclick = openPrefs;
 let INFO = {};
 $("#settings").onclick = () => deskJS().then(openSettings);
 $("#phone").onclick = () => deskJS().then(openPhone);
+function stepTo(d) {  // the story after or before the open one: along WALK, then anything the list has gained since
+  const more = CURRENT.map(s => s.key).filter(k => !selected || !WALK.includes(k)), l = selected ? [...WALK, ...more] : more;
+  const n = l[Math.max(0, l.indexOf(selected) + d)]; if (!n || n === selected) return "";
+  if (selected) WALK = l;
+  return n;
+}
 document.addEventListener("keydown", e => {
   if (e.target.matches("input, textarea, select")) { if (e.key === "Escape" && e.target.closest(".modal")) e.target.closest(".modal").remove(); else if (e.key === "Escape") { e.target.value = ""; e.target.blur(); renderList(); } return; }
-  const idx = CURRENT.findIndex(s => s.key === selected);
   if (e.key === "/") { e.preventDefault(); $("#q").focus(); }
   else if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) m.remove(); else if ($("#sheet").classList.contains("open")) closeSheet(); else if (selected) closeStory(); }
   else if (e.key === "j" || e.key === "k") {
-    const n = CURRENT[Math.max(0, Math.min(CURRENT.length - 1, idx + (e.key === "j" ? 1 : -1)))]; if (!n) return;
-    openStory(n.key).then(() => { const el = document.querySelector(`.story[data-k="${CSS.escape(n.key)}"]`); if (el) el.scrollIntoView({block:"nearest"}); });
+    const n = stepTo(e.key === "j" ? 1 : -1); if (!n) return;
+    openStory(n).then(() => { const el = document.querySelector(`.story[data-k="${CSS.escape(n)}"]`); if (el) el.scrollIntoView({block:"nearest"}); });
   }
   else if ((e.key === "s" || e.key === "h") && selected) { const s = DATA.stories.find(x => x.key === selected); storyAction(e.key === "s" ? "save" : "hide", s).then(() => DISC && renderDetail()); }
   else if ((e.key === "o" || e.key === "Enter" && !e.target.closest("a, button, summary")) && !selected && CURRENT[0]) openStory(CURRENT[0].key);
@@ -1545,17 +1552,6 @@ const PV = (() => {
 let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
 // pulled: the list just came from the relay, so don't stamp it as a new change or send it back.
 function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, hid: PV.hid, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
-// A room with four or more parts gets a row of shortcuts to them under its masthead (phones; on a wide screen it all fits).
-new MutationObserver(() => {
-  const m = $("#list > .mast"), v = $("#view").value; if (!m || !RM.includes(v) || v === "lingo" || $("#list > .jump")) return;  // Passport is short and starts with its own row
-  const l = [...$("#list").querySelectorAll("section")].map(s => s.querySelector(".kicker")?.textContent.trim()).filter(Boolean); if (l.length < 4) return;
-  m.insertAdjacentHTML("afterend", `<nav class="jump" aria-label="On this page">${l.map(t => `<button data-jump="${esc(t)}">${esc(t)}</button>`).join("")}</nav>`);
-}).observe($("#list"), {childList: true});
-document.addEventListener("click", e => {
-  const j = e.target.closest("[data-jump]"); if (!j) return;
-  const s = [...$("#list").querySelectorAll("section")].find(x => x.querySelector(".kicker")?.textContent.trim() === j.dataset.jump); if (!s) return;
-  s.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); const h = s.querySelector("h2"); if (h) { h.tabIndex = -1; h.style.outline = "0"; h.focus({preventScroll: true}); }
-});
 const JS = {};
 const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
 const tk = (w, a) => window.FP_SHIM ? (setTimeout(() => loadJS("talk.js", "").then(() => TK[w](a)).catch(() => {})), `<div id="tk${w[0]}"></div>`) : "";  // talk.js

@@ -183,6 +183,7 @@
   .gr .opt:not(:disabled):hover { border-color:var(--accent); }
   .gr .opt:disabled { cursor:default; opacity:1; }
   .gr .opt.yes { border:2px solid var(--gr-yes); } .gr .opt.no { border:2px solid var(--gr-no); }
+  .gr .opt.yes::after { content:"\\2713"; float:right; color:var(--gr-yes); } .gr .opt.no::after { content:"\\2717"; float:right; color:var(--gr-no); }
   .gr .say { margin:16px 0; padding:14px 16px; border-radius:var(--r); background:var(--sunk); }
   .gr .say b.yes { color:var(--gr-yes); } .gr .say b.no { color:var(--gr-no); }
   .gr .say a, .gr .rev a { color:var(--link); }
