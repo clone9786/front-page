@@ -1,6 +1,7 @@
 """Easy to read, easy to use: text contrast in both themes, and controls a keyboard or screen reader can use."""
 import os
 import re
+import subprocess
 import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -66,6 +67,39 @@ class Controls(unittest.TestCase):
     def test_messages_are_announced(self):
         self.assertIn('id="toast" role="status"', HTML)
         self.assertIn('id="say" class="vh" role="status"', HTML)
+
+
+class Rooms(unittest.TestCase):
+    """The tabs added Dec 24: rooms.js looks after the keyboard, and right or wrong is never only a color."""
+
+    def test_every_room_gets_the_shared_help(self):
+        self.assertIn('loadJS("rooms.js", "")', HTML)
+        self.assertIn('"/rooms.js"', read("frontpage.py"))   # the PC version serves it too
+
+    def test_links_in_a_sentence_are_underlined(self):
+        rule = re.search(r":is\(([^)]*)\) :is\(p, small, summary\) a, \.gr [^{]*\{ text-decoration:underline", MOODS)
+        self.assertIsNotNone(rule)
+        for f in ("read", "town", "film", "sports", "mission", "kitchen", "sideb", "lingo"):
+            box = re.search(r'class="(rd|tw|fm|sd|mc|kt|sb|lg)["\s]', read(f + ".js")).group(1)
+            self.assertIn("." + box, rule.group(1), f)
+
+    def test_right_and_wrong_have_a_mark(self):
+        for f, ok, no in (("play.js", ".opt.yes::after", ".opt.no::after"), ("lingo.js", ".lg-opt:is(.ok, .no)::after", ".lg-opt.no::after")):
+            for sel, mark in ((ok, "2713"), (no, "2717")):
+                self.assertRegex(read(f), re.escape(sel) + r" \{[^}]*content:\"\\\\" + mark)
+
+    def test_j_and_k_walk_the_list_you_started_from(self):
+        fn = re.search(r"\nfunction stepTo\(d\) \{.*?\n\}\n", HTML, re.S).group(0)
+        js = "let CURRENT = [], WALK = [], selected = null; const at = l => CURRENT = l.map(key => ({key}));" + fn + """
+const A = require("assert").strict;
+at(["a", "b", "c"]); A.equal(stepTo(1), "a");
+selected = "a"; WALK = ["a", "b", "c"]; at(["b", "c", "d"]);          // a was read, so Today dropped it
+A.equal(stepTo(-1), ""); A.equal(stepTo(1), "b");
+selected = "b"; at(["c", "d", "a"]); A.equal(stepTo(-1), "a"); A.equal(stepTo(1), "c");
+selected = "c"; A.equal(stepTo(1), "d"); selected = "d"; A.equal(stepTo(1), "");
+"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
 
 
 if __name__ == "__main__":

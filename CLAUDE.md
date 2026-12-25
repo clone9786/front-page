@@ -178,6 +178,7 @@ Rules for color:
 | `desk.js` | Writer's desk deadline calendar and Tune, loaded on demand. |
 | `private.js` | The Private section (sources, fetchers, stream), loaded on demand. Shares the page's globals. |
 | `swipe.js` | The Swipe tab: Private's sources one post at a time, learning taste. Loaded on demand after private.js. |
+| `rooms.js` | Shared by the room tabs: the shortcuts row and keeping the keyboard's place (see 75). |
 | `versus.js`, `curve.js`, `finder.js` | Private's This or that, Curveball, and suggestions + story search (see 61). |
 | `sw.js` | Offline reading (network-first service worker, hosted copy only). |
 | `static.js` | The hosted shim. Fakes `/api/*` in the browser (`window.FP_SHIM`), keeps state in localStorage (`fpState`), and runs Sync links (`#sync=` gzip/base64url, merged by union). Fetches live HN, Lemmy and Bluesky threads from the browser. Also the hosted Settings modal. |
@@ -408,6 +409,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **Focus:** `keepFocus` puts the keyboard back on the same button after a redraw; opening a story focuses `#detail`, closing it returns to where you were (`OPEN_AT`). `overlay(el)` makes the page behind a sheet or dialog inert. Any `body > .modal` gets a name, a ✕ and focus from one observer (not in Private).
     - **Phones:** 40px targets for older sections come from one rule in the 900px block; it leaves Private out. Replies no longer indent under the avatar. In lists the board has its own line above source, age and comments. A long story text folds with "Show all of it" instead of scrolling in a small box.
     - `cut()` ends previews on a whole word. Latest, Unread, Saved, Hidden and search have a heading (`.pg-h`); Wallpapers has the Pictures masthead.
+
+75. **Easier to read, the Dec 24 tabs** (Dec 25, polish only; same checks as 74).
+    - `rooms.js` loads with the first room opened. It draws the `.jump` row (moved out of the page) and keeps the keyboard's place: rooms redraw parts of themselves, so after a tap it goes to the button's new copy, to the first new line after "Show all", or to the part's heading. A room can still place focus itself; this only acts when focus was lost.
+    - Links inside a sentence are underlined in every room, by one rule at the end of `moods.css` (add a new room's class there); list headlines stay plain.
+    - Right and wrong answers in Passport and the Game Room carry ✓ and ✗. In Passport they were both blue-green.
+    - Folded lists in the Kitchen Table and Side B show their arrow again (a `display:flex` summary hides it).
+    - **j and k** walk the list as it stood when you started reading (`WALK`, `stepTo`), because a read story moves.
 
 ## Backlog (in rough order)
 

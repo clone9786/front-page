@@ -35,7 +35,7 @@
   .rd { max-width:720px; margin:0 auto; }
   .rd section { padding:26px 0; border-top:1px solid var(--line); }
   .rd section:first-child { border-top:0; padding-top:4px; }
-  .rd h2 { font:700 27px/1.2 var(--serif); margin:8px 0 6px; text-wrap:balance; overflow-wrap:anywhere; }
+  .rd :is(h1, h2) { font:700 27px/1.2 var(--serif); margin:8px 0 6px; text-wrap:balance; overflow-wrap:anywhere; }
   .rd h3 { font:600 17px/1.3 var(--serif); margin:18px 0 4px; }
   .rd .dim { color:var(--dim); font-size:14px; margin:0 0 12px; }
   .rd p { font-size:16px; line-height:1.6; margin:0 0 12px; overflow-wrap:anywhere; }
@@ -58,7 +58,7 @@
   .rd-page .txt p.sep { text-align:center; font-weight:600; margin:2em 0 1.2em; }
   .rd-top { display:flex; align-items:center; gap:8px; margin:2px 0 22px; } .rd-top .btn { min-width:44px; } .rd-top span { margin-left:auto; }
   .rd-end { margin:34px 0 10px; padding:22px; text-align:center; border-radius:var(--r); background:var(--accent-soft); } .rd-end .rd-row { justify-content:center; } .rd-end p { margin:0; font-size:17px; }
-  @media (max-width:900px) { .rd-shelf { grid-template-columns:1fr 1fr; gap:10px; } .rd-book b { font-size:17px; } .rd-two { grid-template-columns:1fr; } .rd h2 { font-size:27px; } }
+  @media (max-width:900px) { .rd-shelf { grid-template-columns:1fr 1fr; gap:10px; } .rd-book b { font-size:17px; } .rd-two { grid-template-columns:1fr; } }
   </style>`);
 
   const COVERS = ["#5b1a1a", "#1f3a4d", "#3b4a1f", "#4a2c5e", "#6b3d10", "#1d4a42", "#7a2338", "#2f3560", "#51401c", "#5c2f2f", "#33424a", "#0f3d57"];
@@ -140,10 +140,10 @@
     if (!p) { $1("#list").innerHTML = `<div class="rd"><div class="empty">Couldn't open this installment. Check your connection and try again.</div><button class="btn" data-rd="home">Back</button></div>`; return; }
     const fs = Math.max(15, Math.min(25, +localStorage.fpArt || 19)), c = NV()[b.id] || {i: 1};
     $1("#list").innerHTML = `<article class="rd rd-page" style="--rd-fs:${fs}px"><div class="rd-top"><button class="btn" data-rd="home" aria-label="Back to the Reading Room">&#8592;</button><button class="btn" data-rd-fs="-1" aria-label="Smaller text">A&#8722;</button><button class="btn" data-rd-fs="1" aria-label="Larger text">A+</button><span class="dim" style="margin-bottom:0">${i} of ${b.n}</span></div>
-      <span class="kicker">${esc(b.title)}</span><h2 tabindex="-1">${esc(p.t)}</h2><div class="txt">${p.p.map(x => x.startsWith("\u2042 ") ? `<p class="sep">${ital(x.slice(2))}</p>` : `<p>${ital(x)}</p>`).join("")}</div>
+      <span class="kicker">${esc(b.title)}</span><h1 tabindex="-1">${esc(p.t)}</h1><div class="txt">${p.p.map(x => x.startsWith("\u2042 ") ? `<p class="sep">${ital(x.slice(2))}</p>` : `<p>${ital(x)}</p>`).join("")}</div>
       <div class="rd-end"><p>${i >= b.n ? `The end. That was all of ${esc(b.title)}.` : "That's this installment."}</p><div class="rd-row"><button class="go" data-rd-done="${i}">${i >= b.n ? "Close the book" : i < c.i ? "Back to the Reading Room" : "Done for today"}</button>${i < b.n ? `<button class="btn" data-rd-next="${i + 1}">Keep going</button>` : ""}</div>${i > 1 ? `<p class="dim" style="margin-top:14px"><button class="btn" data-rd-open="${b.id}" data-i="${i - 1}">Reread the last one</button></p>` : ""}</div>
       <p class="dim">Public domain. Text from ${ext("https://www.gutenberg.org/ebooks/" + b.id, "Project Gutenberg")}.</p></article>`;
-    $1("#list h2").focus({preventScroll: true});
+    $1("#list h1").focus({preventScroll: true});
   }
   function finish(i) { const c = NV()[PAGE.id] || {i: 1}; if (i >= c.i) put(PAGE.id, {i: i + 1, d: day(), n: (R.books.find(b => b.id === PAGE.id) || {}).n, h: (R.books.find(b => b.id === PAGE.id) || {}).title, off: 0}); }
 
