@@ -78,6 +78,23 @@ class DecksTest(unittest.TestCase):
         self.assertLess(got[4], 0.2)
         self.assertGreater(got[5], 0.8)
 
+    def test_curveball_always_includes(self):
+        # b, Dec 29: "it should at least always show me one". Words here are neutral stand-ins.
+        got = node(STUB + "global.pvSave = () => {}; global.pvDetect = l => ({kind: 'dbooru', origin: l, host: l}); global.pvTags = 0;" + read("swipe.js") + read("curve.js") + """
+          PV.sources = ["https://a.example"];
+          const added = [CV.setMust("Night Sky / night_sky", true), CV.setMust("fern", true), CV.setMust("x", true), CV.setMust("tall x", true)];
+          const mk = (t, i) => ({from: "s", src: t + i, tags: [t]}), pool = [...Array(60)].map((_, i) => mk("sea", i)).concat([...Array(9)].map((_, i) => mk("night sky", i)), [...Array(9)].map((_, i) => mk("fern", i)));
+          CV.visit(5); const run = [];
+          for (let i = 0; i < 30; i++) { const c = CV.due(pool, () => 0.15, 5); if (c) pool.splice(pool.indexOf(c), 1); run.push(c ? c.tags[0] : ""); }
+          const at = run.map((t, i) => t && i).filter(i => i !== ""), kinds = run.filter(Boolean);
+          console.log(JSON.stringify([added, CV.must().length, at, kinds.every((k, i) => !i || k !== kinds[i - 1]), CV.due([mk("sea", 1)], () => 1, 1), CV.mustOf(mk("sea", 1)), CV.hungry(pool).length, CV.hungry([]).length]))""")
+        self.assertEqual(got[0], [True, True, False, False])
+        self.assertEqual(got[1], 2)
+        self.assertEqual(got[2], [1, 6, 11, 16, 21, 26])
+        self.assertTrue(got[3])  # the entries take turns
+        self.assertEqual(got[4:], [None, "", 0, 2])
+        self.assertIn("must: PV.must", read("private.js"))  # travels with the list
+
     def test_kinds(self):
         got = node(STUB + read("swipe.js") + """
           console.log(JSON.stringify([{kind: "image"}, {kind: "gif"}, {kind: "video", snd: false}, {kind: "video", snd: true}, {kind: "video", tags: ["no sound"]}, {kind: "video"}].map(SW.kindOf)))""")

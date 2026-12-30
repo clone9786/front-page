@@ -1546,12 +1546,12 @@ const PV = (() => {
   try {
     const v = JSON.parse(localStorage.fpPrivate || "{}");
     const sources = (Array.isArray(v.sources) ? v.sources : []).map(x => typeof x === "string" ? x : x && x.url ? x.url : x && x.inst ? `https://${x.inst}/c/${x.name}` : null).filter(Boolean);
-    return {on: true, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], hid: Array.isArray(v.hid) ? v.hid : [], updated: +v.updated || 0};
+    return {on: true, sources, relay: typeof v.relay === "string" ? v.relay : "", fav: Array.isArray(v.fav) ? v.fav : [], hid: Array.isArray(v.hid) ? v.hid : [], must: v.must || [], updated: +v.updated || 0};
   } catch (e) { return {on: true, sources: [], relay: "", fav: [], hid: [], updated: 0}; }
 })();
 let PV_ITEMS = null, PV_STATUS = {}, PV_MANAGE = false, PV_BLUR = false, PV_BROWSE = null, PV_OPEN = -1, PV_GEN = 0, PV_FILTER = "all", PV_LIST = [];
 // pulled: the list just came from the relay, so don't stamp it as a new change or send it back.
-function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, hid: PV.hid, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
+function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpPrivate = JSON.stringify({on: PV.on, sources: PV.sources, relay: PV.relay, fav: PV.fav, hid: PV.hid, must: PV.must, updated: PV.updated}); if (!pulled) window.pvPush?.(); }
 const JS = {};
 const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
 const tk = (w, a) => window.FP_SHIM ? (setTimeout(() => loadJS("talk.js", "").then(() => TK[w](a)).catch(() => {})), `<div id="tk${w[0]}"></div>`) : "";  // talk.js

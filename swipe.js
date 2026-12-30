@@ -11,8 +11,8 @@ const KEYS = {swipe: "fpSwipe", curve: "fpCurve", versus: "fpVersus"}, STEP = {s
 let T, MODE = "swipe";
 const KEPT = {};  // the other mode's deck, set aside while this one is open
 function load() {
-  try { const d = JSON.parse(localStorage[KEYS[MODE]] || "{}"); T = {w: d.w || {}, mute: d.mute || {}, seen: d.seen || [], n: d.n || 0, mixes: d.mixes || [], mix: d.mix || "", show: d.show || "", reach: d.reach ?? 0.5}; }
-  catch (e) { T = {w: {}, mute: {}, seen: [], n: 0, mixes: [], mix: "", show: "", reach: 0.5}; }
+  try { const d = JSON.parse(localStorage[KEYS[MODE]] || "{}"); T = {w: d.w || {}, mute: d.mute || {}, seen: d.seen || [], n: d.n || 0, mixes: d.mixes || [], mix: d.mix || "", show: d.show || "", reach: d.reach ?? 0.5, every: d.every || 5}; }
+  catch (e) { T = {w: {}, mute: {}, seen: [], n: 0, mixes: [], mix: "", show: "", reach: 0.5, every: 5}; }
   if (!T.mixes.some(m => m.name === T.mix)) T.mix = "";
 }
 function save() { T.seen = T.seen.slice(-5000); try { localStorage[KEYS[MODE]] = JSON.stringify(T); } catch (e) {} }
@@ -93,7 +93,7 @@ function into(m, items) { if (m === MODE) add(items); else KEPT[m].POOL.push(...
 async function more(first) {
   const m = MODE; if (LOADS[m]) return;
   let jobs;
-  if (m === "curve") jobs = [CV.more(items => into("curve", items)).catch(() => {})];
+  if (m === "curve") jobs = [CV.more(items => into("curve", items), POOL).catch(() => {})];
   else {
     const ms = mixSet(), pri = l => (ms?.has("src:" + pvName(l)) ? 10 : 0) + wt("src:" + pvName(l));
     const lines = first ? PV.sources : PV.sources.filter(l => NEXT[l] && !T.mute["src:" + pvName(l)])
@@ -113,7 +113,7 @@ function pick() {
   const ms = mixSet(), ok = POOL.filter(x => score(x) >= 0 && inMix(x, ms) && !SEEN.has(pvKey(x)) && !OTHER.has(pvKey(x)));
   if (!ok.length) return null;
   let cand;
-  if (MODE === "curve") cand = CV.pick(ok, x => score(x), T.reach, LAST[0]);
+  if (MODE === "curve") cand = CV.due(ok, x => score(x), T.every) || CV.pick(ok, x => score(x), T.reach, LAST[0]);
   else if (Math.random() < 0.15) cand = ok[Math.floor(Math.random() * ok.length)];
   else {
     const rank = ok.map(x => [x, score(x) * (0.85 + Math.random() * 0.3)]).sort((a, b) => b[1] - a[1]);
@@ -129,6 +129,7 @@ function deal() {
   if (BACK) full(BACK);
   preload(); drawFront(); drawBack(); count();
   if (BACK) DRY = 0;
+  if (MODE === "curve") CV.stock(items => into("curve", items), POOL);
   if (!SAVED && (POOL.length < 15 || !BACK) && DRY < 4) { DRY++; more(false); }
 }
 // Preview-only pictures: fetch the full file from the post page (Private's helper), then redraw.
@@ -148,8 +149,8 @@ function mediaHTML(x, front) {
     : `<img class="sw-m" src="${esc(x.src)}" alt="${esc(x.title || "")}" referrerpolicy="${rp}" decoding="async" onerror="if(this.dataset.t!=='1'&&'${esc(x.thumb)}'){this.dataset.t='1';this.src='${esc(x.thumb)}'}">`;
   const chip = (f, txt, c = "") => `<button class="${c}${FOCUS === f ? " on" : ""}" data-swf="${esc(f)}" aria-pressed="${FOCUS === f}" title="More like this">${txt}</button>`;
   const by = byOf(x) ? chip("by:" + byOf(x).toLowerCase(), "by " + esc(byOf(x)), "by") : "", tags = (x.tags || []).slice(0, 4).map(t => chip("tag:" + t, "#" + esc(t))).join("");
-  const why = MODE === "curve" ? CV.why(x) : [];
-  return `${blur}${m}<div class="sw-cap">${why.length ? `<div class="sw-why">Not your usual: ${why.map(t => "#" + esc(t)).join(" ")}</div>` : ""}${chip("src:" + x.from, `<b>${esc(x.from)}</b>`, "src")}${by}${x.title ? `<p>${esc(x.title)}</p>` : ""}${tags ? `<div class="sw-tags">${tags}</div>` : ""}</div>
+  const ask = MODE === "curve" ? CV.mustOf(x) : "", why = MODE === "curve" && !ask ? CV.why(x) : [];
+  return `${blur}${m}<div class="sw-cap">${ask ? `<div class="sw-why">You asked for: ${esc(ask)}</div>` : ""}${why.length ? `<div class="sw-why">Not your usual: ${why.map(t => "#" + esc(t)).join(" ")}</div>` : ""}${chip("src:" + x.from, `<b>${esc(x.from)}</b>`, "src")}${by}${x.title ? `<p>${esc(x.title)}</p>` : ""}${tags ? `<div class="sw-tags">${tags}</div>` : ""}</div>
     <div class="sw-stamp love">&#9829;</div><div class="sw-stamp less">Less</div><div class="sw-stamp skip">Skip</div>${x.kind === "video" ? `<div class="sw-snd" aria-hidden="true">${SOUND ? "&#128266;" : "&#128263;"}</div>` : ""}`;
 }
 function drawFront() {
@@ -225,8 +226,8 @@ function act(how) {
     const st = STEP[SW_KIND(f)] || 1.15, w = Math.min(HI, Math.max(LO, wt(f) * (how === "love" ? st : 1 / st)));
     if (Math.abs(w - 1) < 0.01) delete T.w[f]; else T.w[f] = +w.toFixed(3);
   }
-  // Curveball feels its way out: a ♥ takes the next picks further from your usual, a "less" brings them closer.
-  const reach = T.reach; if (MODE === "curve") T.reach = +Math.min(0.95, Math.max(0.15, T.reach + (how === "love" ? 0.04 : how === "less" ? -0.03 : 0))).toFixed(2);
+  // Curveball (cards you asked for don't count) feels its way out: a ♥ takes the next picks further from your usual, a "less" brings them closer.
+  const reach = T.reach; if (MODE === "curve" && !CV.mustOf(x)) T.reach = +Math.min(0.95, Math.max(0.15, T.reach + (how === "love" ? 0.04 : how === "less" ? -0.03 : 0))).toFixed(2);
   if (how === "love" && !pvIsFav(x)) { pvToggleFav(x); faved = true; }
   const k = pvKey(x); if (!SAVED) { SEEN.add(k); T.seen.push(k); } T.n++; DONE++;
   RECENT = [{x, how}, ...RECENT.filter(r => pvKey(r.x) !== k)].slice(0, 30);
@@ -312,12 +313,29 @@ function tasteHTML() {
   return `<div class="sw-taste" role="dialog" aria-label="Your taste"><div class="sw-th"><h2>Your taste</h2><button class="btn" data-sw="taste-x">Close</button></div>
     <p class="note">${T.n} swiped. Right and ♥ turn things up, left turns them down; muted things never show. Only in this browser.</p>
     ${MODE === "curve" ? `<h3>How far out</h3><p class="note">${T.reach < 0.35 ? "Close to home" : T.reach < 0.6 ? "A step or two away from your usual" : T.reach < 0.8 ? "Well outside your usual" : "As far out as it goes"}. A ♥ takes it further, a left swipe brings it closer. Swipe's taste is only read here, never changed.</p><div class="sw-far" aria-hidden="true"><i style="width:${Math.round(T.reach * 100)}%"></i></div>` : ""}
+    ${MODE === "curve" ? mustHTML() : ""}
     ${RECENT.length ? `<h3>Recently passed</h3><div class="sw-recent">${RECENT.map((r, i) => `<button data-swr="${i}" aria-label="Bring back: ${esc(r.x.title || r.x.from)}"><img src="${esc(r.x.thumb || (r.x.kind === "video" ? "" : r.x.src))}" alt="" loading="lazy" referrerpolicy="${r.x.ref ? "origin" : "no-referrer"}" onerror="this.remove()"><i>${r.how === "love" ? "&#9829;" : r.how === "less" ? "&#10005;" : ""}</i></button>`).join("")}</div><p class="note">Tap one to bring it back.</p>` : ""}
     ${MODE === "curve" ? empty : `<h3>Mixes</h3>${T.mixes.length ? `<ul>${T.mixes.map(m => `<li><span class="nm">${esc(m.name)}<small> · ${m.f.length} picked</small></span>
       <button data-sw="mix-play" data-m="${esc(m.name)}" aria-pressed="${T.mix === m.name}">${T.mix === m.name ? "On" : "Play"}</button><button data-sw="mix-del" data-m="${esc(m.name)}" aria-label="Delete ${esc(m.name)}">&#10005;</button></li>`).join("")}</ul>` : ""}
     <button class="btn sw-newmix" data-sw="mix-new">+ New mix</button>${empty}`}
     ${grp("Sources", sort(by("src")))}${grp("Creators", sort(by("by")))}${grp("Tags", sort(by("tag")))}
     <div class="sw-reset"><button class="btn" data-sw="again">Show posts I've swiped again</button> <button class="btn" data-sw="forget-all">Forget all of it</button></div></div>`;
+}
+// Curveball's "always include" list (curve.js keeps it and finds the posts).
+function mustHTML() {
+  const offers = CV.offers(), n = CV.must().length;
+  return `<h3>Always include</h3><p class="note">Whatever you swipe, these keep turning up, taking turns.</p>
+    ${n ? `<ul>${CV.must().map(e => `<li><span class="nm">${esc(e)}${CV.state(e) ? `<small> · ${CV.state(e)}</small>` : ""}</span><button data-sw="must-del" data-m="${esc(e)}" aria-label="Stop including ${esc(e)}">&#10005;</button></li>`).join("")}</ul>` : ""}
+    <form class="sw-must"><input type="text" maxlength="80" aria-label="Always include" placeholder="A tag, or two spellings: a / b" autocapitalize="off" autocomplete="off"><button class="btn">Add</button></form>
+    ${offers.length ? `<p class="note">Or pick from what these sites have that you don't usually see:</p><div class="sw-tags">${offers.map(t => `<button data-sw="must-add" data-m="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>` : ""}
+    ${n ? `<label class="sw-name">How often <select class="sw-every">${[[8, "1 card in 8"], [5, "1 card in 5"], [3, "1 card in 3"], [2, "Every other card"]].map(([v, t]) => `<option value="${v}"${T.every === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}`;
+}
+function setMust(e, on) {
+  if (on && !e.trim()) return;
+  if (!CV.setMust(e, on)) return toast("That one isn't allowed here");
+  if (on) { for (const w of e.toLowerCase().split("/")) delete T.mute["tag:" + w.trim()]; save(); }
+  taste(true); CV.stock(items => into("curve", items), POOL);
+  if (on) { DRY = 0; toast(`"${e.trim()}" will keep turning up`); } else toast(`Stopped including "${e}"`, () => setMust(e, true));
 }
 function taste(on, mix) {
   $s(".sw-taste")?.remove();
@@ -377,7 +395,7 @@ function tasteAct(b) {
 let RET = null;
 function open(mode = "swipe") {
   if (OPEN) return;
-  setMode(mode); const curve = mode === "curve";
+  setMode(mode); const curve = mode === "curve"; if (curve) CV.visit(T.every);
   OPEN = true; RET = document.activeElement; DONE = 0; PAUSE = false;
   document.body.insertAdjacentHTML("beforeend", `<div class="sw" role="dialog" aria-modal="true" aria-label="${curve ? "Curveball" : "Swipe"}"><img class="sw-amb" alt="" aria-hidden="true"><img class="sw-amb" alt="" aria-hidden="true">
     <div class="sw-top"><button class="sw-x" data-sw="close" aria-label="Close">&#10005;</button>${curve ? `<b class="sw-name1">Curveball</b>` : `<label class="sw-mixl"><span class="vh">Mix</span><select class="sw-mix" aria-label="Mix"></select></label>`}<select class="sw-show" aria-label="Show"><option value="">All</option><option value="pic">Pics</option><option value="gif">GIFs</option><option value="clip">Clips</option></select><span class="sw-n" aria-live="polite"></span><button class="sw-x" data-sw="lean" aria-pressed="false" title="Lean back: hands-free">&#9654;</button><button class="btn" data-sw="taste" aria-label="Your taste">Taste</button><div class="sw-prog" aria-hidden="true"></div></div>
@@ -426,6 +444,8 @@ document.addEventListener("click", e => {
   else if (k === "mix-del") { const m = T.mixes.find(m => m.name === b.dataset.m); T.mixes = T.mixes.filter(x => x !== m); if (T.mix === m.name) setMix(""); save(); mixOpts(); taste(true);
     toast(`Deleted "${m.name}"`, () => { T.mixes.push(m); save(); mixOpts(); taste(true); }); }
   else if (k === "mix-save") mixSave();
+  else if (k === "must-add") setMust(b.dataset.m, true);
+  else if (k === "must-del") setMust(b.dataset.m, false);
   else if (k === "saved-again") setMix("\u2665");
   else if (k === "everything") setMix("");
   else if (k === "show-all") setShow("");
@@ -437,8 +457,10 @@ document.addEventListener("click", e => {
     toast("Forgot your taste", () => { T.w = old.w; T.mute = old.mute; save(); taste(true); });
   }
 });
+document.addEventListener("submit", e => { if (!OPEN || !e.target.closest(".sw-must")) return; e.preventDefault(); setMust(e.target.querySelector("input").value, true); });
+document.addEventListener("change", e => { if (OPEN && e.target.closest(".sw-every")) { T.every = +e.target.value; save(); } });
 document.addEventListener("keydown", e => {
-  if (!OPEN || e.target.closest?.("input, textarea")) return;
+  if (!OPEN || e.target.closest?.("input, textarea, select")) return;
   const k = e.key, inTaste = !!$s(".sw-taste");
   const map = {ArrowRight: "love", ArrowLeft: "less", ArrowUp: "skip"};
   if (k === "Escape") inTaste ? taste(false) : close();
@@ -475,6 +497,9 @@ html.sw-on { overflow:hidden; } html.sw-on #toast { z-index:95; bottom:calc(96px
 .sw-newmix { margin-top:8px; min-height:40px; }
 .sw-name { display:flex; align-items:center; gap:10px; margin:14px 0 4px; font-size:14px; color:var(--dim); }
 .sw-name input { flex:1; height:40px; border-radius:999px; border:1px solid var(--line); background:var(--sunk); color:var(--text); padding:0 14px; font:16px var(--sans); }
+.sw-must { display:flex; gap:8px; margin-top:10px; } .sw-must .btn { min-height:40px; }
+.sw-must input, .sw-every { height:40px; min-width:0; border-radius:999px; border:1px solid var(--line); background:var(--sunk); color:var(--text); padding:0 14px; font:16px var(--sans); } .sw-must input { flex:1; }
+.sw-taste .sw-tags button { border:1px solid var(--line); background:var(--sunk); min-height:40px; padding:0 14px; font-size:14px; cursor:pointer; }
 .sw-picks { display:flex; flex-wrap:wrap; gap:6px; }
 .sw-picks label { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border-radius:999px; border:1px solid var(--line); background:var(--sunk); font-size:14px; cursor:pointer; }
 .sw-picks label:has(input:checked) { border-color:var(--accent); color:var(--accent); }
