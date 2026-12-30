@@ -402,6 +402,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Lemmy topic lookups are kept 3 to 9 days, a different length for each topic, and an old answer is used when a lookup fails. They used to run out together, so one build a day hit the server's rate limit and took 11 to 13 minutes.
     - Blog of the APA answers runners with 429 or times out on some days; its backup search covers it.
     - About 27 "not OK" sources in the count are optional Lemmy topics with no community. That's expected.
+    - Checked Dec 30: 294 of 298 builds since then finished, 2 to 8 minutes each, so the daily slow one is gone. Three hung until the 20-minute limit. `read_all` now gives up on a site that trickles its answer (a likely cause, not proven), and a build still going after 10 minutes prints what each thread is waiting for: look for "Thread 0x" in its log.
 
 74. **Easier to read** (Dec 25; the sections from before Dec 24, polish only).
     - **Contrast:** `--faint` (source, age, counts, notes: most small text) was 3.2:1 to 4.2:1; now 4.6:1 or better on `--bg`, `--panel` and `--sunk`. Undo in the toast was the accent on the inverted background (1.9:1 in dark mode); it now takes the toast's own color. `tests/test_access.py` checks tokens and every mood in both themes.
@@ -416,9 +417,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Right and wrong answers in Passport and the Game Room carry ✓ and ✗. In Passport they were both blue-green.
     - Folded lists in the Kitchen Table and Side B show their arrow again (a `display:flex` summary hides it).
     - **j and k** walk the list as it stood when you started reading (`WALK`, `stepTo`), because a read story moves.
-    - Checked Dec 30: 294 of 298 builds since then finished, 2 to 8 minutes each, so the daily slow one is gone. Three hung until the 20-minute limit. `read_all` now gives up on a site that trickles its answer (a likely cause, not proven), and a build still going after 10 minutes prints what each thread is waiting for: look for "Thread 0x" in its log.
 
-74. **Live check** (Dec 30), in the built-in browser on b's PC, desktop and phone sizes: every tab opened, no errors, nothing off screen, no broken pictures. Two fixes: a running match page ("Aston Villa vs Liverpool LIVE") had been Today's lead, so `MATCH_LIVE_RE` takes 1.5 off its importance; Around Town drops listings whose only name is a date (`DATE_ONLY`).
+76. **Live check** (Dec 30), in the built-in browser on b's PC, desktop and phone sizes: every tab opened, no errors, nothing off screen, no broken pictures. Two fixes: a running match page ("Aston Villa vs Liverpool LIVE") had been Today's lead, so `MATCH_LIVE_RE` takes 1.5 off its importance; Around Town drops listings whose only name is a date (`DATE_ONLY`).
 
 ## Backlog (in rough order)
 
