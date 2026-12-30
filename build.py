@@ -17,6 +17,7 @@ Optional repository secrets:
                            "ai_take": {"enabled": true} in config.json)
   FP_BSKY_HANDLE, FP_BSKY_APP_PASSWORD   turns on Bluesky search sources
 """
+import faulthandler
 import hashlib
 import json
 import re
@@ -151,6 +152,8 @@ def lean(text, stamp):
 
 def build():
     t0 = time.time()
+    # A build takes 2 to 5 minutes. If one is still going after 10, print what every thread is waiting for.
+    faulthandler.dump_traceback_later(600, exit=False)
     cfg = fp.load_json(fp.CONFIG_PATH, {})
     host = cfg.get("hosted", {})
     cached = fp.load_json(fp.CACHE_PATH, None)
@@ -542,3 +545,4 @@ def build():
 
 if __name__ == "__main__":
     build()
+    faulthandler.cancel_dump_traceback_later()

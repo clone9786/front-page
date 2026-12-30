@@ -416,6 +416,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Right and wrong answers in Passport and the Game Room carry ✓ and ✗. In Passport they were both blue-green.
     - Folded lists in the Kitchen Table and Side B show their arrow again (a `display:flex` summary hides it).
     - **j and k** walk the list as it stood when you started reading (`WALK`, `stepTo`), because a read story moves.
+    - Checked Dec 30: 294 of 298 builds since then finished, 2 to 8 minutes each, so the daily slow one is gone. Three hung until the 20-minute limit. `read_all` now gives up on a site that trickles its answer (a likely cause, not proven), and a build still going after 10 minutes prints what each thread is waiting for: look for "Thread 0x" in its log.
 
 ## Backlog (in rough order)
 
