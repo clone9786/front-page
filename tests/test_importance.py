@@ -65,7 +65,8 @@ class ImportanceTest(unittest.TestCase):
             self.assertFalse(fp.MATCH_LIVE_RE.search(t), t)
 
     def test_match_live_page_ranks_lower(self):
-        self.assertLess(fp.importance(story(title="Aston Villa vs Liverpool LIVE: Premier League")), fp.importance(story()) - 1)
+        rel = [{"source": f"Outlet {i}"} for i in range(5)]
+        self.assertLess(fp.importance(story(title="Aston Villa vs Liverpool LIVE: Premier League", related=rel)), fp.importance(story(related=rel)) - 1)
 
     def test_floor(self):
         self.assertGreater(fp.importance(story(title="lol", source_kind="lemmy", url="", norm=0)), 0)
