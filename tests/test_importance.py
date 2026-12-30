@@ -57,6 +57,17 @@ class ImportanceTest(unittest.TestCase):
         self.assertEqual(b[3], 1)            # "Reveals" is an ordinary word; Pittsburgh isn't rising
         self.assertGreater(fp.importance(stories[0], buzz_sources=3), fp.importance(stories[0]))
 
+    def test_match_live_page_does_not_lead(self):
+        for t in ("Aston Villa vs Liverpool LIVE: Premier League", "Knicks v Spurs live: Christmas Day updates"):
+            self.assertTrue(fp.MATCH_LIVE_RE.search(t), t)
+        for t in ("Trump vs. Powell: the fight over rates", "Roe v. Wade history to live on in new museum",
+                  "Dylan vs. Baez, recorded live at Newport", "Steelers beat Ravens 24-17"):
+            self.assertFalse(fp.MATCH_LIVE_RE.search(t), t)
+
+    def test_match_live_page_ranks_lower(self):
+        rel = [{"source": f"Outlet {i}"} for i in range(5)]
+        self.assertLess(fp.importance(story(title="Aston Villa vs Liverpool LIVE: Premier League", related=rel)), fp.importance(story(related=rel)) - 1)
+
     def test_floor(self):
         self.assertGreater(fp.importance(story(title="lol", source_kind="lemmy", url="", norm=0)), 0)
 

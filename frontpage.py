@@ -825,6 +825,8 @@ TRUSTED = {
 SOFT_RE = re.compile(r"gift guide|\bdeals?\b|on sale|% off|promo code|bonus code|sponsored|how to watch|where to (?:watch|stream)"
                      r"|horoscope|\brecipes?\b|\bquiz\b|wordle|connections hint|\branked\b|\btop \d+\b|\b\d+ best\b"
                      r"|best songs of the week|start 'em|sit 'em", re.I)
+# A running match page ("Aston Villa vs Liverpool LIVE"): fine on its board, not the day's top story.
+MATCH_LIVE_RE = re.compile(r"\bvs?\b\.?.*\blive\b(?!\s+(?:in|at|on)\b)", re.I)
 PERSONAL_RE = re.compile(r"^(?:i|i'm|im|i've|my|me|we|our|anyone|does anyone|has anyone|is it just me"
                          r"|what's your|what is your|help|psa|rant)\b", re.I)
 # Bait: headlines written to make you angry or curious rather than tell you what happened. They still show,
@@ -920,6 +922,8 @@ def importance(s, trusted=TRUSTED, buzz_sources=1):
     penalty = 0.0
     if SOFT_RE.search(title):
         penalty += 0.6
+    if MATCH_LIVE_RE.search(title):
+        penalty += 1.5
     if PERSONAL_RE.search(title) or (base <= 0.3 and title.rstrip().endswith("?")):
         penalty += 0.5
     if len(title.split()) < 4:

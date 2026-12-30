@@ -418,6 +418,8 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **j and k** walk the list as it stood when you started reading (`WALK`, `stepTo`), because a read story moves.
     - Checked Dec 30: 294 of 298 builds since then finished, 2 to 8 minutes each, so the daily slow one is gone. Three hung until the 20-minute limit. `read_all` now gives up on a site that trickles its answer (a likely cause, not proven), and a build still going after 10 minutes prints what each thread is waiting for: look for "Thread 0x" in its log.
 
+74. **Live check** (Dec 30), in the built-in browser on b's PC, desktop and phone sizes: every tab opened, no errors, nothing off screen, no broken pictures. Two fixes: a running match page ("Aston Villa vs Liverpool LIVE") had been Today's lead, so `MATCH_LIVE_RE` takes 1.5 off its importance; Around Town drops listings whose only name is a date (`DATE_ONLY`).
+
 ## Backlog (in rough order)
 
 1. ~~**Check the first build after PRs 8 and 9.**~~ Done Dec 11 (see Build and test). Still open: Riverhounds has only news searches; the new Blog of the APA and Legal Sports Report feeds need a look in the next build log.
