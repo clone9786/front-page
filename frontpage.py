@@ -9,6 +9,7 @@ Votes, saves, hides and mutes are stored locally in state.json.
 """
 import html
 import hashlib
+import http.client
 import json
 import secrets
 import socket
@@ -77,13 +78,29 @@ def _host_sem(url):
         return HOST_LIMITS[host]
 
 
+def read_all(r, seconds):
+    """Read a whole response, but give up after `seconds` in all. A socket's own timeout starts over with every
+    few bytes, so a site that trickles its answer could hold a build until the 20-minute limit killed it."""
+    end, parts = time.monotonic() + seconds, []
+    while True:
+        chunk = r.read1(65536)
+        if not chunk:
+            break
+        parts.append(chunk)
+        if time.monotonic() > end:
+            raise TimeoutError(f"still sending after {seconds} s")
+    if getattr(r, "length", None):  # cut off early: read() would say so, read1() doesn't
+        raise http.client.IncompleteRead(b"".join(parts), r.length)
+    return b"".join(parts)
+
+
 def http_get(url, timeout=20, accept="application/json", tries=5, extra=None):
     req = urllib.request.Request(url, headers=dict({"User-Agent": UA, "Accept": accept}, **(extra or {})))
     for attempt in range(tries):
         with _host_sem(url):
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
-                    return r.read()
+                    return read_all(r, max(60, timeout * 3))
             except urllib.error.HTTPError as e:
                 body = ""
                 if e.code == 400:

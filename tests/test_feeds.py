@@ -1,7 +1,10 @@
 """Feed parsing survives the usual broken XML, and the offline worker stays same-site."""
+import http.client
 import os
 import sys
+import time
 import unittest
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -27,6 +30,58 @@ class FeedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SlowSite(unittest.TestCase):
+    """A site that trickles its answer is given up on; a normal or cut-off one behaves as before."""
+    def serve(self, handler):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                try:
+                    handler(self)
+                except OSError:
+                    pass
+
+            def log_message(self, *a):
+                pass
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return opener.open(f"http://127.0.0.1:{srv.server_port}/", timeout=5)
+
+    def test_trickle_is_given_up_on(self):
+        def trickle(h):
+            h.send_response(200)
+            h.end_headers()
+            for _ in range(100):
+                h.wfile.write(b"x")
+                h.wfile.flush()
+                time.sleep(0.05)
+        with self.serve(trickle) as r:
+            t = time.monotonic()
+            with self.assertRaises(TimeoutError):
+                fp.read_all(r, 0.3)
+            self.assertLess(time.monotonic() - t, 2)
+
+    def test_whole_and_cut_off(self):
+        def send(n):
+            def go(h):
+                h.send_response(200)
+                h.send_header("Content-Length", "200000")
+                h.end_headers()
+                h.wfile.write(b"y" * n)
+            return go
+        with self.serve(send(200000)) as r:
+            self.assertEqual(len(fp.read_all(r, 5)), 200000)
+        with self.serve(send(1000)) as r:
+            with self.assertRaises(http.client.IncompleteRead):
+                fp.read_all(r, 5)
 
 
 class PageScriptTest(unittest.TestCase):
