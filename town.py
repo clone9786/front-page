@@ -56,6 +56,10 @@ def kind(*bits):
     return next((k for k, r in KINDS if re.search(r, b)), "Other")
 
 
+# Some listings are only a placeholder for a date ("Wednesday, December 30", "Week of December 27").
+DATE_ONLY = re.compile(r"(?:week of )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,? )?(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?(?:,? \d{4})?", re.I)
+
+
 def events(get, now):
     d0 = datetime.fromtimestamp(now, ET)
     today, last = d0.strftime("%Y-%m-%d"), (d0 + timedelta(days=21)).strftime("%Y-%m-%d")
@@ -89,7 +93,7 @@ def events(get, now):
     out = {}
     for t, s, e, place, cost, url, tags in rows:
         day, end = s[:10], (e or s)[:10]
-        if not t or not re.match(r"\d{4}-\d\d-\d\d", day) or JUNK.search(t) or end < today or day > last or not url.startswith("https://"):
+        if not t or not re.match(r"\d{4}-\d\d-\d\d", day) or JUNK.search(t) or DATE_ONLY.fullmatch(t) or end < today or day > last or not url.startswith("https://"):
             continue
         k = re.sub(r"[^a-z0-9]", "", t.lower())[:40]
         run = (datetime.fromisoformat(end) - datetime.fromisoformat(day)).days

@@ -53,6 +53,12 @@ class PartsTest(unittest.TestCase):
         self.assertEqual(it["Nutcracker"]["r"], [D(-9), D(3)])
         self.assertEqual((it["Open Mic – Free"]["free"], it["Improv Jam!"]["k"]), (1, "Comedy"))
 
+    def test_a_date_is_not_an_event_name(self):
+        for t in ("Wednesday, December 30", "Week of December 27", "December 31, 2026"):
+            self.assertTrue(town.DATE_ONLY.fullmatch(t), t)
+        for t in ("Art & Making in December", "July 4th Fireworks", "First Friday, January 2 Gallery Crawl"):
+            self.assertFalse(town.DATE_ONLY.fullmatch(t), t)
+
     def test_311_leaves_out_private_matters(self):
         rows = [{"subject": s, "neighborhood": "Bloomfield", "street": "PENN AVE", "created_date_et": D(-n) + "T08:00:00", "status": "Open"} for s in ("Potholes", "Police - Submit a Tip", "Homeless") for n in range(0, 34)]
         r = town.reports(lambda u: {"result": {"records": rows}}, NOW)
