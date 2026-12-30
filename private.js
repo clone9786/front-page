@@ -205,7 +205,7 @@ const PV_FETCH = {
       const img = a.querySelector("img"), id = (a.getAttribute("href").match(/[?&]id=(\d+)/) || [])[1];
       if (!img || !id || seen.has(id)) continue; seen.add(id);
       const src = new URL(img.getAttribute("src"), s.base).href;
-      items.push({title: "", kind: "image", thumb: src, src, full: "post", link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: "", id: +id});
+      items.push({title: "", kind: "image", thumb: src, src, full: "post", link: `${s.base}?page=post&s=view&id=${id}`, ts: 0, snippet: "", id: +id, bar: pvBarred((img.getAttribute("title") || "") + " " + (img.getAttribute("alt") || ""))});
     }
     // Dates are a nicety: give up after 12 s rather than hold the posts back.
     await Promise.race([pvBooruDates(s.base, items), new Promise(r => setTimeout(r, 12000))]);
@@ -454,7 +454,7 @@ async function pvPull() {
     // A device with an empty list always takes the relay's copy, so a fresh phone can never wipe it.
     if (Array.isArray(d.sources) && d.sources.length && ((+d.updated || 0) > PV.updated || !PV.sources.length)) {
       const changed = d.sources.join("\n") !== PV.sources.join("\n");
-      PV.sources = d.sources; PV.fav = Array.isArray(d.fav) ? d.fav : PV.fav; PV.hid = Array.isArray(d.hid) ? d.hid : PV.hid; PV_HID = null; PV.updated = +d.updated; pvSave(true);
+      PV.sources = d.sources; PV.fav = Array.isArray(d.fav) ? d.fav : PV.fav; PV.hid = Array.isArray(d.hid) ? d.hid : PV.hid; PV_HID = null; PV.must = Array.isArray(d.must) ? d.must : PV.must; PV.updated = +d.updated; pvSave(true);
       if (changed) { PV_ITEMS = null; if ($("#view").value === "private") pvRender(); }
     } else if (PV.updated > (+d.updated || 0) && PV.sources.length) pvPush(true);
     else if (!PV.sources.length && $("#view").value === "private") pvRender();
@@ -463,7 +463,7 @@ async function pvPull() {
 function pvPush(now) {
   if (!PV.relay || PV_SYNC === "off" || !PV.sources.length) return;  // never send an empty list over the saved one
   clearTimeout(PV_PUSH_T);
-  PV_PUSH_T = setTimeout(() => fetch(pvListURL(), {method: "PUT", body: JSON.stringify({sources: PV.sources, fav: PV.fav, hid: PV.hid, updated: PV.updated})})
+  PV_PUSH_T = setTimeout(() => fetch(pvListURL(), {method: "PUT", body: JSON.stringify({sources: PV.sources, fav: PV.fav, hid: PV.hid, must: PV.must, updated: PV.updated})})
     .then(r => { PV_SYNC = r.ok ? "on" : r.status === 501 ? "off" : "error"; }).catch(() => { PV_SYNC = "error"; }), now ? 0 : 1500);
 }
 window.pvPush = pvPush;
