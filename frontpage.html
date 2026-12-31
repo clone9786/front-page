@@ -898,7 +898,7 @@ function todayHTML() {
   }).join("");
   if (!CURRENT.length) return `<div class="empty">Nothing in the last day and a half. Try Latest, or Refresh.</div>`;
   const brief = briefingHTML(used, ok, score), newN = !brief && LAST_LOOK ? CURRENT.filter(isNew0).length : 0, wx = brief ? "" : wxText();
-  return `<h1 class="vh">Today</h1><p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${tk("today")}${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
+  return `<h1 class="vh">Today</h1>${busSlot()}<p class="intro m-only">${new Date().toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}${wx ? ` · <span title="Weather data by Open-Meteo.com">${esc(wx)}</span>` : ""} · updated ${ago(DATA.fetched_at)} ago</p>` + (wx ? `<p class="intro d-only" title="Weather data by Open-Meteo.com">${esc(wx)}</p>` : "") + brief + (newN ? `<button class="since" data-view="unread"><span class="nd"></span>${newN} new since ${new Date(LAST_LOOK * 1000).toLocaleTimeString([], {weekday: "short", hour: "numeric", minute: "2-digit"})} &rsaquo;</button>` : "") + followingHTML() + (lead.length ? leadHTML(lead[0]) : "") + `<div class="topgrid">${top.map(s => cardHTML(s, true)).join("")}</div>${tk("today")}${gamesHTML(null)}${aniSlot()}<div class="fronts">${frontsHTML}</div>`;
 }
 // News: a Bloomberg-style top page. Major newsrooms only (the News board), ranked by how many separate
 // outlets are covering a story right now, then sorted into desks. Dense and headline-led.
@@ -1555,6 +1555,8 @@ function pvSave(pulled) { if (!pulled) PV.updated = Date.now(); localStorage.fpP
 const JS = {};
 const loadJS = (f, what) => JS[f] || (JS[f] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = f + "?v=" + VERSION; sc.onload = ok; sc.onerror = () => { JS[f] = null; no(new Error("Couldn't load " + what)); }; document.head.appendChild(sc); }));
 const tk = (w, a) => window.FP_SHIM ? (setTimeout(() => loadJS("talk.js", "").then(() => TK[w](a)).catch(() => {})), `<div id="tk${w[0]}"></div>`) : "";  // talk.js
+// Your commute, one line at the top of Today around the times you leave (bus.js).
+const busSlot = () => /"commute"/.test(localStorage.fpTown) ? (setTimeout(() => loadJS("bus.js", "").then(() => BUS.today($("#bzToday"))).catch(() => {})), `<div id="bzToday"></div>`) : "";
 const loadPrivate = () => loadJS("private.js", "the Private section");
 const ctxSlot = s => (window.CTXH || {})[s.key] ?? (setTimeout(() => loadJS("context.js", "").then(() => window.ctxRender(s)).catch(() => {})), `<div id="ctx"></div>`);
 const tcgSlot = b => b !== "Pokémon Cards" || !window.FP_SHIM ? "" : (setTimeout(() => loadJS("tcg.js", "").then(() => window.tcgRender()).catch(() => {})), `<div id="tcg"></div>`);

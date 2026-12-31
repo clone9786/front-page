@@ -28,6 +28,10 @@
     "tz": "America/New_York",
     "_help": "Masthead weather from Open-Meteo (free, no key). Remove to turn off."
   },
+  "transit": {
+    "gtfs": "https://rideprt.org/developerresources/gtfs.zip",
+    "_help": "Pittsburgh Regional Transit's timetable for the commute card in Around Town (bus.py). Free under their developer license, which b accepted Dec 31, 2026. Remove to turn off."
+  },
   "ledger": {
     "_help": "Diamond Ledger (b's forecast site) public data. Forecasts show next to matchup stories on these boards, and team boards show their next game. Set enabled to false to turn it off.",
     "enabled": true,

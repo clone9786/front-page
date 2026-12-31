@@ -22,6 +22,7 @@ import hashlib
 import json
 import re
 import urllib.parse
+import urllib.request
 import os
 import shutil
 import sys
@@ -39,6 +40,7 @@ import film
 import kitchen
 import mission
 import sports
+import bus
 import town
 import talk
 
@@ -189,6 +191,17 @@ def build():
         except Exception as e:  # never sink a build
             print("  town:", type(e).__name__, e)
             return (cached or {}).get("town") or {}
+    transit_dir = os.environ.get("FP_TRANSIT") or os.path.join(fp.HERE, "transit")
+    def bs():
+        def get(u, headers):   # not http_get: a 304 (nothing new) and the date it was posted both matter here
+            with urllib.request.urlopen(urllib.request.Request(u, headers=dict({"User-Agent": fp.UA}, **headers)), timeout=60) as r:
+                return fp.read_all(r, 240), r.headers.get("Last-Modified")
+        url = (cfg.get("transit") or {}).get("gtfs")
+        try:
+            return bus.fetch((cached or {}).get("bus"), url, transit_dir, get) if url else {}
+        except Exception as e:  # never sink a build
+            print("  bus:", type(e).__name__, e)
+            return (cached or {}).get("bus") or {}
     def fl():
         try:
             return film.fetch((cached or {}).get("film"), lambda u: fp.get_json(u, timeout=40, tries=2),
@@ -222,7 +235,8 @@ def build():
         except Exception as e:  # never sink a build
             print("  side b:", type(e).__name__, e)
             return (cached or {}).get("sideb") or {}
-    with ThreadPoolExecutor(max_workers=11) as lx:
+    with ThreadPoolExecutor(max_workers=12) as lx:
+        ufut = lx.submit(bs)
         bfut = lx.submit(sb)
         kfut = lx.submit(kt)
         mfut = lx.submit(ms)
@@ -241,6 +255,7 @@ def build():
         read_now, shelf = rfut.result()
         town_now, film_now = cfut.result(), ffut.result()
         sports_now, mission_now, kitchen_now, sideb_now = sfut.result(), mfut.result(), kfut.result(), bfut.result()
+        fp.CACHE["bus"] = ufut.result()
         ani, ani_err = afut.result() if afut else (None, None)
     if tcg_now:
         fp.CACHE["tcg"] = tcg_now
@@ -461,6 +476,7 @@ def build():
         shutil.copy(os.path.join(fp.HERE, name), OUT)
     town.write(town_now, OUT)
     print(town.say(town_now))
+    print(bus.publish(transit_dir, OUT))
     film.write(film_now, town_now, OUT)
     print(film.say(film_now))
     mission.write(mission_now, cfg.get("weather"), OUT)

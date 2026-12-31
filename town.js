@@ -32,6 +32,7 @@
   </style>`);
 
   let T = null, load = null, WHEN = "today", KIND = "", ST = "", ALL = {};
+  const bus = () => loadJS("bus.js", "").catch(() => {});
   const get = () => load || (load = fetch("data/town.json?v=" + Math.floor(DATA.fetched_at || 0)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => T = j).catch(() => { load = null; return null; }));
   const old = (k, h) => { const s = Date.now() / 1000 - (T[k] || {}).at; return s > h * 3600 ? ` Last updated ${new Date(T[k].at * 1000).toLocaleDateString("en-US", {month: "short", day: "numeric"})}.` : ""; };
   const more = (k, n, max) => n > max && !ALL[k] ? `<button class="more" data-tw-all="${k}">Show all ${n}</button>` : "";
@@ -140,12 +141,13 @@
   function draw() {
     const l = $1("#list"); if (!l) return;
     l.innerHTML = `<header class="mast"><span class="kicker">Pittsburgh</span><h1>Around Town</h1><p class="tag">What's on, what's closed and what the city's up to</p></header>` +
-      (T ? `<div class="tw"><div>${eventsHTML()}${councilHTML()}${reportsHTML()}</div><div>${airHTML()}${transitHTML()}${roadsHTML()}${kitchensHTML()}</div></div>` : `<div class="empty">Couldn't load this page. Check your connection and try again.</div>`);
+      (T ? `<div class="tw"><div>${window.BUS && window.FP_SHIM ? BUS.slot() : ""}${eventsHTML()}${councilHTML()}${reportsHTML()}</div><div>${airHTML()}${transitHTML()}${roadsHTML()}${kitchensHTML()}</div></div>` : `<div class="empty">Couldn't load this page. Check your connection and try again.</div>`);
+    if (T && window.BUS && window.FP_SHIM) BUS.start((T.transit || {}).items);
   }
   function open() {
     if (!T) $1("#list").innerHTML = `<p class="empty" role="status">Looking around town…</p>`;
     else if ($1("#list .tw") && $1("#list .tw").contains(document.activeElement)) return;   // don't redraw under someone typing
-    get().then(() => $1("#view").value === "town" && draw());
+    Promise.all([get(), bus()]).then(() => $1("#view").value === "town" && draw());
   }
   const line = r => { const l = mine().lines || []; save({lines: l.includes(r) ? l.filter(x => x !== r) : [...l, r]}); draw(); };
   document.addEventListener("click", e => {

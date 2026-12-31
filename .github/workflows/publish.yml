@@ -47,6 +47,16 @@ jobs:
       - name: Count novels
         id: before
         run: echo "n=$(ls books 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      # The transit agency's timetable, one small file per line (bus.py). Made again only when a new one is posted.
+      - name: Restore bus times
+        uses: actions/cache/restore@v4
+        with:
+          path: transit
+          key: fp-transit-${{ github.run_id }}
+          restore-keys: fp-transit-
+      - name: Mark bus times
+        id: bus_before
+        run: echo "h=$(cat transit/*.json 2>/dev/null | sha1sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
       - name: Fetch feeds and build site
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -68,6 +78,15 @@ jobs:
         with:
           path: books
           key: fp-books-${{ github.run_id }}
+      - name: Mark bus times again
+        id: bus_after
+        run: echo "h=$(cat transit/*.json 2>/dev/null | sha1sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
+      - name: Save bus times (only when they changed)
+        if: steps.bus_after.outputs.h != steps.bus_before.outputs.h
+        uses: actions/cache/save@v4
+        with:
+          path: transit
+          key: fp-transit-${{ github.run_id }}
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

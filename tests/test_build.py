@@ -77,6 +77,9 @@ class BuildTest(unittest.TestCase):
         orig_film = build.film.fetch
         build.film.fetch = lambda *a, **k: {"scripts": {"items": [], "at": int(time.time())}}
         self.addCleanup(setattr, build.film, "fetch", orig_film)
+        orig_bus = build.bus.fetch
+        build.bus.fetch = lambda *a, **k: {}
+        self.addCleanup(setattr, build.bus, "fetch", orig_bus)
         orig_town = build.town.fetch
         build.town.fetch = lambda *a, **k: {"air": {"aqi": 29, "at": int(time.time())}}
         self.addCleanup(setattr, build.town, "fetch", orig_town)
