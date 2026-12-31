@@ -290,6 +290,13 @@ january february march april may june july august september october november dec
     importCode(code).then(() => { window.FP_SYNCED = true; let pv = {}; try { pv = JSON.parse(localStorage.fpPrivate || "{}"); } catch (e) {} if (pvIn) location.reload(); }).catch(e => alert("That sync link didn't work: " + e.message));
   }
 
+  // a commute setup link (…#commute=CODE, copied from Around Town): bus.js reads it and checks what's in it
+  if (location.hash.startsWith("#commute=")) {
+    sessionStorage.fpCommute = location.hash;
+    history.replaceState(null, "", location.pathname);
+    const go = setInterval(() => { const b = document.querySelector('#boards [data-view="town"]'); if (b) { clearInterval(go); b.click(); } }, 200);
+  }
+
   // ------------------------------------------------- hosted-only buttons
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function modal(html) {

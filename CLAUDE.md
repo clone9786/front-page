@@ -129,7 +129,7 @@ Rules for color:
   - Screenshots for b at milestones use deviceScaleFactor 2.
 - **Accessibility:** semantic elements (buttons are `<button>`, headings in order), visible focus, `alt`/aria labels on icon buttons, works with `prefers-reduced-motion`, contrast as above.
 - **Performance budgets:**
-  - `index.html` plus `static.js` under 145 KB **as shipped** (a test measures it; 142 KB on Dec 25, so new code goes in a lazy file). The build ships code without its whole-line comments (`build.lean`), so comments cost readers nothing; write them.
+  - `index.html` plus `static.js` under 145 KB **as shipped** (a test measures it; 144.97 KB on Dec 31: **full**, trim before adding). The build ships code without its whole-line comments (`build.lean`), so comments cost readers nothing; write them.
   - `stories.json` (the edition, loaded first) under about 2.5 MB (see 49 for what's left out and rebuilt by `fillS`). Live Dec 14 after the split: 2.47 MB (0.56 MB gzipped, was 3.63 / 0.82), 2,212 of 3,411 stories. Older stories and full text live in per-board files (see 39). Next trim: `related`/`also` details.
   - First render under 1 second on a mid-range phone after the data arrives.
   - Load no third-party scripts or fonts.
@@ -170,6 +170,7 @@ Rules for color:
 | `play.js` / `world.json` | The Game Room tab (see 62), loaded on demand. |
 | `reading.py` / `read.js` | The Reading Room tab (see 64): build-time fetchers and the page, loaded on demand. |
 | `town.py` / `town.js` | The Around Town tab (see 65): Pittsburgh's public records at build time, and the page. |
+| `bus.py` / `bus.js` | Your commute, at the top of Around Town (see 77). |
 | `sports.py` / `sports.js` / `blackgold.json` | The Sports Desk tab (see 67). |
 | `mission.py` / `mission.js` / `puzzles.json` | The Mission Control tab (see 68). |
 | `kitchen.py` / `kitchen.js` / `almanac.json` | The Kitchen Table tab (see 69). |
@@ -420,6 +421,13 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - **j and k** walk the list as it stood when you started reading (`WALK`, `stepTo`), because a read story moves.
 
 76. **Live check** (Dec 30), in the built-in browser on b's PC, desktop and phone sizes: every tab opened, no errors, nothing off screen, no broken pictures. Two fixes: a running match page ("Aston Villa vs Liverpool LIVE") had been Today's lead, so `MATCH_LIVE_RE` takes 1.5 off its importance; Around Town drops listings whose only name is a date (`DATE_ONLY`). When one of its two calendars refuses a build, that calendar's events are kept from the last copy and it is asked again within the hour (`part`); before, half the list vanished for six hours.
+
+77. **Your commute** (b, Dec 31: "tell me when to catch the bus in the morning and when to leave work"). The first card in Around Town, plus one line at the top of Today from two hours before you'd leave until your latest, and from 75 minutes before the end of work to an hour after (`busSlot`, `BUS.today`). `bus.py` at build, `bus.js` lazy.
+    - **Timetable:** Pittsburgh Regional Transit's GTFS zip (about 20 MB; `config.json` → `transit`), asked for every 12 hours with `If-Modified-Since`, turned into one small file per line in `data/bus/`. The files live in `transit/` (git-ignored) with their own actions/cache entry (`fp-transit-*`). A broken download never replaces good files. Build log: `Bus times:`.
+    - **License:** b accepted the agency's Developer License Agreement on Dec 31, 2026. It asks for its notice wherever the data shows (`NOTICE`, "About these times"), no agency logos, and no altering of the data. Keep all three.
+    - **Live arrivals:** the TrueTime GTFS-realtime feeds (no key) refuse cross-site reads, so they come through b's own relay, only while a ride is within an hour and the page is on screen. `decode()` reads the protocol buffer. Trip ids match the timetable's; the T's live feed numbers some stops differently, so a stop's place in line is the fallback. Predictions reach about 30 minutes ahead. No relay means timetable only, and the card says so.
+    - **Settings** are in `localStorage.fpTown.commute`, this browser only, and move by a setup link (`#commute=…`, handed on by static.js, checked by `clean()`). **b's stops, workplace and hours never go in this repo, the site's data or this file.**
+    - Several ways to get there sit side by side, each walked or driven to. No transfers yet. A saved stop id can disappear when the agency changes its service (the timetable names its own last day); the card then says no rides, and b picks the stop again. `tests/test_bus.py`.
 
 ## Backlog (in rough order)
 
