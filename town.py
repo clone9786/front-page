@@ -60,10 +60,11 @@ def kind(*bits):
 DATE_ONLY = re.compile(r"(?:week of )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,? )?(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?(?:,? \d{4})?", re.I)
 
 
-def events(get, now):
+def events(get, now, old=None):
+    """old: the last copy. When one of the two calendars refuses, its events are kept from there and "part" asks for a retry soon."""
     d0 = datetime.fromtimestamp(now, ET)
     today, last = d0.strftime("%Y-%m-%d"), (d0 + timedelta(days=21)).strftime("%Y-%m-%d")
-    rows, errs = [], []
+    rows, errs, down = [], [], []
     try:
         for page in range(1, 7):
             got = get("https://downtownpittsburgh.com/wp-json/wp/v2/vibemap_event?" + urllib.parse.urlencode({"per_page": 100, "page": page, "_fields": "link,title,meta"}))
@@ -75,6 +76,7 @@ def events(get, now):
                 break
     except Exception as x:
         errs.append(x)
+        down.append("downtownpittsburgh.com")
     try:
         for page in (1, 2, 3):
             d = get("https://www.wqed.org/wp-json/tribe/events/v1/events?" + urllib.parse.urlencode({"per_page": 50, "page": page, "start_date": today, "end_date": last}))
@@ -86,6 +88,7 @@ def events(get, now):
                 break
     except Exception as x:
         errs.append(x)
+        down.append("wqed.org")
     for x in errs:
         print("  town: events:", type(x).__name__, x)
     if not rows and errs:
@@ -103,9 +106,15 @@ def events(get, now):
             ev["r"] = [day, end]
         elif [day, clock] not in ev["d"]:
             ev["d"].append([day, clock])
+    for ev in (old or {}).get("items") or []:
+        if not any(h in ev["u"] for h in down) or DATE_ONLY.fullmatch(ev["t"]):
+            continue
+        days = [d for d in ev["d"] if d[0] >= today]
+        if days or ev.get("r", ["", ""])[1] >= today:
+            out.setdefault(re.sub(r"[^a-z0-9]", "", ev["t"].lower())[:40], dict(ev, d=days))
     for ev in out.values():
         ev["d"] = sorted(ev["d"])[:12]
-    return {"items": sorted(out.values(), key=lambda e: (e["d"] or [[e.get("r", [""])[0], ""]])[0])[:220]}
+    return {"items": sorted(out.values(), key=lambda e: (e["d"] or [[e.get("r", [""])[0], ""]])[0])[:220], **({"part": 1} if down else {})}
 
 
 # ------------------------------------------------------------------ roads
@@ -359,7 +368,7 @@ def fetch(old, get, get_text, get_news, now=None, log=print):
     """old: the last copy (cache.json). Each part is re-read when it's older than its hours."""
     now = now or time.time()
     old = old or {}
-    jobs = {"events": (6, lambda: events(get, now)), "roads": (6, lambda: roads(get, now)), "roadnews": (1, lambda: {"items": [
+    jobs = {"events": (6, lambda: events(get, now, old.get("events"))), "roads": (6, lambda: roads(get, now)), "roadnews": (1, lambda: {"items": [
                 {"t": i["title"], "u": i["url"], "s": i.get("domain") or "", "ts": int(i["ts"])} for i in sorted(get_news(), key=lambda i: -i["ts"])
                 if now - i["ts"] < 6 * 86400 and re.search(r"tunnel|bridge|parkway|lane|route|closure|closed|detour|restriction|I-\d+", i["title"], re.I)][:6]}),
             "transit": (0, lambda: transit(get_text)), "air": (0, lambda: air(get, now)), "council": (6, lambda: council(get, now)),
@@ -370,6 +379,8 @@ def fetch(old, get, get_text, get_news, now=None, log=print):
         had = old.get(name)
         if name == "roads" and had and any(len(r) < 9 for r in had["items"]):   # kept from before closures carried their hours
             had = dict(had, at=0)
+        if had and had.get("part"):   # one of its sources was down: ask again within the hour
+            hours = min(hours, 1)
         if had and now - had["at"] < hours * 3600 - 600:
             return had
         try:

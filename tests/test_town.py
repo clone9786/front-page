@@ -53,6 +53,27 @@ class PartsTest(unittest.TestCase):
         self.assertEqual(it["Nutcracker"]["r"], [D(-9), D(3)])
         self.assertEqual((it["Open Mic – Free"]["free"], it["Improv Jam!"]["k"]), (1, "Comedy"))
 
+    def test_one_calendar_down_keeps_its_events(self):
+        def get(u):
+            if "wqed" not in u:
+                raise OSError("403")
+            return {"total_pages": 1, "events": [{"title": "Open Mic", "start_date": D(1) + " 20:00:00", "end_date": D(1) + " 22:00:00", "url": "https://www.wqed.org/x"}]}
+        ev = lambda t, d, u="https://downtownpittsburgh.com/event/x", **k: dict({"t": t, "p": "", "u": u, "k": "Other", "d": d}, **k)
+        old = {"at": 1, "items": [ev("Nutcracker", [], r=[D(-9), D(3)]), ev("Jazz Night", [[D(-1), ""], [D(2), "19:00"]]), ev("Last Week", [[D(-3), ""]]),
+                                  ev("Thursday, December 31", [[D(7), ""]]), ev("Gone From WQED", [[D(2), ""]], "https://www.wqed.org/y")]}
+        got = town.events(get, NOW, old)
+        it = {e["t"]: e for e in got["items"]}
+        self.assertEqual(set(it), {"Nutcracker", "Jazz Night", "Open Mic"})
+        self.assertEqual((it["Jazz Night"]["d"], got["part"]), ([[D(2), "19:00"]], 1))
+        asked = []
+        def count(u):
+            asked.append(u)
+            raise OSError("down")
+        for part, n in (({}, 0), ({"part": 1}, 1)):
+            asked.clear()
+            town.fetch({"events": dict({"items": [], "at": NOW - 2 * 3600}, **part)}, count, count, lambda: [], now=NOW, log=lambda *_: None)
+            self.assertEqual(bool([u for u in asked if "vibemap" in u]), bool(n), part)
+
     def test_a_date_is_not_an_event_name(self):
         for t in ("Wednesday, December 30", "Week of December 27", "December 31, 2026"):
             self.assertTrue(town.DATE_ONLY.fullmatch(t), t)

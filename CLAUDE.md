@@ -418,7 +418,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Folded lists in the Kitchen Table and Side B show their arrow again (a `display:flex` summary hides it).
     - **j and k** walk the list as it stood when you started reading (`WALK`, `stepTo`), because a read story moves.
 
-76. **Live check** (Dec 30), in the built-in browser on b's PC, desktop and phone sizes: every tab opened, no errors, nothing off screen, no broken pictures. Two fixes: a running match page ("Aston Villa vs Liverpool LIVE") had been Today's lead, so `MATCH_LIVE_RE` takes 1.5 off its importance; Around Town drops listings whose only name is a date (`DATE_ONLY`).
+76. **Live check** (Dec 30), in the built-in browser on b's PC, desktop and phone sizes: every tab opened, no errors, nothing off screen, no broken pictures. Two fixes: a running match page ("Aston Villa vs Liverpool LIVE") had been Today's lead, so `MATCH_LIVE_RE` takes 1.5 off its importance; Around Town drops listings whose only name is a date (`DATE_ONLY`). When one of its two calendars refuses a build, that calendar's events are kept from the last copy and it is asked again within the hour (`part`); before, half the list vanished for six hours.
 
 ## Backlog (in rough order)
 
