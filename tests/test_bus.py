@@ -96,11 +96,11 @@ class PageTest(unittest.TestCase):
             const fs = require("fs"), F = JSON.parse(fs.readFileSync(process.argv[2])), D = JSON.parse(fs.readFileSync(process.argv[3])).days, day = new Date(2027, 0, 4);
             const c = T.clean({by: "08:00", late: "08:30", off: "17:00", early: 10, ways: [{r: "9", d: "1", home: 5, work: 3, out: ["a", "c"], back: ["c2", "a2"]}]}), w = c.ways[0];
             const list = T.rides(F, D, day, "a", "c"), out = T.plan(c, w, list, "out", null), back = T.plan(c, w, T.rides(F, D, day, "c2", "a2"), "back", null);
-            const show = p => p.rows.map(r => [T.clock(r.leave), T.clock(r.dep), T.clock(r.in), r.how || ""]);
+            const wee = T.plan(c, w, T.rides(F, D, new Date(2027, 0, 5), "a", "c"), "out", null).rows.map(r => T.clock(r.dep)), show = p => p.rows.map(r => [T.clock(r.leave), T.clock(r.dep), T.clock(r.in), r.how || ""]);
             const late = T.plan(c, w, list, "out", 7 * 60 + 20);
             // live: the 7:10 is 4 minutes behind, the 7:40 is canceled
             const L = T.mark(list, {in1: {off: false, at: {a: (7 * 60 + 14) * 60 + 5, "#3": (7 * 60 + 39) * 60}}, in2: {off: true, at: {}}}, 0), lp = T.plan(c, w, L, "out", null);
-            console.log(JSON.stringify({out: show(out), best: out.best, back: show(back), late: late.rows[late.best].how, live: [L[1].dep, L[1].arr, L[1].by], best2: T.clock(lp.rows[lp.best].dep), n: lp.rows.length,
+            console.log(JSON.stringify({out: show(out), best: out.best, back: show(back), late: late.rows[late.best].how, live: [L[1].dep, L[1].arr, L[1].by], best2: T.clock(lp.rows[lp.best].dep), n: lp.rows.length, wee,
               night: T.rides(F, D, new Date(2027, 0, 5), "a", "c").map(r => r.dep).slice(0, 2), backwards: T.rides(F, D, day, "c", "a").length, holiday: T.rides(F, D, new Date(2027, 0, 1), "a", "c").map(r => T.clock(r.dep))}))""",
                               os.path.join(d, "9.json"), os.path.join(d, "index.json"))
         self.assertEqual(got["out"][:4], [["6:33", "6:40", "7:09", "ok"], ["7:03", "7:10", "7:39", "ok"], ["7:33", "7:40", "8:09", "late ok"], ["8:03", "8:10", "8:39", "late"]])
@@ -108,6 +108,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual(got["back"], [["4:58", "5:03", "5:29", ""], ["5:31", "5:36", "6:01", ""]])   # the 4:33 would mean leaving too early
         self.assertEqual((got["live"], got["best2"], got["n"]), ([434, 459, 4], "7:14", 4))
         self.assertEqual((got["night"], got["backwards"]), ([65, 400], 0))   # 1:05 AM belongs to the night before
+        self.assertEqual(got["wee"][0], "6:40")   # Tuesday's 1:05 AM isn't offered for an 8:00 start
         self.assertEqual(got["holiday"], ["1:05", "9:00"])
 
     def test_which_trip_to_show(self):

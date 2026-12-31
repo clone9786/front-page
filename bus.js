@@ -53,7 +53,8 @@
     const out = dir === "out", first = out ? w.home : w.work, last = out ? w.work : w.home, by = min(c.by), late = min(c.late), from = min(c.off) - c.early;
     const all = list.filter(r => !r.off).map(r => ({...r, leave: r.dep - first - SPARE, in: r.arr + last})).filter(r => now == null || r.leave >= now - 1);
     if (!out) return {rows: all.filter(r => r.leave >= from), best: 0};
-    const rows = all.map(r => ({...r, how: r.in <= by ? "ok" : r.in <= late ? "late ok" : "late"}));
+    const rows = all.filter(r => r.in > by - 180).map(r => ({...r, how: r.in <= by ? "ok" : r.in <= late ? "late ok" : "late"}));
+    // (a 12:37 AM bus would be on time too, but nobody wants it)
     let best = rows.findLastIndex(r => r.how === "ok"); if (best < 0) best = 0;
     return {rows, best};
   }
