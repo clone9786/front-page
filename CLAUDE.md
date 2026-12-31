@@ -403,6 +403,7 @@ FP_OUT=/tmp/site FP_CACHE=/tmp/cache.json python3 build.py   # real build (needs
     - Blog of the APA answers runners with 429 or times out on some days; its backup search covers it.
     - About 27 "not OK" sources in the count are optional Lemmy topics with no community. That's expected.
     - Checked Dec 30: 294 of 298 builds since then finished, 2 to 8 minutes each, so the daily slow one is gone. Three hung until the 20-minute limit. `read_all` now gives up on a site that trickles its answer (a likely cause, not proven), and a build still going after 10 minutes prints what each thread is waiting for: look for "Thread 0x" in its log.
+    - **Cause found** Dec 31, when it hung again: Google News was turning searches away, and all 130 waited and retried in line. Once a site has refused or timed out on `HOST_GIVE_UP` (4) requests, the rest of that build's are skipped, those sources show their last good copy, and the log says `GAVE UP on <site>`.
 
 74. **Easier to read** (Dec 25; the sections from before Dec 24, polish only).
     - **Contrast:** `--faint` (source, age, counts, notes: most small text) was 3.2:1 to 4.2:1; now 4.6:1 or better on `--bg`, `--panel` and `--sunk`. Undo in the toast was the accent on the inverted background (1.9:1 in dark mode); it now takes the toast's own color. `tests/test_access.py` checks tokens and every mood in both themes.
