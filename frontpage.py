@@ -94,10 +94,31 @@ def read_all(r, seconds):
     return b"".join(parts)
 
 
+# How many requests each site has refused to the end (rate limit) or left hanging in this update. After HOST_GIVE_UP
+# of them the rest aren't sent, and those sources show their last good copy. Without this, one evening when Google
+# News turned us away, 130 searches each waited and retried in line until the 20-minute limit killed the build.
+HOST_GIVE_UP = 4
+HOST_REFUSED = {}
+
+
+class HostBusy(OSError):
+    pass
+
+
+def _refused(host):
+    with HOST_LOCK:
+        HOST_REFUSED[host] = n = HOST_REFUSED.get(host, 0) + 1
+    if n == HOST_GIVE_UP:
+        print(f"  GAVE UP on {host} for this update: {n} requests refused or timed out", flush=True)
+
+
 def http_get(url, timeout=20, accept="application/json", tries=5, extra=None):
     req = urllib.request.Request(url, headers=dict({"User-Agent": UA, "Accept": accept}, **(extra or {})))
+    host = urllib.parse.urlsplit(url).netloc
     for attempt in range(tries):
         with _host_sem(url):
+            if HOST_REFUSED.get(host, 0) >= HOST_GIVE_UP:
+                raise HostBusy(f"{host} is turning requests away; asking again next update")
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
                     return read_all(r, max(60, timeout * 3))
@@ -111,9 +132,15 @@ def http_get(url, timeout=20, accept="application/json", tries=5, extra=None):
                 # Lemmy answers a rate limit with HTTP 400 "rate_limit_error", not 429
                 limited = e.code in (429, 502, 503) or "rate_limit" in body
                 if not limited or attempt == tries - 1:
+                    if limited:
+                        _refused(host)
                     if body:
                         raise urllib.error.HTTPError(url, e.code, f"{e.reason}: {body[:120]}", e.headers, None)
                     raise
+            except OSError as e:
+                if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+                    _refused(host)
+                raise
         time.sleep(3 * (2 ** attempt))  # 3, 6, 12, 24 s
 
 
@@ -1009,6 +1036,7 @@ def refresh():
 
 
 def _refresh():
+    HOST_REFUSED.clear()
     cfg = load_json(CONFIG_PATH, {})
     jobs = []
     for b in cfg.get("boards", []):

@@ -4,6 +4,7 @@ import os
 import sys
 import time
 import unittest
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -30,6 +31,41 @@ class FeedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RefusingSite(unittest.TestCase):
+    """Once a site has refused a few requests to the end, the rest of that update's aren't sent."""
+    def run_all(self, answer, n=130):
+        from concurrent.futures import ThreadPoolExecutor
+        from unittest import mock
+        sent, out = [], []
+
+        def urlopen(req, timeout=0):
+            sent.append(req.full_url)
+            raise answer(req.full_url)
+
+        def one(i):
+            try:
+                fp.http_get(f"https://busy.example/{i}")
+            except Exception as e:
+                return e
+        fp.HOST_REFUSED.clear()
+        self.addCleanup(fp.HOST_REFUSED.clear)
+        with mock.patch.object(fp.urllib.request, "urlopen", urlopen), mock.patch.object(fp.time, "sleep", lambda s: None), \
+                mock.patch("builtins.print"), ThreadPoolExecutor(16) as ex:
+            out = list(ex.map(one, range(n)))
+        return sent, out
+
+    def test_rate_limited_and_silent_sites_are_left_alone(self):
+        for answer in (lambda u: urllib.error.HTTPError(u, 503, "busy", {}, None), lambda u: urllib.error.URLError(TimeoutError("timed out"))):
+            sent, out = self.run_all(answer)
+            self.assertLess(len(sent), 100)          # 650 before, for the rate limit
+            self.assertGreater(sum(isinstance(e, fp.HostBusy) for e in out), 100)
+
+    def test_a_plain_error_never_stops_a_site(self):
+        sent, out = self.run_all(lambda u: urllib.error.HTTPError(u, 404, "no", {}, None), 30)
+        self.assertEqual(len(sent), 30)
+        self.assertFalse(any(isinstance(e, fp.HostBusy) for e in out))
 
 
 class SlowSite(unittest.TestCase):
